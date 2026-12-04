@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity,
   AlertOctagon,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock3,
   CloudRain,
-  Compass,
   Droplets,
   ExternalLink,
   Info,
-  Layers,
   MapPin,
   Mountain,
-  Radio,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
-  Waves,
   XCircle,
 } from "lucide-react";
 import MalaybalayGisMap from "../MalaybalayGisMap";
@@ -31,7 +26,6 @@ import {
   MGB_LANDSLIDE_GUIDANCE_BARANGAYS,
   PAGASA_FLOOD_URL,
   PAGASA_MINPRSD_URL,
-  SAWAGA_PHYSICAL_GAUGE_STATUS,
   type DisasterMonitoringPayload,
   type WarningLevel,
 } from "../disasterMonitoring";
@@ -170,7 +164,6 @@ export default function DisasterMonitoringPage() {
   const warningLevel: WarningLevel = activeWarning?.level ?? (loading ? "Unavailable" : "Unavailable");
   const agencies = monitoring?.authoritativeAgencies ?? AUTHORITATIVE_DISASTER_AGENCIES;
   const uplandBarangays = monitoring?.mgbUplandGuidance ?? MGB_LANDSLIDE_GUIDANCE_BARANGAYS;
-  const physicalGauge = monitoring?.physicalGauge ?? SAWAGA_PHYSICAL_GAUGE_STATUS;
 
   const visibleGovLogs = showAllGovLogs
     ? govSync?.sourceLogs ?? []
@@ -183,13 +176,12 @@ export default function DisasterMonitoringPage() {
         <div className="dm-hero-header">
           <div>
             <span className="eyebrow">
-              <Compass aria-hidden="true" /> Project NOAH &amp; Disaster Risk Monitoring
+              Project NOAH &amp; Disaster Risk Monitoring
             </span>
-            <h1>Malaybalay City Hazard, Rainfall &amp; Sawaga River Monitor</h1>
+            <h1>Malaybalay City Hazard &amp; Weather Updates</h1>
             <p className="dm-hero-lead">
               Citywide UP Project NOAH flood hazard mapping, live DOST-PAGASA Mindanao PRSD advisory
-              checks, Open-Meteo rainfall forecasts, Copernicus GloFAS Sawaga River discharge
-              modeling, and MGB upland landslide guidance.
+              checks, Open-Meteo rainfall forecasts, and MGB upland landslide guidance.
             </p>
           </div>
           <div className="dm-hero-actions">
@@ -217,7 +209,7 @@ export default function DisasterMonitoringPage() {
           <div className="dm-warning-badge-col">
             <span className="dm-warning-pill">
               <WarningIcon level={warningLevel} />
-              <strong>{loading ? "Checking…" : warningLevel}</strong>
+              <strong>{loading ? "Checking…" : warningLevel === "Normal" ? "No local warning found" : warningLevel}</strong>
             </span>
             <span className="dm-provenance-chip">
               {activeWarning?.isOfficialEmergencyWarning
@@ -264,37 +256,6 @@ export default function DisasterMonitoringPage() {
           </div>
         </div>
 
-        {/* Warning Classification Scale Key */}
-        <div className="dm-scale-strip" aria-label="Warning classification definitions">
-          <div className={`dm-scale-item ${warningLevel === "Normal" ? "is-current" : ""}`}>
-            <span className="dm-dot is-normal" aria-hidden="true" />
-            <div>
-              <strong>Normal</strong>
-              <span>No active PAGASA warning for Bukidnon / Malaybalay.</span>
-            </div>
-          </div>
-          <div className={`dm-scale-item ${warningLevel === "Advisory" ? "is-current" : ""}`}>
-            <span className="dm-dot is-advisory" aria-hidden="true" />
-            <div>
-              <strong>Advisory</strong>
-              <span>PAGASA advisory or elevated rainfall forecast — monitor updates.</span>
-            </div>
-          </div>
-          <div className={`dm-scale-item ${warningLevel === "Alert" ? "is-current" : ""}`}>
-            <span className="dm-dot is-alert" aria-hidden="true" />
-            <div>
-              <strong>Alert</strong>
-              <span>Official PAGASA Yellow/Orange Rainfall Warning for Bukidnon.</span>
-            </div>
-          </div>
-          <div className={`dm-scale-item ${warningLevel === "Critical" ? "is-current" : ""}`}>
-            <span className="dm-dot is-critical" aria-hidden="true" />
-            <div>
-              <strong>Critical</strong>
-              <span>Official PAGASA Red Warning — immediate evacuation readiness.</span>
-            </div>
-          </div>
-        </div>
       </section>
 
       <EmergencyContacts />
@@ -304,7 +265,7 @@ export default function DisasterMonitoringPage() {
         <div className="dm-section-heading">
           <div>
             <span className="eyebrow">
-              <Layers aria-hidden="true" /> UP Project NOAH Citywide Integration
+              UP Project NOAH Citywide Integration
             </span>
             <h2 id="dm-noah-map-title">
               Interactive Malaybalay Flood Hazard &amp; Waterway Map (All 46 Barangays)
@@ -321,15 +282,15 @@ export default function DisasterMonitoringPage() {
         <MalaybalayGisMap expanded />
       </section>
 
-      {/* Real-Time River, Rainfall & PAGASA Monitoring Grid */}
+      {/* Current weather, model forecast, and official PAGASA bulletins */}
       <section className="section container dm-cards-section" aria-labelledby="dm-monitoring-grid-title">
         <div className="dm-section-heading">
           <div>
             <span className="eyebrow">
-              <Radio aria-hidden="true" /> Source-Verified Environmental Telemetry
+              Source-Verified Weather Information
             </span>
             <h2 id="dm-monitoring-grid-title">
-              Sawaga River, Rainfall &amp; Official PAGASA Bulletins
+              Malaybalay Rainfall &amp; Official PAGASA Bulletins
             </h2>
           </div>
         </div>
@@ -476,76 +437,6 @@ export default function DisasterMonitoringPage() {
             </footer>
           </article>
 
-          {/* Card 3: Sawaga River Physical Gauge vs. GloFAS Discharge Model */}
-          <article className="dm-card">
-            <header className="dm-card-header">
-              <div>
-                <span className="dm-tier-tag is-forecast">
-                  Forecast / Modeled · No Live Gauge
-                </span>
-                <h3>Sawaga River Hydrological Monitor</h3>
-              </div>
-              <Waves aria-hidden="true" />
-            </header>
-            <div className="dm-card-body">
-              <div className="dm-gauge-unavailable-box" role="note">
-                <strong>Sawaga River Level: Data Unavailable</strong>
-                <p>Monitoring status: no verified station feed connected · Last recorded update: unavailable</p>
-                <p>{physicalGauge.reason}</p>
-                <p>Reference sources: {physicalGauge.officialReferenceUrls.map((source, index) => <span key={source.url}>{index > 0 ? " · " : ""}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></span>)}</p>
-              </div>
-
-              {monitoring?.glofas.available ? (
-                <div className="dm-glofas-block">
-                  <span className="dm-glofas-label">
-                    Copernicus GloFAS v4 Modeled Discharge (Sawaga Grid Cell)
-                  </span>
-                  <dl className="dm-kpi-grid">
-                    <div>
-                      <dt>Today ({monitoring.glofas.todayDate})</dt>
-                      <dd>
-                        {monitoring.glofas.todayDischargeM3s !== null
-                          ? `${monitoring.glofas.todayDischargeM3s.toFixed(2)} m³/s`
-                          : "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>7-Day Modeled Peak</dt>
-                      <dd>
-                        {monitoring.glofas.peak7DayDischargeM3s !== null
-                          ? `${monitoring.glofas.peak7DayDischargeM3s.toFixed(2)} m³/s`
-                          : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="dm-meta-line">
-                    Peak forecast date: <strong>{monitoring.glofas.peak7DayDate ?? "—"}</strong> ·
-                    Grid:{" "}
-                    {monitoring.glofas.gridLatitude !== null &&
-                    monitoring.glofas.gridLongitude !== null
-                      ? `${monitoring.glofas.gridLatitude.toFixed(3)}°N, ${monitoring.glofas.gridLongitude.toFixed(3)}°E`
-                      : "Sawaga catchment"}
-                  </p>
-                </div>
-              ) : (
-                <p className="dm-unavailable-note">
-                  {loading
-                    ? "Loading Copernicus GloFAS discharge model…"
-                    : "GloFAS modeled river discharge is currently unavailable."}
-                </p>
-              )}
-            </div>
-            <footer className="dm-card-footer">
-              <span>Hydrological model guidance — not a measured river stage</span>
-              <a
-                href="https://open-meteo.com/en/docs/flood-api"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GloFAS API <ExternalLink aria-hidden="true" />
-              </a>
-            </footer>
-          </article>
         </div>
       </section>
 
@@ -629,7 +520,7 @@ export default function DisasterMonitoringPage() {
         <div className="dm-section-heading">
           <div>
             <span className="eyebrow">
-              <Activity aria-hidden="true" /> Source Verification &amp; Sync Transparency
+              Source Verification &amp; Sync Transparency
             </span>
             <h2 id="dm-audit-title">
               Data Provenance, Official Agencies &amp; Automated Sync Health

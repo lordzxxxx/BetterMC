@@ -1080,7 +1080,7 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
             {!isHostSubdomain ? (
               <div className="office-bettermc-mark">
                 <img src="/bettermc1.png" alt="" aria-hidden="true" decoding="async" />
-                <span>Powered by BetterMC</span>
+                <span>Independent profile by BetterMC</span>
               </div>
             ) : null}
           </div>
@@ -1103,7 +1103,8 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
             {office.parentOffice ? (
               <p className="office-hero-parent">Under {office.parentOffice}</p>
             ) : null}
-            <p className="office-hero-lead">{office.overview}</p>
+            <p className="office-hero-lead">{office.cardSummary ?? office.overview}</p>
+            <p className="microsite-civic-note">BetterMC independently organizes published information about {office.shortName} for residents. This profile does not claim official ownership, endorsement, or a formal partnership.</p>
 
             <div className="office-hero-actions" role="group" aria-label={`${office.shortName} quick actions`}>
               {office.slug === "peso" ? (

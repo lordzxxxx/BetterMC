@@ -417,7 +417,7 @@ const CORE_ESTABLISHMENTS: MalaybalayEstablishment[] = [
     coordinates: [125.1268, 8.1335],
     contact: "0926-662-6692 / (088) 813-3611",
     description:
-      "24/7 City Disaster Risk Reduction and Management Office monitoring Sawaga River water-level gauges, rain gauges, and barangay early-warning alerts.",
+      "City Disaster Risk Reduction and Management Office coordination for weather advisories and barangay emergency response.",
     sourceLabel: "Malaybalay CDRRMO / Emergency Directory",
     sourceUrl: "https://malaybalaycity.gov.ph/contact-us/",
   },
@@ -658,7 +658,7 @@ export async function fetchLiveHydroTimeline(signal?: AbortSignal): Promise<Reco
       temperatureMinC: numberAt("temperature_2m_min", index),
       windMaxKmh: numberAt("wind_speed_10m_max", index),
       advisorySummary: rainfallMm !== null && rainfallMm > 0
-        ? "Rain is forecast for the selected day. This is weather-model guidance, not a river-level measurement or official flood warning. Check current PAGASA and CDRRMO advisories before river travel."
+        ? "Rain is forecast for the selected day. This is weather-model guidance, not an official flood warning. Check current PAGASA and CDRRMO advisories before river travel."
         : "The model does not forecast rainfall for this date. This does not establish that rivers or crossings are safe. Check current PAGASA and CDRRMO advisories.",
       dataSource: "Open-Meteo daily weather model; NOAH flood hazard overlay is a separate planning layer",
     };

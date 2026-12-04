@@ -163,6 +163,14 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     );
     expect(unavailable.level).toBe("Unavailable");
     expect(unavailable.isOfficialEmergencyWarning).toBe(false);
+
+    const staleOfficial = classifyDisasterWarning(
+      { ...basePagasa, fetchedAt: "2026-12-04T12:00:00.000Z", rainfallWarningIssuedAt: "11:00 AM 04 December 2026", bukidnonSeverity: "orange" },
+      baseRainfall,
+      baseGlofas,
+    );
+    expect(staleOfficial.level).toBe("Unavailable");
+    expect(staleOfficial.isOfficialEmergencyWarning).toBe(false);
   });
 
   it("rejects non-GET requests on /api/disaster-monitoring with 405", async () => {
@@ -307,10 +315,8 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
       ).toBeInTheDocument();
     });
 
-    expect(
-      screen.getByText(/Sawaga River Level: Data Unavailable/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/5\.65 m³\/s/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Sawaga River Level: Data Unavailable/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/5\.65 m³\/s/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Sawaga River Corridor Barangays/i)).toBeInTheDocument();
     expect(screen.getByText(/Upland & Landslide-Prone Barangays/i)).toBeInTheDocument();
   });

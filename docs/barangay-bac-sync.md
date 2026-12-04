@@ -1,0 +1,7 @@
+# Barangay BAC notice matching
+
+`/api/barangay-procurement?slug=<barangay>` checks the City BAC's published 2026 opportunity index on each request (with a five-minute public cache). It retries transient source failures once and returns the check time, original document URL, title, notice number, stage label, and explicitly named barangays. The page keeps its earlier, source-linked reviewed extract when the live check fails and identifies that fallback.
+
+Matching requires an explicit `Brgy.`, `Barangay`, `Brgys.`, or `Barangays` designation followed by a known Malaybalay barangay name or number. A title mentioning Malaybalay City alone is not assigned to a barangay. Duplicate notice numbers on the index keep the first source entry. The matching rules deliberately skip ambiguous spellings. A notice can appear on more than one barangay profile when its title explicitly names more than one.
+
+The BAC index does not consistently publish a release date, budget, deadline, award result, or implementation status in its link text. BetterMC leaves those fields out rather than inferring them. Residents should open the original notice for those details and confirm whether its opening or deadline has passed. This is request-time synchronization, not a durable procurement database or proof of a completed project. Logs consist of the API check time and error response; persistent audit history remains a future infrastructure task.

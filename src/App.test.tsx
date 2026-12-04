@@ -578,7 +578,7 @@ describe("BetterMC public portal", () => {
     expect(
       screen.getByRole("heading", { name: "Dalwangan", level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Powered by BetterMC")).toBeInTheDocument();
+    expect(screen.getByText("Independent profile by BetterMC")).toBeInTheDocument();
     expect(
       screen.getByRole("region", {
         name: /Malaybalay flood, river, and forecast map controls/i,
@@ -623,7 +623,7 @@ describe("BetterMC public portal", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /Published projects mentioning Dalwangan/i,
+        name: /City BAC notices naming Dalwangan/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/ITB-2026-/i).length).toBeGreaterThan(0);

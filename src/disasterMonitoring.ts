@@ -362,7 +362,7 @@ export function parsePagasaMinprsdHtml(html: string): {
 
   const matchedTerms = new Set<string>();
   let bukidnonSeverity: PagasaBukidnonSeverity = "none";
-  const targetRegex = /(?:#?bukidnon|malaybalay|northern\s+mindanao)/i;
+  const targetRegex = /(?:#?bukidnon|cityofmalaybalay|malaybalay)/i;
 
   const updateSeverity = (next: PagasaBukidnonSeverity) => {
     const rank: Record<PagasaBukidnonSeverity, number> = {
@@ -440,6 +440,23 @@ export function parsePagasaWeatherSynopsisHtml(html: string): {
   };
 }
 
+function parsePagasaAdvisoryTime(value: string | null): number | null {
+  if (!value) return null;
+  const match = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i);
+  if (!match) return null;
+  const month = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+    .indexOf(match[5].toLowerCase());
+  if (month < 0) return null;
+  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  const minute = Number(match[2]);
+  const day = Number(match[4]);
+  if (minute > 59 || day < 1 || day > 31) return null;
+  const timestamp = Date.UTC(Number(match[6]), month, day, hour - 8, minute);
+  const local = new Date(timestamp + 8 * 60 * 60_000);
+  return local.getUTCFullYear() === Number(match[6]) &&
+    local.getUTCMonth() === month && local.getUTCDate() === day ? timestamp : null;
+}
+
 /**
  * Classifies current disaster warning status using strictly verified rules.
  * Never fabricates an active emergency warning or a fake "Normal" when official sources are down.
@@ -447,9 +464,27 @@ export function parsePagasaWeatherSynopsisHtml(html: string): {
 export function classifyDisasterWarning(
   pagasa: PagasaAdvisorySnapshot,
   rainfall: OpenMeteoRainfallSnapshot,
-  glofas: GlofasRiverDischargeSnapshot,
+  _glofas: GlofasRiverDischargeSnapshot,
 ): VerifiedWarningAssessment {
+  void _glofas;
   const nowIso = pagasa.fetchedAt || rainfall.fetchedAt || new Date().toISOString();
+  const advisoryIssuedAt = parsePagasaAdvisoryTime(pagasa.rainfallWarningIssuedAt);
+  const advisoryFresh = advisoryIssuedAt !== null &&
+    Date.parse(nowIso) - advisoryIssuedAt >= -15 * 60_000 &&
+    Date.parse(nowIso) - advisoryIssuedAt <= 4 * 60 * 60_000;
+
+  if (pagasa.available && pagasa.bukidnonSeverity !== "none" && !advisoryFresh) {
+    return {
+      level: "Unavailable",
+      headline: "Latest PAGASA advisory needs a current check",
+      rationale: "The advisory found on the PAGASA page has no verifiable recent issue time. Check the official bulletin directly before treating it as active.",
+      basis: "sources-unavailable",
+      triggeringSourceLabel: pagasa.rainfallWarningTitle ?? "DOST-PAGASA Mindanao PRSD",
+      triggeringSourceUrl: pagasa.sourceUrl,
+      updatedAt: pagasa.rainfallWarningIssuedAt ?? nowIso,
+      isOfficialEmergencyWarning: false,
+    };
+  }
 
   // 1. Official PAGASA Red Warning for Bukidnon / Malaybalay -> CRITICAL
   if (pagasa.available && pagasa.bukidnonSeverity === "red") {
@@ -490,7 +525,7 @@ export function classifyDisasterWarning(
       level: "Advisory",
       headline: "PAGASA Mindanao Rainfall / Thunderstorm Advisory Mentions Bukidnon",
       rationale:
-        "DOST-PAGASA Mindanao PRSD has an active advisory referencing Bukidnon or Northern Mindanao. Residents near the Sawaga River and upland slopes should continue monitoring official bulletins.",
+        "DOST-PAGASA Mindanao PRSD has issued an advisory naming Bukidnon or Malaybalay. Continue monitoring official bulletins and local instructions.",
       basis: "official-pagasa-advisory",
       triggeringSourceLabel: pagasa.rainfallWarningTitle ?? "DOST-PAGASA Mindanao PRSD",
       triggeringSourceUrl: pagasa.sourceUrl,
@@ -523,7 +558,7 @@ export function classifyDisasterWarning(
     return {
       level: "Advisory",
       headline: "Elevated Modeled Rainfall Forecast — Continue Monitoring Official Bulletins",
-      rationale: `PAGASA Mindanao PRSD currently lists no active Red/Orange/Yellow warning for Bukidnon, but Open-Meteo forecasts up to ${peakHourlyMm.toFixed(1)} mm/hr (${total24hMm.toFixed(1)} mm over 24h) near Malaybalay${glofas.available && glofas.todayDischargeM3s !== null ? ` with GloFAS modeled Sawaga discharge at ${glofas.todayDischargeM3s.toFixed(2)} m³/s` : ""}. This is model-based guidance, not an official flood warning.`,
+      rationale: `PAGASA Mindanao PRSD currently lists no active Red/Orange/Yellow warning for Bukidnon, but Open-Meteo forecasts up to ${peakHourlyMm.toFixed(1)} mm/hr (${total24hMm.toFixed(1)} mm over 24h) near Malaybalay. This is model-based guidance, not an official flood warning.`,
       basis: "modeled-rainfall-guidance",
       triggeringSourceLabel: "Open-Meteo Rainfall Model + PAGASA #MINPRSD Check",
       triggeringSourceUrl: PAGASA_MINPRSD_URL,

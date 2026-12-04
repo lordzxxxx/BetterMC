@@ -26879,6 +26879,26 @@ body.is-microsite [id] {
 .weather-forecast-details .weather-hourly { margin-top: .55rem; }
 .weather-freshness-alert { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .65rem 0; padding: .55rem .75rem; border-radius: 7px; background: #fff7ed; color: #7c2d12; font-size: .83rem; }
 .weather-freshness-alert button { border: 1px solid #c2410c; border-radius: 6px; background: #fff; color: #9a3412; padding: .3rem .5rem; font-weight: 700; cursor: pointer; }
+
+/* Section labels stay typographic; functional button and status icons remain. */
+.eyebrow > svg,
+.noah-toolbar-eyebrow > svg,
+.dm-card-header > svg,
+.dm-panel-header > svg { display: none; }
+.dm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dm-warning-banner.is-normal { border-color: #cbd5e1; background: #f8fafc; }
+.dm-warning-banner.is-normal .dm-warning-pill { background: #475569; color: #fff; }
+.dm-card { padding: .95rem; }
+.weather-official-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin: .65rem 0; padding: .58rem .75rem; border: 1px solid rgba(255,255,255,.45); border-radius: 7px; background: rgba(7,30,68,.2); color: #fff; font-size: .8rem; line-height: 1.4; }
+.weather-section > .weather-official-status { background: #16416f; }
+.weather-official-status strong { font-size: .84rem; }
+.weather-official-status span { opacity: .92; }
+.weather-official-status a { margin-left: auto; color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.weather-official-status a svg { width: 12px; height: 12px; }
+.weather-official-status.is-advisory { border-color: #facc15; background: #7c5a00; }
+.weather-official-status.is-yellow { border-color: #facc15; background: #713f12; }
+.weather-official-status.is-orange { border-color: #fed7aa; background: #9a3412; }
+.weather-official-status.is-red { border-color: #fecaca; background: #991b1b; }
 @media (max-width: 1024px) {
   .noah-clean-gis.is-expanded .noah-map-stage,
   .noah-clean-gis.is-expanded .noah-leaflet-canvas { min-height: 600px; height: 600px; }

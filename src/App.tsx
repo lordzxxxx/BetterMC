@@ -163,6 +163,7 @@ import {
   bidRecords2026,
   type BidRecord,
 } from "./bidRecords";
+import type { BarangayBacSync } from "./bacSync";
 import {
   DILG_DIRECTORY_INDEX_SOURCE,
   CITY_BARANGAY_DIRECTORY_SOURCE,
@@ -4599,7 +4600,7 @@ function EducationProfilePage({ slugOverride }: { slugOverride?: string } = {}) 
             {!isHostSchoolSubdomain ? (
               <div className="office-bettermc-mark">
                 <img src="/bettermc1.png" alt="" aria-hidden="true" decoding="async" />
-                <span>Powered by BetterMC</span>
+                <span>Independent profile by BetterMC</span>
               </div>
             ) : null}
           </div>
@@ -6130,6 +6131,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
   const { slug: routeSlug } = useParams();
   const profile = barangayMicrositeBySlug.get(slugOverride ?? routeSlug ?? "");
   const emergencyContacts = departments.filter((office) => office.emergency);
+  const [bacSync, setBacSync] = useState<{ slug: string; data: BarangayBacSync | null; loading: boolean }>({ slug: "", data: null, loading: false });
   const [disclosureState, setDisclosureState] = useState<{
     slug?: string;
     filter: "all" | BarangayDisclosureCategory;
@@ -6206,12 +6208,36 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
     };
   }, [profile]);
 
+  useEffect(() => {
+    if (!profile) return;
+    const controller = new AbortController();
+    fetch(`/api/barangay-procurement?slug=${encodeURIComponent(profile.slug)}`, { signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json() as BarangayBacSync;
+        if (!response.ok || !data.ok) throw new Error(data.error ?? `BAC source returned ${response.status}`);
+        setBacSync({ slug: profile.slug, data, loading: false });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setBacSync({
+          slug: profile.slug,
+          data: { ok: false, checkedAt: new Date().toISOString(), sourceUrl: BAC_2026_SOURCE, records: [], error: error instanceof Error ? error.message : "BAC source unavailable" },
+          loading: false,
+        });
+      });
+    return () => controller.abort();
+  }, [profile]);
+
   if (!profile) return <NotFoundPage />;
 
   const isHostBarangaySubdomain =
     typeof window !== "undefined" && Boolean(barangaySlugFromHostname(window.location.hostname, ""));
   const roster = profile.officialRoster;
   const disclosure = profile.fullDisclosure;
+  const currentBacSync = bacSync.slug === profile.slug ? bacSync : null;
+  const liveBids = currentBacSync?.data?.ok ? currentBacSync.data.records : [];
+  const liveKeys = new Set(liveBids.map((record) => record.number));
+  const visibleBids = [...liveBids, ...profile.bids.filter((record) => !liveKeys.has(record.number))];
   const normalizedDisclosureQuery = disclosureQuery.trim().toLowerCase();
 
   const categoryCounts = {
@@ -6273,7 +6299,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                   aria-hidden="true"
                   decoding="async"
                 />
-                <span>Powered by BetterMC</span>
+                <span>Independent profile by BetterMC</span>
               </div>
             ) : null}
           </div>
@@ -6292,7 +6318,8 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             ) : null}
             <span>Welcome to Barangay {profile.name}</span>
             <h1>{profile.name}</h1>
-            <p>{profile.description}</p>
+            <p>{profile.classification} barangay · Malaybalay City, Bukidnon</p>
+            <p className="microsite-civic-note">Independent public information by BetterMC in support of Barangay {profile.name} residents. Records are source linked; official ownership or endorsement is not claimed.</p>
             <div className="barangay-hero-actions">
               {profile.phone && (
                 <a
@@ -6719,16 +6746,23 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
         <section id="projects" tabIndex={-1} className="barangay-profile-section">
           <SectionHeading
             eyebrow="2026 procurement"
-            title={`Published projects mentioning ${profile.name}`}
+            title={`City BAC notices naming ${profile.name}`}
           >
-            These are BAC notices linked to this barangay. A notice is not an
+            These are published BAC notices naming this barangay. A notice is not an
             award, expenditure, completion report, or personal achievement.
-            Click any notice to inspect its procurement context or open the
-            official BAC file.
+            Opening dates may have passed; open the official file to check the
+            current status.
           </SectionHeading>
-          {profile.bids.length ? (
+          <p className="barangay-bac-sync-status" role="status">
+            {!currentBacSync || currentBacSync.loading
+              ? "Checking the official City BAC index…"
+              : currentBacSync?.data?.ok
+                ? `Official BAC index checked ${formatMalaybalayDateTime(currentBacSync.data.checkedAt)}. ${liveBids.length} current index match${liveBids.length === 1 ? "" : "es"}; older reviewed notices remain labeled by their source date.`
+                : `Live BAC check unavailable. Showing the source-linked extract reviewed ${BAC_2026_VERIFIED_ON}.`}
+          </p>
+          {visibleBids.length ? (
             <div className="barangay-bid-list">
-              {profile.bids.slice(0, 6).map((record, index) => (
+              {visibleBids.slice(0, 6).map((record, index) => (
                 <div
                   key={`${record.url}-${index}`}
                   className="barangay-bid-item-card"
@@ -6759,11 +6793,11 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                   </button>
                 </div>
               ))}
-              {profile.bids.length > 6 && (
+              {visibleBids.length > 6 && (
                 <details>
-                  <summary>Show {profile.bids.length - 6} more records</summary>
+                  <summary>Show {visibleBids.length - 6} more records</summary>
                   <div>
-                    {profile.bids.slice(6).map((record, index) => (
+                    {visibleBids.slice(6).map((record, index) => (
                       <div
                         key={`${record.url}-more-${index}`}
                         className="barangay-bid-item-card"
@@ -7276,8 +7310,8 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                       <dd>Barangay {profile.name}</dd>
                     </div>
                     <div>
-                      <dt>Review date</dt>
-                      <dd>{BAC_2026_VERIFIED_ON}</dd>
+                      <dt>{activePopout.bid.sourceCheckedAt ? "Index checked" : "Review date"}</dt>
+                      <dd>{activePopout.bid.sourceCheckedAt ? formatMalaybalayDateTime(activePopout.bid.sourceCheckedAt) : BAC_2026_VERIFIED_ON}</dd>
                     </div>
                     {activePopout.bid.openingAt && (
                       <div>
@@ -7331,7 +7365,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                           Primary source: Official BAC Notice File (
                           {activePopout.bid.number})
                         </strong>
-                        <small>Verified on {BAC_2026_VERIFIED_ON}</small>
+                        <small>{activePopout.bid.sourceCheckedAt ? `BAC index checked ${formatMalaybalayDateTime(activePopout.bid.sourceCheckedAt)}` : `Reviewed on ${BAC_2026_VERIFIED_ON}`}</small>
                       </div>
                       <ExternalLink aria-hidden="true" />
                     </a>

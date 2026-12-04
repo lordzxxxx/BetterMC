@@ -123,15 +123,15 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
 
     await page.goto("/disaster-monitoring");
     await expect(
-      page.getByRole("heading", { name: /Malaybalay City Hazard, Rainfall & Sawaga River Monitor/i }),
+      page.getByRole("heading", { name: /Malaybalay City Hazard & Weather Updates/i }),
     ).toBeVisible();
     await expect(
       page.getByText(/No Active PAGASA Warning for Malaybalay City \/ Bukidnon/i),
     ).toBeVisible();
     await expect(
-      page.getByRole("note").getByText(/Sawaga River Level: Data Unavailable/i),
+      page.getByRole("heading", { name: /Malaybalay Rainfall & Official PAGASA Bulletins/i }),
     ).toBeVisible();
-    await expect(page.getByText("5.65 m³/s")).toBeVisible();
+    await expect(page.getByText(/Sawaga River Level/)).toHaveCount(0);
     await expect(page.locator(".noah-clean-gis.is-expanded")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Local emergency contacts" })).toBeVisible();
     await page.getByText("View guidance for 1 barangay").click();

@@ -617,7 +617,7 @@ test("BAC recording, ordinance text, and weather guidance keep their source boun
   await expect(page.getByText("English, Filipino, and Bisaya access")).toHaveCount(0);
 
   await page.goto("/");
-  await expect(page.getByRole("note", { name: "River and heavy rain guidance" })).toContainText("No verified live Sawaga River level is connected");
+  await expect(page.getByRole("note", { name: "Rainfall guidance" })).toContainText("Follow current PAGASA advisories");
   await expect(page.getByRole("link", { name: /PAGASA flood bulletins/ })).toHaveAttribute("href", "https://pagasa.dost.gov.ph/flood");
 });
 

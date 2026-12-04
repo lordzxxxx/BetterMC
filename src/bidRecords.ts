@@ -6,6 +6,8 @@ export type BidRecord = {
   stage: "Bidding opportunity" | "Re-bid" | "Negotiated procurement" | "Small value procurement";
   /** Published BAC opening schedule; omitted when the index does not state one. */
   openingAt?: string;
+  /** Time the live BAC index was checked; the index does not provide a publication date. */
+  sourceCheckedAt?: string;
 };
 
 export const BAC_2026_SOURCE = "https://sites.google.com/site/malaybalay221/awarded-projects?authuser=0";

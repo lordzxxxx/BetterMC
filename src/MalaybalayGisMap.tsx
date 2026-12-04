@@ -717,7 +717,7 @@ export default function MalaybalayGisMap({
           });
 
           riverLine.bindTooltip(
-            `<strong>${river.name}</strong> (${river.localName})<br/>Illustrative river line; no live gauge reading is connected`,
+            `<strong>${river.name}</strong> (${river.localName})<br/>Illustrative waterway line; check official advisories for current conditions`,
             {
               sticky: false,
               direction: "top",
@@ -923,9 +923,6 @@ export default function MalaybalayGisMap({
             <h3 className="noah-toolbar-heading">Malaybalay flood hazard and weather map</h3>
           </div>
           <div className="noah-toolbar-meta">
-            <div className="noah-live-telemetry-badge" title="No local river gauge is connected">
-              <span>Sawaga River Level: <strong>Data Unavailable</strong></span>
-            </div>
             {activeBarangayCode !== "ALL" && (
               <button
                 type="button"
@@ -1027,7 +1024,7 @@ export default function MalaybalayGisMap({
               </div>
             </div>
           </div>
-          {basemapStyle === "satellite" && <p className="noah-imagery-note">Esri imagery is geographic context. Observation date and resolution vary by tile and are not verified here; this view does not show live flooding or river level.</p>}
+          {basemapStyle === "satellite" && <p className="noah-imagery-note">Esri imagery is geographic context. Observation date and resolution vary by tile and are not verified here; this view does not show live flooding.</p>}
         </div>
 
         <details className="noah-advanced-controls">
@@ -1322,7 +1319,6 @@ export default function MalaybalayGisMap({
             <strong>{currentHydroSnapshot.date}:</strong>{" "}
             {currentHydroSnapshot.rainfallMm === null ? "Weather model unavailable" : `${currentHydroSnapshot.rainfallMm} mm modelled daily rain`}
             {currentHydroSnapshot.rainProbabilityPct === null ? "" : ` · ${currentHydroSnapshot.rainProbabilityPct}% peak rain chance`}
-            {" · River level and flow unverified"}
           </span>
           <button
             type="button"
@@ -1411,10 +1407,6 @@ export default function MalaybalayGisMap({
                         <tr>
                           <th scope="row">Map layer</th>
                           <td>Illustrative waterway line; confirm its exact course with the official map.</td>
-                        </tr>
-                        <tr>
-                          <th scope="row">River level and discharge</th>
-                          <td>No verified local gauge or official threshold is connected to BetterMC.</td>
                         </tr>
                         <tr>
                           <th scope="row">Current advice</th>

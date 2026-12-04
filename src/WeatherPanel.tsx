@@ -19,6 +19,7 @@ import {
   type MalaybalayWeather,
   weatherCondition,
 } from "./weather";
+import type { DisasterMonitoringPayload } from "./disasterMonitoring";
 
 type WeatherState =
   | { status: "loading" }
@@ -91,6 +92,7 @@ export default function WeatherPanel() {
   const [now, setNow] = useState(() => Date.now());
   const [selectedHourTime, setSelectedHourTime] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [warningCheck, setWarningCheck] = useState<{ status: "loading" | "ready" | "error"; data?: DisasterMonitoringPayload }>({ status: "loading" });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -101,6 +103,23 @@ export default function WeatherPanel() {
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setState((previous) => previous.status === "ready" ? { ...previous, refreshFailed: true } : { status: "error" });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/disaster-monitoring", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`PAGASA check failed: ${response.status}`);
+        const data = await response.json() as DisasterMonitoringPayload;
+        if (!data.ok || !data.warning || typeof data.warning.isOfficialEmergencyWarning !== "boolean" || !data.checkedAt) {
+          throw new Error("PAGASA warning response is incomplete");
+        }
+        setWarningCheck({ status: "ready", data });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setWarningCheck({ status: "error" });
       });
     return () => controller.abort();
   }, [attempt]);
@@ -139,6 +158,20 @@ export default function WeatherPanel() {
     };
   }, [state]);
 
+  const officialWarning = warningCheck.status === "ready" ? warningCheck.data?.warning : undefined;
+  const warningClass = officialWarning?.isOfficialEmergencyWarning
+    ? officialWarning.headline.includes("Orange") ? " is-orange"
+      : officialWarning.headline.includes("Red") ? " is-red"
+        : officialWarning.headline.includes("Yellow") ? " is-yellow" : " is-advisory"
+    : "";
+  const officialStatus = (
+    <div className={`weather-official-status${warningClass}`} role="status">
+      <strong>{warningCheck.status === "loading" ? "Checking official PAGASA warnings…" : officialWarning?.isOfficialEmergencyWarning ? officialWarning.headline : officialWarning && ["official-clear-check", "modeled-rainfall-guidance"].includes(officialWarning.basis) ? "No current local warning found in the latest PAGASA check" : "Official local warning status unavailable"}</strong>
+      <span>{officialWarning?.isOfficialEmergencyWarning ? `DOST-PAGASA Mindanao PRSD · issued ${officialWarning.updatedAt}` : warningCheck.status === "ready" && warningCheck.data ? `DOST-PAGASA Mindanao PRSD · checked ${new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(warningCheck.data.checkedAt))} PHT` : "Check PAGASA directly for current bulletins."}</span>
+      <a href={officialWarning?.triggeringSourceUrl ?? "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd"} target="_blank" rel="noreferrer">Official source <ExternalLink aria-hidden="true" /></a>
+    </div>
+  );
+
   if (state.status === "loading") return <WeatherSkeleton />;
 
   if (state.status === "error") {
@@ -160,6 +193,7 @@ export default function WeatherPanel() {
             <RefreshCw aria-hidden="true" /> Retry
           </button>
         </div>
+        {officialStatus}
       </section>
     );
   }
@@ -207,6 +241,8 @@ export default function WeatherPanel() {
         </header>
         {(stale || state.refreshFailed) && <div className="weather-freshness-alert" role="status">{stale ? "Current weather data is stale. Check an official source before relying on these conditions." : "The latest weather refresh failed. Showing the last retrieved model update."} <button type="button" onClick={() => setAttempt((value) => value + 1)}>Refresh now</button></div>}
 
+        {officialStatus}
+
         <div className="weather-summary">
           <article className="weather-current">
             <span className="weather-current-icon"><WeatherIcon code={current.weather_code} /></span>
@@ -232,13 +268,13 @@ export default function WeatherPanel() {
           </aside>}
         </div>
 
-        <div className="weather-river-advisory" role="note" aria-label="River and heavy rain guidance">
+        <div className="weather-river-advisory" role="note" aria-label="Rainfall guidance">
           <div>
-            <strong>Rain and river guidance</strong>
-            <p>{stale ? "Recent modeled rainfall is unavailable." : `Open-Meteo models ${current.precipitation}${units.precipitation} of rain in the preceding hour near Malaybalay.`} Avoid crossing swollen rivers and follow local instructions. No verified live Sawaga River level is connected.</p>
+            <strong>Rainfall guidance</strong>
+            <p>{stale ? "Recent modeled rainfall is unavailable." : `Open-Meteo models ${current.precipitation}${units.precipitation} of rain in the preceding hour near Malaybalay.`} Follow current PAGASA advisories and local instructions during heavy rain.</p>
           </div>
           <div className="weather-river-links">
-            <a href="/disaster-monitoring" className="weather-monitor-cta">Malaybalay NOAH &amp; Sawaga River Monitor</a>
+            <a href="/disaster-monitoring" className="weather-monitor-cta">Malaybalay hazard and weather map</a>
             <a href="https://pagasa.dost.gov.ph/flood" target="_blank" rel="noreferrer">PAGASA flood bulletins <ExternalLink aria-hidden="true" /></a>
             <a href="https://pagasa.dost.gov.ph/regional-forecast/minprsd" target="_blank" rel="noreferrer">Mindanao rainfall advisories <ExternalLink aria-hidden="true" /></a>
             <a href="https://noah.up.edu.ph/" target="_blank" rel="noreferrer">NOAH hazard map <ExternalLink aria-hidden="true" /></a>
