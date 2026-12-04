@@ -133,6 +133,11 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     ).toBeVisible();
     await expect(page.getByText("5.65 m³/s")).toBeVisible();
     await expect(page.locator(".noah-clean-gis.is-expanded")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Call for help" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Call Unified 911 Emergency Hotline at 911" })).toHaveAttribute("href", "tel:911");
+    await expect(page.getByRole("link", { name: "Call Malaybalay City Disaster Risk Reduction and Management Office at 0917-827-6117" })).toHaveAttribute("href", "tel:09178276117");
+    await expect(page.getByRole("heading", { name: "Barangay emergency response teams" }).locator("..").locator("..").getByRole("link", { name: /Call/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(errors).toEqual([]);
   });
 

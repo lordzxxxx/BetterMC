@@ -215,7 +215,7 @@ test.describe("bilingual interactive checklists and PDF downloads across BetterM
     ];
     for (const route of mobileRoutes) {
       await page.goto(route);
-      await page.waitForLoadState("networkidle");
+      await page.locator("main").waitFor({ state: "visible" });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );

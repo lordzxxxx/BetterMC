@@ -370,7 +370,7 @@ test("barangay profile exposes sourced identity, services, and emergency contact
   );
   await expect(page.locator(".barangay-facts")).toHaveCSS(
     "background-color",
-    "rgba(255, 255, 255, 0.9)",
+    "rgba(255, 255, 255, 0.16)",
   );
   await expect(
     page.getByRole("heading", {
@@ -551,7 +551,7 @@ test("global page access remains complete and responsive", async ({
 
     await page.getByRole("button", { name: "Open BetterMC site directory" }).click();
     const allPages = page.getByRole("navigation", { name: "BetterMC site directory" });
-    await expect(allPages.getByRole("link")).toHaveCount(16);
+    await expect(allPages.getByRole("link")).toHaveCount(17);
     await expect(allPages.getByRole("link", { name: /City Offices/i })).toHaveAttribute("href", "/offices");
     await expect(allPages.getByRole("link", { name: /PESO & Jobs/i })).toHaveCount(0);
     await expect(allPages.getByRole("link", { name: /Legislation/i })).toHaveAttribute(
@@ -573,7 +573,7 @@ test("global page access remains complete and responsive", async ({
     const mobileNavigation = page.locator("#mobile-navigation");
     await expect(mobileNavigation.getByRole("link")).toHaveCount(9);
     await mobileNavigation.getByText("More sections").click();
-    await expect(mobileNavigation.getByRole("link")).toHaveCount(16);
+    await expect(mobileNavigation.getByRole("link")).toHaveCount(17);
     await page.getByRole("button", { name: "Close menu" }).click();
   }
 

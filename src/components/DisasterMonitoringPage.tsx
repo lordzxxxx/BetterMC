@@ -23,6 +23,7 @@ import {
   XCircle,
 } from "lucide-react";
 import MalaybalayGisMap from "../MalaybalayGisMap";
+import EmergencyContacts from "./EmergencyContacts";
 import { MALAYBALAY_WATERWAYS } from "../malaybalayGisData";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
@@ -201,9 +202,9 @@ export default function DisasterMonitoringPage() {
               <RefreshCw aria-hidden="true" className={loading ? "spin" : ""} />
               {loading ? "Checking sources…" : "Refresh live check"}
             </button>
-            <Link className="button secondary" to="/offices/drrmo">
-              <ShieldAlert aria-hidden="true" /> CDRRMO &amp; 911 Hotlines
-            </Link>
+            <a className="button secondary" href="#emergency-contacts">
+              <ShieldAlert aria-hidden="true" /> Emergency contacts
+            </a>
           </div>
         </div>
 
@@ -241,6 +242,10 @@ export default function DisasterMonitoringPage() {
                 "BetterMC never displays an active flood warning or claims normal conditions without a verified upstream check."}
             </p>
             <div className="dm-warning-meta">
+              <a className="dm-warning-call" href="tel:911" aria-label="Call national emergency hotline 911">
+                <ShieldAlert aria-hidden="true" /> Call 911
+              </a>
+              <a href="#emergency-contacts">Find local responders <ArrowRight aria-hidden="true" /></a>
               <span>
                 <Clock3 aria-hidden="true" /> Last checked:{" "}
                 <strong>{formatManilaTimestamp(monitoring?.checkedAt)}</strong>
@@ -290,6 +295,30 @@ export default function DisasterMonitoringPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <EmergencyContacts />
+
+      {/* Expanded Citywide Project NOAH Interactive Map */}
+      <section className="section container dm-map-section" aria-labelledby="dm-noah-map-title">
+        <div className="dm-section-heading">
+          <div>
+            <span className="eyebrow">
+              <Layers aria-hidden="true" /> UP Project NOAH Citywide Integration
+            </span>
+            <h2 id="dm-noah-map-title">
+              Interactive Malaybalay Flood Hazard &amp; Waterway Map (All 46 Barangays)
+            </h2>
+            <p className="dm-section-desc">
+              Explore UP Project NOAH 5-Year and 100-Year LiDAR flood hazard overlays, the Sawaga
+              River and its tributaries, and evacuation/civic facilities across all 46 barangays.
+              Individual barangay microsites retain their own dedicated Project NOAH maps.
+            </p>
+          </div>
+          <span className="dm-tier-tag is-forecast">Forecast / Modeled Static Hazard Layer</span>
+        </div>
+
+        <MalaybalayGisMap expanded />
       </section>
 
       {/* Real-Time River, Rainfall & PAGASA Monitoring Grid */}
@@ -516,28 +545,6 @@ export default function DisasterMonitoringPage() {
             </footer>
           </article>
         </div>
-      </section>
-
-      {/* Expanded Citywide Project NOAH Interactive Map */}
-      <section className="section container dm-map-section" aria-labelledby="dm-noah-map-title">
-        <div className="dm-section-heading">
-          <div>
-            <span className="eyebrow">
-              <Layers aria-hidden="true" /> UP Project NOAH Citywide Integration
-            </span>
-            <h2 id="dm-noah-map-title">
-              Interactive Malaybalay Flood Hazard &amp; Waterway Map (All 46 Barangays)
-            </h2>
-            <p className="dm-section-desc">
-              Explore UP Project NOAH 5-Year and 100-Year LiDAR flood hazard overlays, the Sawaga
-              River and its tributaries, and evacuation/civic facilities across all 46 barangays.
-              Individual barangay microsites retain their own dedicated Project NOAH maps.
-            </p>
-          </div>
-          <span className="dm-tier-tag is-forecast">Forecast / Modeled Static Hazard Layer</span>
-        </div>
-
-        <MalaybalayGisMap expanded />
       </section>
 
       {/* Sawaga River Corridor Barangays & MGB Landslide Guidance */}
