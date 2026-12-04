@@ -416,3 +416,7 @@ if (isJsonMode) {
     `\nSync Summary: ${succeeded}/${total} official sources healthy (${totalItems} live posts, ${totalVideos} livestream videos with thumbnails & embeds).`,
   );
 }
+
+if (results.some((result) => !result.ok) || videoResults.some((result) => !result.ok)) {
+  process.exitCode = 1;
+}

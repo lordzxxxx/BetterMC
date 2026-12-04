@@ -308,7 +308,7 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     });
 
     expect(
-      screen.getByText(/Physical Sawaga River Water-Level Sensor: Unavailable/i),
+      screen.getByText(/Sawaga River Level: Data Unavailable/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/5\.65 m³\/s/i)).toBeInTheDocument();
     expect(screen.getByText(/Sawaga River Corridor Barangays/i)).toBeInTheDocument();

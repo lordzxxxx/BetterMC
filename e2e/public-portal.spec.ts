@@ -58,6 +58,7 @@ test("global search uses one surface and reaches specific portal records", async
 });
 
 test("homepage presents current Malaybalay conditions and a 24-hour forecast", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-07T09:10:00+08:00") });
   await page.route("https://api.open-meteo.com/**", (route) =>
     route.fulfill({ json: weatherFixture }),
   );
@@ -66,6 +67,7 @@ test("homepage presents current Malaybalay conditions and a 24-hour forecast", a
     page.getByRole("heading", { name: /Current conditions and the next 24 hours/i }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Partly cloudy", exact: true })).toBeVisible();
+  await page.locator(".weather-forecast-details summary").click();
   await expect(page.locator(".weather-hourly button")).toHaveCount(8);
   const currentHour = page.locator(".weather-hourly button.is-current");
   await expect(currentHour).toHaveCount(1);
@@ -80,7 +82,7 @@ test("homepage presents current Malaybalay conditions and a 24-hour forecast", a
   await page.getByRole("button", { name: /Close forecast details/i }).click();
   await expect(details).toBeHidden();
   await expect(laterHour).toBeFocused();
-  await expect(page.locator(".weather-source").getByText(/model-based.*may change/i)).toBeVisible();
+  await expect(page.locator(".weather-source").getByText(/Open-Meteo model for Malaybalay City/i)).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
@@ -615,7 +617,7 @@ test("BAC recording, ordinance text, and weather guidance keep their source boun
   await expect(page.getByText("English, Filipino, and Bisaya access")).toHaveCount(0);
 
   await page.goto("/");
-  await expect(page.getByRole("note", { name: "River and heavy rain guidance" })).toContainText("no live Sawaga River gauge");
+  await expect(page.getByRole("note", { name: "River and heavy rain guidance" })).toContainText("No verified live Sawaga River level is connected");
   await expect(page.getByRole("link", { name: /PAGASA flood bulletins/ })).toHaveAttribute("href", "https://pagasa.dost.gov.ph/flood");
 });
 

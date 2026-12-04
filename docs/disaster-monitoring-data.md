@@ -1,0 +1,21 @@
+# Project NOAH and environmental data (checked 2026-12-04, PHT)
+
+## What the page measures
+
+- The citywide and barangay maps use locally hosted UP Project NOAH flood hazard layers. These are scenario exposure maps, not current inundation or measured river level. The map's drawn waterway lines are geographic aids, not surveyed drainage geometry.
+- The home weather card requests Open-Meteo's Best Match forecast at 8.1575°N, 125.12778°E. It shows the provider's model time and last successful retrieval separately and refreshes every 15 minutes. Open-Meteo may return a nearby grid cell. Its rain, temperature, humidity and wind values are model output, not readings from the PAGASA Malaybalay station. [Provider documentation](https://open-meteo.com/en/docs).
+- Project NOAH's environmental card separately requests Open-Meteo near the same city coordinates. It is an independent API call and may carry a different retrieval time. Do not describe the two cards as synchronized observations.
+- The Sawaga discharge values use the Open-Meteo Flood API's Copernicus GloFAS model. The provider says its grid is about 5 km and the largest river in the selected grid cell might not be the intended river. Values are modeled discharge in m³/s, not physical water level in meters, and cannot support a site-specific flood threshold here. [Flood API documentation](https://open-meteo.com/en/docs/flood-api).
+- PAGASA Mindanao rainfall advisories are official bulletins when fetched successfully. If the request fails, the page must show source unavailability rather than an inferred safe status. [PAGASA Mindanao PRSD](https://www.pagasa.dost.gov.ph/regional-forecast/minprsd).
+
+## Sawaga River station status
+
+No public Sawaga River level station, current station observation, validated thresholds, or official station API was verified during this check. The page therefore shows **Sawaga River Level: Data Unavailable**, with no station or last observation asserted. This is not a claim that no sensor exists. Potential official sources to revisit with PAGASA and local CDRRMO are [PAGASA flood information](https://www.pagasa.dost.gov.ph/flood) and [DOST-ASTI PhilSensors](https://philsensors.asti.dost.gov.ph/). PAGASA's [Malaybalay automated rain gauge listing](https://bagong.pagasa.dost.gov.ph/automated-rain-gauge) is a rainfall station listing and does not establish Sawaga water level. Its [Malaybalay synoptic station profile](https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/cad/MPRSD_profile.pdf#page=76) documents a weather station, not a connected river gauge.
+
+## Satellite and remote sensing
+
+The map offers an Esri imagery basemap as geographic context. The individual tile observation date and resolution are not available to BetterMC, so it is not dated satellite monitoring. [Copernicus Sentinel-1](https://documentation.dataspace.copernicus.eu/Data/SentinelMissions/Sentinel1.html) and [Copernicus Global Flood Monitoring](https://global-flood.emergency.copernicus.eu/general-information/about-glofas) are candidates for future dated imagery: Global Flood Monitoring processes Sentinel-1 acquisitions when available, while GloFAS forecasts update daily. [NASA Earthdata GIBS](https://nasa-gibs.github.io/gibs-api-docs/) offers browsable Earth observation layers. None is currently connected as a dated Malaybalay flood observation. A future layer must include acquisition time, product resolution, coverage, processing delay, source, and a clear missing-data state before publication.
+
+## Government sync interpretation
+
+`/api/announcements` checks public feeds when requested and reports that request's source results. The GitHub Actions job is scheduled to audit feeds and disaster endpoints, but its dry run does not persist records or prove that every three-hour slot executed. A fully successful timestamp is emitted only when all checked sources succeeded. Partial checks retain their failure logs. Live source health and publication correctness must be reviewed separately. WordPress RSS entries retain item URLs; Facebook Page Plugin timeline entries may expose only the source page URL, so those entries must not be described as having an individually verified post permalink.

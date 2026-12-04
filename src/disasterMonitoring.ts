@@ -1,4 +1,5 @@
 import { fetchWithRetry, type DataFreshnessTier } from "./liveSync";
+import { MALAYBALAY_COORDINATES } from "./weather";
 
 export type WarningLevel = "Normal" | "Advisory" | "Alert" | "Critical" | "Unavailable";
 
@@ -140,7 +141,7 @@ export const PAGASA_MINPRSD_URL = "https://www.pagasa.dost.gov.ph/regional-forec
 export const PAGASA_WEATHER_URL = "https://www.pagasa.dost.gov.ph/weather";
 export const PAGASA_FLOOD_URL = "https://www.pagasa.dost.gov.ph/flood";
 export const OPEN_METEO_MALAYBALAY_MONITOR_URL =
-  "https://api.open-meteo.com/v1/forecast?latitude=8.1575&longitude=125.1278&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&hourly=precipitation,precipitation_probability&forecast_hours=24&timezone=Asia%2FManila";
+  `https://api.open-meteo.com/v1/forecast?latitude=${MALAYBALAY_COORDINATES.latitude}&longitude=${MALAYBALAY_COORDINATES.longitude}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&hourly=precipitation,precipitation_probability&forecast_hours=24&timezone=Asia%2FManila`;
 export const OPEN_METEO_GLOFAS_SAWAGA_URL =
   "https://flood-api.open-meteo.com/v1/flood?latitude=8.1528&longitude=125.1312&daily=river_discharge,river_discharge_mean,river_discharge_median,river_discharge_max&past_days=3&forecast_days=7";
 
@@ -283,14 +284,15 @@ export const AUTHORITATIVE_DISASTER_AGENCIES: DisasterMonitoringPayload["authori
 
 export const SAWAGA_PHYSICAL_GAUGE_STATUS: PhysicalRiverGaugeStatus = {
   available: false,
-  stationName: "Sawaga River (Poblacion / Sawaga Bridge — Casisang — Laguitas corridor)",
+  stationName: "No verified Sawaga River level station connected",
   waterLevelM: null,
   lastMeasuredAt: null,
   reason:
-    "Live physical river-level sensor telemetry for the Sawaga River is currently unavailable via public API. BetterMC displays Copernicus GloFAS modeled river discharge separately as forecast guidance and never fabricates physical water-level readings.",
+    "No verified public Sawaga River water-level feed is connected. The last physical observation and station are unknown. Copernicus GloFAS discharge below is modeled forecast guidance, not a measured water level.",
   officialReferenceUrls: [
     { label: "PAGASA Flood Bulletins", url: PAGASA_FLOOD_URL },
     { label: "PAGASA Mindanao PRSD", url: PAGASA_MINPRSD_URL },
+    { label: "DOST-ASTI PhilSensors", url: "https://philsensors.asti.dost.gov.ph/" },
     { label: "Malaybalay City Government", url: "https://malaybalaycity.gov.ph/" },
   ],
 };

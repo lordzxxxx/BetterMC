@@ -489,8 +489,10 @@ export default function DisasterMonitoringPage() {
             </header>
             <div className="dm-card-body">
               <div className="dm-gauge-unavailable-box" role="note">
-                <strong>Physical Sawaga River Water-Level Sensor: Unavailable</strong>
+                <strong>Sawaga River Level: Data Unavailable</strong>
+                <p>Monitoring status: no verified station feed connected · Last recorded update: unavailable</p>
                 <p>{physicalGauge.reason}</p>
+                <p>Reference sources: {physicalGauge.officialReferenceUrls.map((source, index) => <span key={source.url}>{index > 0 ? " · " : ""}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></span>)}</p>
               </div>
 
               {monitoring?.glofas.available ? (
@@ -594,6 +596,8 @@ export default function DisasterMonitoringPage() {
               Pulangi require heightened vigilance during sustained rainfall. Check official DENR-MGB
               1:10,000 Geohazard Maps for parcel-level landslide susceptibility.
             </p>
+            <details className="dm-upland-details">
+              <summary>View guidance for {uplandBarangays.length} {uplandBarangays.length === 1 ? "barangay" : "barangays"}</summary>
             <ul className="dm-upland-list">
               {uplandBarangays.map((item) => (
                 <li key={item.barangayCode}>
@@ -607,6 +611,7 @@ export default function DisasterMonitoringPage() {
                 </li>
               ))}
             </ul>
+            </details>
             <div className="dm-panel-links">
               <a href="https://lcp.mgb.gov.ph/" target="_blank" rel="noreferrer">
                 DENR-MGB Geohazard Portal <ExternalLink aria-hidden="true" />
@@ -693,8 +698,8 @@ export default function DisasterMonitoringPage() {
                 <h3>Government Data &amp; Livestream Sync Status</h3>
                 <p className="dm-panel-sub">
                   {govSync?.syncedAt
-                    ? `Last successful sync: ${formatManilaTimestamp(govSync.lastSuccessfulSyncAt ?? govSync.syncedAt)} · ${govSync.succeededSourcesCount ?? 0}/${govSync.checkedSourcesCount ?? 0} official sources healthy`
-                    : "Automated government feed sync runs every 3 hours via GitHub Actions and on-demand via /api/announcements."}
+                    ? `${govSync.lastSuccessfulSyncAt ? "Last complete check" : "Latest partial check"}: ${formatManilaTimestamp(govSync.syncedAt)} · ${govSync.succeededSourcesCount ?? 0}/${govSync.checkedSourcesCount ?? 0} sources reached`
+                    : "Government sources are checked on request; scheduled GitHub Actions checks also audit source availability."}
                 </p>
               </div>
             </header>

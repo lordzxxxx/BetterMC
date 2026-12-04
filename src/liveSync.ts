@@ -1866,7 +1866,7 @@ export async function syncLiveMalaybalayFeeds(options?: {
         ? "partial"
         : "degraded";
   const syncedAt = new Date().toISOString();
-  const lastSuccessfulSyncAt = succeededSourcesCount > 0 ? syncedAt : null;
+  const lastSuccessfulSyncAt = failedSourcesCount === 0 && succeededSourcesCount > 0 ? syncedAt : null;
 
   const allRawItems = feedResults
     .flatMap((r) => r.items)

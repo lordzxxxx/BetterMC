@@ -186,7 +186,7 @@ export default function MalaybalayGisMap({
   const [noahScenario, setNoahScenario] = useState<NoahHazardScenario>("100yr");
   const [basemapStyle, setBasemapStyle] = useState<
     "street" | "satellite" | "topo"
-  >("topo");
+  >("street");
   const [zoomLevel, setZoomLevel] = useState<number>(profile ? 13 : 11);
 
   const [showFloodLayer, setShowFloodLayer] = useState<boolean>(true);
@@ -924,7 +924,7 @@ export default function MalaybalayGisMap({
           </div>
           <div className="noah-toolbar-meta">
             <div className="noah-live-telemetry-badge" title="No local river gauge is connected">
-              <span>Sawaga River level: <strong>not available</strong></span>
+              <span>Sawaga River Level: <strong>Data Unavailable</strong></span>
             </div>
             {activeBarangayCode !== "ALL" && (
               <button
@@ -1012,7 +1012,7 @@ export default function MalaybalayGisMap({
                   type="button"
                   className={basemapStyle === "satellite" ? "is-active" : ""}
                   onClick={() => setBasemapStyle("satellite")}
-                  title="High-resolution aerial satellite imagery"
+                  title="Satellite basemap for geographic context; imagery date varies by tile"
                 >
                   Satellite
                 </button>
@@ -1027,6 +1027,7 @@ export default function MalaybalayGisMap({
               </div>
             </div>
           </div>
+          {basemapStyle === "satellite" && <p className="noah-imagery-note">Esri imagery is geographic context. Observation date and resolution vary by tile and are not verified here; this view does not show live flooding or river level.</p>}
         </div>
 
         <details className="noah-advanced-controls">

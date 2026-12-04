@@ -99,6 +99,7 @@ the deployment steps that still require Vercel configuration.
 Every published civic fact must retain its original source, a last-verified date, a workflow state, and revision history for moderated content. Missing records are described as “Not yet available in verified public sources.” BetterMC does not infer noncompliance, misconduct, or spending from availability, absence, appropriation, or proposal data.
 
 See [docs/RESEARCH_INVENTORY.md](docs/RESEARCH_INVENTORY.md) for audited sources and [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for delivery boundaries.
+Project NOAH weather, river-level, satellite, and sync limitations are documented in [docs/disaster-monitoring-data.md](docs/disaster-monitoring-data.md).
 
 ### Map provenance
 

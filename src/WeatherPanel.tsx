@@ -22,7 +22,7 @@ import {
 
 type WeatherState =
   | { status: "loading" }
-  | { status: "ready"; data: MalaybalayWeather }
+  | { status: "ready"; data: MalaybalayWeather; fetchedAt: number; refreshFailed: boolean }
   | { status: "error" };
 
 const localDate = (value: string) => new Date(`${value}:00+08:00`);
@@ -88,6 +88,7 @@ function WeatherSkeleton() {
 export default function WeatherPanel() {
   const [state, setState] = useState<WeatherState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [selectedHourTime, setSelectedHourTime] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -96,13 +97,19 @@ export default function WeatherPanel() {
   useEffect(() => {
     const controller = new AbortController();
     fetchMalaybalayWeather(controller.signal)
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => setState({ status: "ready", data, fetchedAt: Date.now(), refreshFailed: false }))
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setState({ status: "error" });
+        setState((previous) => previous.status === "ready" ? { ...previous, refreshFailed: true } : { status: "error" });
       });
     return () => controller.abort();
   }, [attempt]);
+
+  useEffect(() => {
+    const refresh = window.setInterval(() => setAttempt((value) => value + 1), 15 * 60 * 1000);
+    const clock = window.setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => { window.clearInterval(refresh); window.clearInterval(clock); };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -159,6 +166,8 @@ export default function WeatherPanel() {
 
   const { current, current_units: units, hourly, hourly_units: hourlyUnits } =
     state.data;
+  const observationAge = now - localDate(current.time).getTime();
+  const stale = !Number.isFinite(observationAge) || observationAge > 90 * 60 * 1000 || observationAge < -30 * 60 * 1000;
   const hourlySamples = hourly.time
     .map((time, index) => ({
       time,
@@ -192,10 +201,11 @@ export default function WeatherPanel() {
         <header className="weather-heading">
           <div>
             <span className="eyebrow">Malaybalay weather</span>
-            <h2 id="weather-title">Current conditions and the next 24 hours</h2>
+            <h2 id="weather-title">{stale ? "Last available model conditions" : "Current conditions and the next 24 hours"}</h2>
           </div>
-          <span className="weather-updated"><Clock3 aria-hidden="true" /> Updated {formatUpdated(current.time)}</span>
+          <span className="weather-updated"><Clock3 aria-hidden="true" /> {stale ? "Last model time" : "Model time"} {formatUpdated(current.time)} PHT</span>
         </header>
+        {(stale || state.refreshFailed) && <div className="weather-freshness-alert" role="status">{stale ? "Current weather data is stale. Check an official source before relying on these conditions." : "The latest weather refresh failed. Showing the last retrieved model update."} <button type="button" onClick={() => setAttempt((value) => value + 1)}>Refresh now</button></div>}
 
         <div className="weather-summary">
           <article className="weather-current">
@@ -215,17 +225,17 @@ export default function WeatherPanel() {
             </dl>
           </article>
 
-          <aside className="weather-outlook" aria-label="24-hour weather outlook">
+          {!stale && <aside className="weather-outlook" aria-label="24-hour weather outlook">
             <span>Next 24 hours</span>
             <h3>{summary?.outlook}</h3>
             <p><strong>{summary?.low}–{summary?.high}°C</strong> · Peak rain chance <strong>{summary?.peakRain}%</strong> near <strong>{summary?.peakRainTime}</strong></p>
-          </aside>
+          </aside>}
         </div>
 
         <div className="weather-river-advisory" role="note" aria-label="River and heavy rain guidance">
           <div>
             <strong>Rain and river guidance</strong>
-            <p>Open-Meteo estimates {current.precipitation}{units.precipitation} of rain in the preceding hour near Malaybalay. {current.precipitation > 0 ? "Rain can change water flow quickly; avoid crossing swollen rivers and follow local instructions." : "No rain in this modelled hour does not mean rivers are safe."} BetterMC has no live Sawaga River gauge or authority to issue flood warnings.</p>
+            <p>{stale ? "Recent modeled rainfall is unavailable." : `Open-Meteo models ${current.precipitation}${units.precipitation} of rain in the preceding hour near Malaybalay.`} Avoid crossing swollen rivers and follow local instructions. No verified live Sawaga River level is connected.</p>
           </div>
           <div className="weather-river-links">
             <a href="/disaster-monitoring" className="weather-monitor-cta">Malaybalay NOAH &amp; Sawaga River Monitor</a>
@@ -235,14 +245,15 @@ export default function WeatherPanel() {
           </div>
         </div>
 
-        <div className="weather-forecast-heading">
-          <strong>24-hour forecast</strong>
-          <span>Open any interval for complete conditions</span>
-        </div>
+        {!stale && <details className="weather-forecast-details">
+          <summary className="weather-forecast-heading">
+            <strong>24-hour forecast</strong>
+            <span>Show 3-hour intervals</span>
+          </summary>
 
         <div className="weather-hourly" aria-label="Three-hour weather forecast intervals">
           {hourlySamples.map((hour, index) => {
-            const isCurrent = index === activeHourIndex;
+            const isCurrent = !stale && index === activeHourIndex;
             const isSelected = hour.time === selectedHour.time;
             return (
               <button
@@ -278,9 +289,10 @@ export default function WeatherPanel() {
             );
           })}
         </div>
+        </details>}
 
         <footer className="weather-source">
-          <span>Model-based forecast for Malaybalay City; values may change · Not an official severe-weather warning</span>
+          <span>Open-Meteo model for Malaybalay City (8.1575°N, 125.12778°E). Last successful retrieval {new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" }).format(state.fetchedAt)} PHT. Model grid may differ from city center. Not an official severe-weather warning.</span>
           <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">
             Open-Meteo methodology <ExternalLink aria-hidden="true" />
           </a>

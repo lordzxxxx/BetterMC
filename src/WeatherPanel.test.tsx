@@ -44,10 +44,12 @@ const forecast = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Malaybalay weather", () => {
   it("renders current conditions and a complete 24-hour outlook", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(new Date("2026-11-07T01:10:00+08:00").getTime());
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -68,6 +70,7 @@ describe("Malaybalay weather", () => {
     expect(screen.getByText("Mainly clear")).toBeInTheDocument();
     expect(screen.getByText(/Rain is likely/i)).toBeInTheDocument();
     expect(screen.getAllByText(/km\/h/i).length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByText("24-hour forecast"));
     const forecastRail = screen.getByLabelText(
       /Three-hour weather forecast intervals/i,
     );
@@ -105,5 +108,13 @@ describe("Malaybalay weather", () => {
       await screen.findByText(/Weather is temporarily unavailable/i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+  });
+
+  it("does not present an old model run as current weather", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => forecast }));
+    render(<WeatherPanel />);
+    expect(await screen.findByRole("heading", { name: "Last available model conditions" })).toBeInTheDocument();
+    expect(screen.getByText(/Current weather data is stale/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Three-hour weather forecast intervals/i)).not.toBeInTheDocument();
   });
 });

@@ -26830,3 +26830,68 @@ body.is-microsite [id] {
     height: 420px;
   }
 }
+
+/* Compact emergency directory and the larger citywide map. */
+.dm-priority-contacts { grid-template-columns: 1fr; }
+.dm-responders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dm-priority-contacts .dm-contact-card:first-child { border-color: #98b5db; background: #f8fbff; }
+.dm-priority-contacts .dm-contact-card:first-child .dm-contact-action a { background: #17469b; }
+.dm-contact-card { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 84px; padding: .7rem .85rem; border-radius: 9px; }
+.dm-contact-copy { min-width: 0; }
+.dm-contact-card h3 { margin: 0 0 .2rem; font-size: .91rem; }
+.dm-contact-source { display: inline-flex; align-items: center; gap: .2rem; padding: 0; border: 0; font-size: .7rem; white-space: nowrap; }
+.dm-contact-action { flex: 0 0 auto; gap: .6rem; }
+.dm-contact-action strong { font-size: .88rem; white-space: nowrap; }
+.dm-contact-action a { min-height: 40px; padding: .4rem .65rem; font-size: .8rem; white-space: nowrap; }
+.dm-contact-sources { margin-top: .7rem; font-size: .78rem; color: #334155; }
+.dm-contact-sources > summary { width: fit-content; color: #17469b; font-weight: 700; cursor: pointer; }
+.dm-contact-sources > summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.dm-contact-sources ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; padding: .6rem 0 0; margin: 0; list-style: none; }
+.dm-contact-sources li { display: flex; flex-direction: column; gap: .1rem; }
+.dm-contact-sources a { color: #075985; overflow-wrap: anywhere; }
+.dm-contact-sources svg { width: 12px; height: 12px; vertical-align: middle; }
+.dm-national-hotline { margin: .8rem 0 .25rem; padding: .55rem .75rem; border-left: 3px solid #b91c1c; background: #fff; color: #334155; font-size: .8rem; line-height: 1.45; }
+.dm-national-hotline a { color: #17469b; font-weight: 700; }
+.dm-national-hotline svg { width: 12px; height: 12px; }
+.noah-clean-gis.is-expanded .noah-map-stage,
+.noah-clean-gis.is-expanded .noah-leaflet-canvas { min-height: 760px; height: 760px; }
+.noah-imagery-note { margin: .35rem 0 0; color: #475569; font-size: .75rem; line-height: 1.4; }
+.dm-hero-lead { max-width: 66ch; font-size: .95rem; }
+.dm-warning-banner { padding: .85rem 1rem; border-radius: 10px; }
+.dm-card, .dm-panel { border-radius: 10px; }
+.dm-corridors-section .dm-two-col { align-items: start; }
+.dm-upland-details > summary { padding: .55rem .65rem; border: 1px solid #cbd5e1; border-radius: 7px; color: #17469b; font-size: .83rem; font-weight: 700; cursor: pointer; }
+.dm-upland-details > summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.dm-upland-details .dm-upland-list { margin-top: .65rem; }
+.weather-card { padding: 1.2rem !important; border-radius: 14px !important; box-shadow: none !important; backdrop-filter: none !important; }
+.weather-card::before { display: none; }
+.weather-card .weather-current, .weather-card .weather-outlook { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.weather-card .weather-heading h2 { font-size: clamp(1.25rem, 2vw, 1.65rem); }
+.weather-card .weather-current, .weather-card .weather-outlook { padding: .8rem 1rem; }
+.weather-river-advisory { margin: .8rem 0; padding: .7rem .85rem; }
+.weather-card .weather-hourly button { min-height: 145px; padding: .55rem; }
+.weather-forecast-details { margin-top: .8rem; }
+.weather-forecast-details > summary { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 42px; padding: .45rem .65rem; border: 1px solid rgba(255,255,255,.3); border-radius: 7px; cursor: pointer; list-style: none; }
+.weather-forecast-details > summary::-webkit-details-marker { display: none; }
+.weather-forecast-details > summary::after { content: "+"; font-size: 1.2rem; font-weight: 700; color: #fff; }
+.weather-forecast-details[open] > summary::after { content: "−"; }
+.weather-forecast-details > summary:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.weather-forecast-details .weather-hourly { margin-top: .55rem; }
+.weather-freshness-alert { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .65rem 0; padding: .55rem .75rem; border-radius: 7px; background: #fff7ed; color: #7c2d12; font-size: .83rem; }
+.weather-freshness-alert button { border: 1px solid #c2410c; border-radius: 6px; background: #fff; color: #9a3412; padding: .3rem .5rem; font-weight: 700; cursor: pointer; }
+@media (max-width: 1024px) {
+  .noah-clean-gis.is-expanded .noah-map-stage,
+  .noah-clean-gis.is-expanded .noah-leaflet-canvas { min-height: 600px; height: 600px; }
+}
+@media (max-width: 768px) {
+  .dm-responders-grid { grid-template-columns: 1fr; }
+  .dm-contact-sources ul { grid-template-columns: 1fr; }
+  .dm-contact-card { min-height: 72px; }
+  .noah-clean-gis.is-expanded .noah-map-stage,
+  .noah-clean-gis.is-expanded .noah-leaflet-canvas { min-height: 490px; height: 490px; }
+  .weather-card { padding: .85rem !important; }
+}
+@media (max-width: 410px) {
+  .dm-contact-card { align-items: flex-start; flex-direction: column; gap: .35rem; }
+  .dm-contact-action { justify-content: space-between; width: 100%; }
+}

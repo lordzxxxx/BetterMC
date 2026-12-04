@@ -101,8 +101,9 @@ function isMalaybalayWeather(value: unknown): value is MalaybalayWeather {
 }
 
 export async function fetchMalaybalayWeather(signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(10_000);
   const response = await fetch(MALAYBALAY_WEATHER_URL, {
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
