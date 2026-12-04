@@ -24,6 +24,12 @@ const SOURCES = [
     kind: "wordpress-rss",
   },
   {
+    id: "lgu-primary-portal-rss",
+    label: "City Government of Malaybalay — Primary Portal Feed",
+    url: "https://malaybalaycity.gov.ph/feed/",
+    kind: "wordpress-rss",
+  },
+  {
     id: "fb-peso-malaybalay",
     label: "PESO Malaybalay City",
     url: "https://www.facebook.com/profile.php?id=61589180493733",
@@ -161,28 +167,64 @@ function normalizeText(s) {
   return (s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim();
 }
 
+const isJsonMode = process.argv.includes("--json");
+const isDryRun = process.argv.includes("--dry-run");
+
+async function fetchWithRetry(url, init, maxRetries = 1, timeoutMs = 8000) {
+  let lastError = null;
+  let lastStatus = null;
+  for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...init, signal: controller.signal });
+      lastStatus = res.status;
+      if (res.ok) return { res, attempts: attempt, httpStatus: res.status };
+      lastError = `HTTP ${res.status}`;
+      if ((res.status < 500 && res.status !== 429) || attempt > maxRetries) {
+        return { res: null, attempts: attempt, httpStatus: res.status, error: lastError };
+      }
+    } catch (err) {
+      lastError = err.message;
+      if (attempt > maxRetries) {
+        return { res: null, attempts: attempt, httpStatus: lastStatus, error: lastError };
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+  }
+  return { res: null, attempts: maxRetries + 1, httpStatus: lastStatus, error: lastError };
+}
+
 async function checkSource(source) {
+  const startedAt = Date.now();
   const targetUrl =
     source.kind === "facebook-plugin"
       ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(source.url)}&tabs=timeline&width=500&height=1200`
       : source.url;
 
+  const { res, attempts, httpStatus, error } = await fetchWithRetry(targetUrl, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+      "Accept-Language": "en-US,en;q=0.9",
+      Referer: "https://bettermalaybalay.cloud/",
+    },
+  });
+  if (!res) {
+    return { source, ok: false, attempts, httpStatus, error, durationMs: Date.now() - startedAt, items: [] };
+  }
   try {
-    const res = await fetch(targetUrl, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-        Referer: "https://bettermalaybalay.cloud/",
-      },
-    });
-    if (!res.ok) return { source, ok: false, items: [] };
     const text = await res.text();
     if (source.kind === "facebook-plugin") {
       const posts = extractJsonArray(text, "timelinePosts") || [];
       return {
         source,
         ok: true,
+        attempts,
+        httpStatus,
+        durationMs: Date.now() - startedAt,
         items: posts.map((p) => ({
           date: p.createdTime ? new Date(p.createdTime * 1000).toISOString().slice(0, 10) : "unknown",
           summary: normalizeText(p.message || p.attachedStory?.message || "").split("\n").filter(Boolean)[0] || "(attachment)",
@@ -197,36 +239,46 @@ async function checkSource(source) {
         summary: normalizeText(title),
       };
     });
-    return { source, ok: true, items };
+    return { source, ok: true, attempts, httpStatus, durationMs: Date.now() - startedAt, items };
   } catch (err) {
-    return { source, ok: false, error: err.message, items: [] };
+    return { source, ok: false, attempts, httpStatus, error: err.message, durationMs: Date.now() - startedAt, items: [] };
   }
 }
 
 const results = await Promise.all(SOURCES.map(checkSource));
 let totalItems = 0;
-for (const r of results) {
-  totalItems += r.items.length;
-  console.log(`${r.ok ? "SYNCED" : "SKIP  "} [${r.source.label}] (${r.items.length} items)`);
-  for (const item of r.items.slice(0, 3)) {
-    console.log(`   • ${item.date}: ${item.summary.slice(0, 100)}`);
+if (!isJsonMode) {
+  if (isDryRun) console.log("[DRY RUN] Automated Malaybalay Government Data Sync Verification\n");
+  for (const r of results) {
+    totalItems += r.items.length;
+    console.log(
+      `${r.ok ? "SYNCED" : "FAILED"} [${r.source.label}] (${r.items.length} items, ${r.attempts} attempt${r.attempts > 1 ? "s" : ""}, ${r.durationMs}ms${r.error ? `, err=${r.error}` : ""})`,
+    );
+    for (const item of r.items.slice(0, 3)) {
+      console.log(`   • ${item.date}: ${item.summary.slice(0, 100)}`);
+    }
   }
+} else {
+  for (const r of results) totalItems += r.items.length;
 }
 
 async function checkVideoChannel(channel) {
+  const startedAt = Date.now();
+  const { res, attempts, httpStatus, error } = await fetchWithRetry(channel.url, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Site": "none",
+    },
+  });
+  if (!res) {
+    return { channel, ok: false, attempts, httpStatus, error, durationMs: Date.now() - startedAt, videos: [] };
+  }
   try {
-    const res = await fetch(channel.url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Sec-Fetch-Dest": "document",
-        "Sec-Fetch-Mode": "navigate",
-        "Sec-Fetch-Site": "none",
-      },
-    });
-    if (!res.ok) return { channel, ok: false, videos: [] };
     const html = await res.text();
     const marker = '"__typename":"ChannelTabVideoThumbnailWithReactionsRenderer","video":';
     const videos = [];
@@ -268,11 +320,19 @@ async function checkVideoChannel(channel) {
         if (v.id && !seen.has(v.id)) {
           seen.add(v.id);
           const videoUrl = `${channel.baseVideoUrlPrefix}/${v.id}/`;
+          const rawStatus = v.video_thumbnail_overlays_renderer?.video?.broadcast_status || "VOD";
+          const broadcastStatus =
+            rawStatus === "LIVE"
+              ? "live"
+              : rawStatus === "SCHEDULED_LIVE"
+                ? "scheduled"
+                : "completed";
           videos.push({
             id: v.id,
             date: v.publish_time
               ? new Date(v.publish_time * 1000).toISOString().slice(0, 10)
               : "unknown",
+            broadcastStatus,
             title: normalizeText(
               v.savable_title?.text || v.creation_story?.message?.text || "(livestream)",
             )
@@ -290,27 +350,69 @@ async function checkVideoChannel(channel) {
       }
       idx = end;
     }
-    return { channel, ok: true, videos };
+    return { channel, ok: true, attempts, httpStatus, durationMs: Date.now() - startedAt, videos };
   } catch (err) {
-    return { channel, ok: false, error: err.message, videos: [] };
+    return { channel, ok: false, attempts, httpStatus, error: err.message, durationMs: Date.now() - startedAt, videos: [] };
   }
 }
 
-console.log("\n--- Checking Official BAC & SP Session Livestream Video Channels ---");
 const videoResults = await Promise.all(VIDEO_CHANNELS.map(checkVideoChannel));
 let totalVideos = 0;
-for (const vr of videoResults) {
-  totalVideos += vr.videos.length;
-  console.log(
-    `${vr.ok ? "VIDEOS" : "SKIP  "} [${vr.channel.label}] (${vr.videos.length} livestreams/videos)`,
-  );
-  for (const v of vr.videos.slice(0, 3)) {
-    console.log(
-      `   ▶ [${v.id}] ${v.date}: ${v.title} (thumbnail=${v.thumbnail ? "yes" : "no"}, embed=ready)`,
-    );
-  }
-}
+for (const vr of videoResults) totalVideos += vr.videos.length;
 
-console.log(
-  `\nChecked ${SOURCES.length} official Malaybalay feeds (${totalItems} live posts) and ${VIDEO_CHANNELS.length} livestream channels (${totalVideos} videos with thumbnails & embeds).`,
-);
+if (isJsonMode) {
+  const succeededFeeds = results.filter((r) => r.ok).length;
+  const succeededVideos = videoResults.filter((r) => r.ok).length;
+  console.log(
+    JSON.stringify(
+      {
+        syncedAt: new Date().toISOString(),
+        dryRun: isDryRun,
+        totalSources: SOURCES.length + VIDEO_CHANNELS.length,
+        succeededSources: succeededFeeds + succeededVideos,
+        failedSources: SOURCES.length + VIDEO_CHANNELS.length - (succeededFeeds + succeededVideos),
+        totalItems,
+        totalVideos,
+        feeds: results.map((r) => ({
+          id: r.source.id,
+          label: r.source.label,
+          ok: r.ok,
+          attempts: r.attempts,
+          httpStatus: r.httpStatus,
+          itemsFound: r.items.length,
+          durationMs: r.durationMs,
+          error: r.error,
+        })),
+        videoChannels: videoResults.map((vr) => ({
+          id: vr.channel.id,
+          label: vr.channel.label,
+          ok: vr.ok,
+          attempts: vr.attempts,
+          httpStatus: vr.httpStatus,
+          videosFound: vr.videos.length,
+          durationMs: vr.durationMs,
+          error: vr.error,
+        })),
+      },
+      null,
+      2,
+    ),
+  );
+} else {
+  console.log("\n--- Checking Official BAC & SP Session Livestream Video Channels ---");
+  for (const vr of videoResults) {
+    console.log(
+      `${vr.ok ? "VIDEOS" : "FAILED"} [${vr.channel.label}] (${vr.videos.length} livestreams/videos, ${vr.attempts} attempt${vr.attempts > 1 ? "s" : ""}, ${vr.durationMs}ms${vr.error ? `, err=${vr.error}` : ""})`,
+    );
+    for (const v of vr.videos.slice(0, 3)) {
+      console.log(
+        `   ▶ [${v.id}] [${v.broadcastStatus.toUpperCase()}] ${v.date}: ${v.title} (thumbnail=${v.thumbnail ? "yes" : "no"}, embed=ready)`,
+      );
+    }
+  }
+  const succeeded = results.filter((r) => r.ok).length + videoResults.filter((r) => r.ok).length;
+  const total = SOURCES.length + VIDEO_CHANNELS.length;
+  console.log(
+    `\nSync Summary: ${succeeded}/${total} official sources healthy (${totalItems} live posts, ${totalVideos} livestream videos with thumbnails & embeds).`,
+  );
+}

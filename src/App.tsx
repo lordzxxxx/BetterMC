@@ -220,6 +220,7 @@ import { sitePageGroups, sitePages } from "./sitePages";
 import { serviceProviderLogos } from "./serviceProviderLogos";
 import WeatherPanel from "./WeatherPanel";
 import MalaybalayGisMap from "./MalaybalayGisMap";
+import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
 import TurnstileWidget from "./TurnstileWidget";
 import {
   feedbackSchema,
@@ -8885,6 +8886,8 @@ export default function App() {
         />
         <Route path="/budget" element={<BudgetTransparencyPage />} />
         <Route path="/hearings" element={<LegislativeHearingsPage />} />
+        <Route path="/disaster-monitoring" element={<DisasterMonitoringPage />} />
+        <Route path="/noah" element={<Navigate to="/disaster-monitoring" replace />} />
         <Route path="/recordings/:id" element={<CivicRecordingPage />} />
         <Route path="/hearings/:id" element={<PublicProceedingDetailPage kind="hearing" />} />
         <Route path="/procurement" element={<Navigate to="/procurement/livestreams" replace />} />

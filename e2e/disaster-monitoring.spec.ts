@@ -1,0 +1,153 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
+  test("renders /disaster-monitoring with expanded Project NOAH map, Sawaga River honesty, and barangay links", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.route("**/api/disaster-monitoring", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          checkedAt: "2026-12-04T05:15:00.000Z",
+          warning: {
+            level: "Normal",
+            headline: "No Active PAGASA Warning for Malaybalay City / Bukidnon",
+            rationale:
+              "DOST-PAGASA Mindanao PRSD reports no active Red, Orange, or Yellow warning for Bukidnon.",
+            basis: "official-clear-check",
+            triggeringSourceLabel: "DOST-PAGASA Mindanao PRSD",
+            triggeringSourceUrl: "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+            updatedAt: "11:00 AM 04 December 2026",
+            isOfficialEmergencyWarning: false,
+          },
+          pagasa: {
+            available: true,
+            fetchedAt: "2026-12-04T05:15:00.000Z",
+            rainfallWarningTitle: "Heavy Rainfall Warning No. 8 #MINPRSD",
+            rainfallWarningIssuedAt: "11:00 AM 04 December 2026",
+            rainfallWarningText: "Orange Warning: #SurigaoDelSur",
+            thunderstormAdvisoryText: "As of today, there is no Thunderstorm Advisory Issued.",
+            dailySynopsisIssuedAt: "4:00 AM, 04 December 2026",
+            dailySynopsisText: "LPA embedded along the ITCZ affecting parts of Mindanao.",
+            bukidnonSeverity: "none",
+            matchedTerms: [],
+            regionalActiveWarning: true,
+            sourceLabel: "DOST-PAGASA Mindanao PRSD",
+            sourceUrl: "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+            weatherSourceUrl: "https://www.pagasa.dost.gov.ph/weather",
+            floodSourceUrl: "https://www.pagasa.dost.gov.ph/flood",
+            provenanceTier: "Live & Auto-Synced",
+          },
+          rainfall: {
+            available: true,
+            fetchedAt: "2026-12-04T05:15:00.000Z",
+            observedTime: "2026-12-04T13:00",
+            currentPrecipitationMm: 0.4,
+            next24hTotalRainfallMm: 6.2,
+            peakHourlyRainfallMm: 2.1,
+            peakRainProbabilityPct: 55,
+            temperatureC: 26,
+            relativeHumidityPct: 80,
+            windSpeedKmh: 9,
+            sourceLabel: "Open-Meteo",
+            sourceUrl: "https://open-meteo.com/en/docs",
+            provenanceTier: "Forecast / Modeled",
+          },
+          glofas: {
+            available: true,
+            fetchedAt: "2026-12-04T05:15:00.000Z",
+            gridLatitude: 8.175,
+            gridLongitude: 125.125,
+            elevationM: 616,
+            todayDate: "2026-12-04",
+            todayDischargeM3s: 5.65,
+            todayMeanM3s: 3.01,
+            todayMaxM3s: 11.5,
+            peak7DayDischargeM3s: 10.89,
+            peak7DayDate: "2026-12-05",
+            dailySeries: [],
+            isLivePhysicalGauge: false,
+            sourceLabel: "Copernicus GloFAS v4",
+            sourceUrl: "https://open-meteo.com/en/docs/flood-api",
+            provenanceTier: "Forecast / Modeled",
+            disclaimer: "Modeled discharge only, not a live physical sensor.",
+          },
+          physicalGauge: {
+            available: false,
+            stationName: "Sawaga River",
+            waterLevelM: null,
+            lastMeasuredAt: null,
+            reason:
+              "Live physical river-level sensor telemetry for the Sawaga River is currently unavailable via public API.",
+            officialReferenceUrls: [],
+          },
+          sourceChecks: [
+            {
+              id: "pagasa-minprsd",
+              label: "DOST-PAGASA Mindanao PRSD Advisories",
+              agency: "DOST-PAGASA",
+              url: "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+              status: "synced",
+              provenanceTier: "Live & Auto-Synced",
+              attempts: 1,
+              durationMs: 240,
+              checkedAt: "2026-12-04T05:15:00.000Z",
+            },
+          ],
+          mgbUplandGuidance: [
+            {
+              barangayName: "Busdi",
+              barangaySlug: "busdi",
+              barangayCode: "1001312003",
+              terrainNote: "Upper Pulangi upland",
+              susceptibilityNote: "Consult MGB 1:10,000 Geohazard Map.",
+            },
+          ],
+          authoritativeAgencies: [
+            {
+              id: "pagasa-minprsd",
+              name: "DOST-PAGASA Mindanao PRSD",
+              role: "Official rainfall warnings",
+              url: "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+              provenanceTier: "Live & Auto-Synced",
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.goto("/disaster-monitoring");
+    await expect(
+      page.getByRole("heading", { name: /Malaybalay City Hazard, Rainfall & Sawaga River Monitor/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/No Active PAGASA Warning for Malaybalay City \/ Bukidnon/i),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Physical Sawaga River Water-Level Sensor: Unavailable/i),
+    ).toBeVisible();
+    await expect(page.getByText("5.65 m³/s")).toBeVisible();
+    await expect(page.locator(".noah-clean-gis.is-expanded")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("preserves existing barangay microsite Project NOAH map integration on /barangays/casisang", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.goto("/barangays/casisang");
+    await expect(page.locator(".noah-clean-gis")).toBeVisible();
+    await expect(page.locator(".noah-clean-gis.is-expanded")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: /Malaybalay flood hazard and weather map/i }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

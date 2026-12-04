@@ -2,6 +2,7 @@ import {
   buildFacebookVideoEmbedUrl,
   civicRecordings,
   type CivicRecording,
+  type LivestreamBroadcastStatus,
 } from "./civicRecordings";
 import {
   INITIAL_PESO_OPPORTUNITIES,
@@ -14,10 +15,109 @@ import {
 import {
   newsletterUpdates,
   OFFICIAL_CITY_FB_URL,
+  type DataFreshnessTier,
   type NewsCardCategory,
   type NewsletterUpdateCard,
   type VerificationTier,
 } from "./publicInformation";
+
+export type { DataFreshnessTier, LivestreamBroadcastStatus };
+
+export type SourceSyncLog = {
+  sourceId: string;
+  label: string;
+  url: string;
+  kind: "wordpress-rss" | "facebook-plugin" | "facebook-videos-tab";
+  status: "synced" | "failed";
+  attempts: number;
+  httpStatus?: number;
+  itemsFound: number;
+  durationMs: number;
+  checkedAt: string;
+  error?: string;
+};
+
+export type SyncHealthStatus = "healthy" | "partial" | "degraded";
+
+export function normalizeBroadcastStatus(
+  rawStatus?: string | null,
+  titleOrCaption?: string,
+): LivestreamBroadcastStatus {
+  const upper = (rawStatus ?? "").trim().toUpperCase();
+  if (upper === "LIVE" || upper === "LIVE_NOW" || upper === "BROADCASTING") {
+    return "live";
+  }
+  if (
+    upper === "SCHEDULED" ||
+    upper === "SCHEDULED_LIVE" ||
+    upper === "SCHEDULED_PREVIEW" ||
+    upper === "PREMIERE"
+  ) {
+    return "scheduled";
+  }
+  if (upper === "VOD" || upper === "LIVE_STOPPED" || upper === "COMPLETED") {
+    return "completed";
+  }
+  const text = (titleOrCaption ?? "").toLowerCase();
+  if (/\b(?:happening now|live now|currently live|watch live)\b/i.test(text) && !/\b(?:replay|recorded|held yesterday)\b/i.test(text)) {
+    return "live";
+  }
+  if (/\b(?:scheduled|upcoming livestream|tune in on|will stream live)\b/i.test(text)) {
+    return "scheduled";
+  }
+  return "completed";
+}
+
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  options?: { timeoutMs?: number; maxRetries?: number; retryDelayMs?: number },
+): Promise<{
+  response: Response | null;
+  attempts: number;
+  httpStatus?: number;
+  error?: string;
+}> {
+  const timeoutMs = options?.timeoutMs ?? 6500;
+  const maxRetries = options?.maxRetries ?? 1;
+  const retryDelayMs = options?.retryDelayMs ?? 350;
+
+  let lastError: string | undefined;
+  let lastStatus: number | undefined;
+
+  for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: controller.signal,
+      });
+      lastStatus = response.status;
+      if (response.ok) {
+        return { response, attempts: attempt, httpStatus: response.status };
+      }
+      lastError = `HTTP ${response.status}`;
+      const isRetryable = response.status >= 500 || response.status === 429;
+      if (!isRetryable || attempt > maxRetries) {
+        return { response: null, attempts: attempt, httpStatus: response.status, error: lastError };
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : "Network request failed";
+      if (attempt > maxRetries) {
+        return { response: null, attempts: attempt, httpStatus: lastStatus, error: lastError };
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (retryDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+    }
+  }
+
+  return { response: null, attempts: maxRetries + 1, httpStatus: lastStatus, error: lastError };
+}
 
 export type OfficialVideoChannelConfig = {
   id: string;
@@ -118,6 +218,16 @@ export const OFFICIAL_MALAYBALAY_SYNC_SOURCES: OfficialFeedSourceConfig[] = [
     id: "lgu-announcements-rss",
     label: "City Government of Malaybalay — Public Announcements Archive",
     url: "https://sakata.malaybalaycity.gov.ph/category/public-annoucement/feed/",
+    kind: "wordpress-rss",
+    channelRole: "lgu-website",
+    defaultCategory: "City Announcements",
+    defaultInternalRoute: "/legislation",
+    verificationTier: "Confirmed Official Record",
+  },
+  {
+    id: "lgu-primary-portal-rss",
+    label: "City Government of Malaybalay — Primary Portal Feed (malaybalaycity.gov.ph)",
+    url: "https://malaybalaycity.gov.ph/feed/",
     kind: "wordpress-rss",
     channelRole: "lgu-website",
     defaultCategory: "City Announcements",
@@ -1028,19 +1138,55 @@ export function isDuplicateAnnouncement(
 export function mergeAnnouncementsWithLive(
   baseCards: NewsletterUpdateCard[],
   liveCards: NewsletterUpdateCard[],
-): { merged: NewsletterUpdateCard[]; addedCount: number } {
+): { merged: NewsletterUpdateCard[]; addedCount: number; updatedCount: number } {
   const merged = [...baseCards];
   const added: NewsletterUpdateCard[] = [];
+  let updatedCount = 0;
 
   for (const card of liveCards) {
+    const isSpecificPermalink =
+      Boolean(card.sourceUrl) &&
+      (!/facebook\.com/i.test(card.sourceUrl) ||
+        /facebook\.com\/.*\/(?:videos|posts|permalink|reel)\//i.test(card.sourceUrl));
+
+    const existingIdx = merged.findIndex(
+      (existing) =>
+        existing.id === card.id ||
+        (isSpecificPermalink && existing.sourceUrl === card.sourceUrl),
+    );
+
+    if (existingIdx !== -1) {
+      const existing = merged[existingIdx];
+      if (
+        existing.title !== card.title ||
+        existing.description !== card.description ||
+        existing.category !== card.category
+      ) {
+        merged[existingIdx] = {
+          ...existing,
+          title: card.title,
+          description: card.description,
+          category: card.category,
+          freshnessTier: card.freshnessTier ?? "Live & Auto-Synced",
+          syncedAt: card.syncedAt ?? new Date().toISOString(),
+        };
+        updatedCount += 1;
+      }
+      continue;
+    }
+
     if (!isDuplicateAnnouncement(card, [...added, ...merged])) {
-      added.push(card);
+      added.push({
+        ...card,
+        freshnessTier: card.freshnessTier ?? "Live & Auto-Synced",
+      });
     }
   }
 
   return {
     merged: sortAnnouncementsNewestFirst([...added, ...merged]),
     addedCount: added.length,
+    updatedCount,
   };
 }
 
@@ -1322,6 +1468,8 @@ export function evaluateCivicRecordingTrigger(
       embedUrl: node.embedUrl,
       duration: node.duration,
       eventDate: node.eventDate,
+      broadcastStatus: normalizeBroadcastStatus(node.broadcastStatus, combined),
+      freshnessTier: "Live & Auto-Synced",
       description,
       sourceContext,
       poster,
@@ -1350,6 +1498,8 @@ export function evaluateCivicRecordingTrigger(
       embedUrl: node.embedUrl,
       duration: node.duration,
       eventDate: node.eventDate,
+      broadcastStatus: normalizeBroadcastStatus(node.broadcastStatus, combined),
+      freshnessTier: "Live & Auto-Synced",
       description: hasPriceFolder
         ? `Full BAC meeting livestream recording published by ${node.publisher} on ${node.eventDate} with linked pre-bid price schedule documents.`
         : `Full BAC meeting livestream recording published by ${node.publisher} on ${node.eventDate}.`,
@@ -1386,6 +1536,8 @@ export function evaluateCivicRecordingTrigger(
       embedUrl: node.embedUrl,
       duration: node.duration,
       eventDate: node.eventDate,
+      broadcastStatus: normalizeBroadcastStatus(node.broadcastStatus, combined),
+      freshnessTier: "Live & Auto-Synced",
       description: `Official city activity broadcast published by ${node.publisher} on ${node.eventDate}.`,
       sourceContext: `${node.publisher} published this public broadcast ('${cleanTitle}') on ${node.eventDate}.`,
       poster,
@@ -1409,11 +1561,36 @@ export function isDuplicateRecording(
 export function mergeRecordingsWithLive(
   baseRecordings: CivicRecording[],
   liveRecordings: CivicRecording[],
-): { merged: CivicRecording[]; addedCount: number } {
+): { merged: CivicRecording[]; addedCount: number; updatedCount: number } {
   const merged = [...baseRecordings];
   const added: CivicRecording[] = [];
+  let updatedCount = 0;
 
   for (const rec of liveRecordings) {
+    const existingIdx = merged.findIndex(
+      (existing) => existing.id === rec.id || existing.sourceUrl === rec.sourceUrl,
+    );
+    if (existingIdx !== -1) {
+      const existing = merged[existingIdx];
+      const nextStatus = rec.broadcastStatus ?? existing.broadcastStatus;
+      const nextDuration = rec.duration ?? existing.duration;
+      if (
+        nextStatus !== existing.broadcastStatus ||
+        (rec.duration && rec.duration !== existing.duration) ||
+        (rec.relatedSource && !existing.relatedSource)
+      ) {
+        merged[existingIdx] = {
+          ...existing,
+          broadcastStatus: nextStatus,
+          duration: nextDuration,
+          relatedSource: rec.relatedSource ?? existing.relatedSource,
+          freshnessTier: "Live & Auto-Synced",
+        };
+        updatedCount += 1;
+      }
+      continue;
+    }
+
     if (!isDuplicateRecording(rec, [...added, ...merged])) {
       added.push(rec);
     }
@@ -1422,6 +1599,7 @@ export function mergeRecordingsWithLive(
   return {
     merged: [...added, ...merged],
     addedCount: added.length,
+    updatedCount,
   };
 }
 
@@ -1469,12 +1647,13 @@ export function convertRecordingToAnnouncementCard(
 async function fetchSingleVideoChannel(
   channel: OfficialVideoChannelConfig,
   timeoutMs = 6500,
-): Promise<RawSyncedVideoNode[]> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(channel.videosPageUrl, {
-      signal: controller.signal,
+  maxRetries = 1,
+): Promise<{ items: RawSyncedVideoNode[]; log: SourceSyncLog }> {
+  const startedAt = Date.now();
+  const checkedAt = new Date().toISOString();
+  const result = await fetchWithRetry(
+    channel.videosPageUrl,
+    {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
@@ -1484,31 +1663,82 @@ async function fetchSingleVideoChannel(
         "Sec-Fetch-Mode": "navigate",
         "Sec-Fetch-Site": "none",
       },
-    });
-    if (!response.ok) return [];
-    const html = await response.text();
-    return parseFacebookVideosTab(html, channel);
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
+    },
+    { timeoutMs, maxRetries },
+  );
+
+  if (!result.response) {
+    return {
+      items: [],
+      log: {
+        sourceId: channel.id,
+        label: channel.label,
+        url: channel.videosPageUrl,
+        kind: "facebook-videos-tab",
+        status: "failed",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: 0,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+        error: result.error ?? "Failed to fetch video channel",
+      },
+    };
+  }
+
+  try {
+    const html = await result.response.text();
+    const items = parseFacebookVideosTab(html, channel);
+    return {
+      items,
+      log: {
+        sourceId: channel.id,
+        label: channel.label,
+        url: channel.videosPageUrl,
+        kind: "facebook-videos-tab",
+        status: "synced",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: items.length,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+      },
+    };
+  } catch (err) {
+    return {
+      items: [],
+      log: {
+        sourceId: channel.id,
+        label: channel.label,
+        url: channel.videosPageUrl,
+        kind: "facebook-videos-tab",
+        status: "failed",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: 0,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+        error: err instanceof Error ? err.message : "Failed to parse video channel HTML",
+      },
+    };
   }
 }
 
 async function fetchSingleFeedSource(
   source: OfficialFeedSourceConfig,
   timeoutMs = 6500,
-): Promise<RawSyncedFeedItem[]> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const targetUrl =
-      source.kind === "facebook-plugin"
-        ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(source.url)}&tabs=timeline&width=500&height=1200`
-        : source.url;
+  maxRetries = 1,
+): Promise<{ items: RawSyncedFeedItem[]; log: SourceSyncLog }> {
+  const startedAt = Date.now();
+  const checkedAt = new Date().toISOString();
+  const targetUrl =
+    source.kind === "facebook-plugin"
+      ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(source.url)}&tabs=timeline&width=500&height=1200`
+      : source.url;
 
-    const response = await fetch(targetUrl, {
-      signal: controller.signal,
+  const result = await fetchWithRetry(
+    targetUrl,
+    {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
@@ -1518,17 +1748,67 @@ async function fetchSingleFeedSource(
         "Sec-Fetch-Site": "cross-site",
         Referer: "https://bettermalaybalay.cloud/",
       },
-    });
-    if (!response.ok) return [];
-    const body = await response.text();
-    if (source.kind === "facebook-plugin") {
-      return parseFacebookPluginTimeline(body, source);
-    }
-    return parseWordPressRssFeed(body, source);
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timer);
+    },
+    { timeoutMs, maxRetries },
+  );
+
+  if (!result.response) {
+    return {
+      items: [],
+      log: {
+        sourceId: source.id,
+        label: source.label,
+        url: source.url,
+        kind: source.kind,
+        status: "failed",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: 0,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+        error: result.error ?? "Failed to fetch feed source",
+      },
+    };
+  }
+
+  try {
+    const body = await result.response.text();
+    const items =
+      source.kind === "facebook-plugin"
+        ? parseFacebookPluginTimeline(body, source)
+        : parseWordPressRssFeed(body, source);
+    return {
+      items,
+      log: {
+        sourceId: source.id,
+        label: source.label,
+        url: source.url,
+        kind: source.kind,
+        status: "synced",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: items.length,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+      },
+    };
+  } catch (err) {
+    return {
+      items: [],
+      log: {
+        sourceId: source.id,
+        label: source.label,
+        url: source.url,
+        kind: source.kind,
+        status: "failed",
+        attempts: result.attempts,
+        httpStatus: result.httpStatus,
+        itemsFound: 0,
+        durationMs: Date.now() - startedAt,
+        checkedAt,
+        error: err instanceof Error ? err.message : "Failed to parse source payload",
+      },
+    };
   }
 }
 
@@ -1541,35 +1821,59 @@ export async function syncLiveMalaybalayFeeds(options?: {
   sources?: OfficialFeedSourceConfig[];
   videoChannels?: OfficialVideoChannelConfig[];
   timeoutMs?: number;
+  maxRetries?: number;
 }): Promise<{
   syncedAt: string;
+  lastSuccessfulSyncAt: string | null;
+  syncHealth: SyncHealthStatus;
   checkedSourcesCount: number;
+  succeededSourcesCount: number;
+  failedSourcesCount: number;
   rawItemsCount: number;
+  sourceLogs: SourceSyncLog[];
   liveAnnouncements: NewsletterUpdateCard[];
   mergedAnnouncements: NewsletterUpdateCard[];
   newlyAddedAnnouncementsCount: number;
+  updatedAnnouncementsCount: number;
   liveOpportunities: PesoOpportunity[];
   mergedOpportunities: PesoOpportunity[];
   newlyAddedOpportunitiesCount: number;
   liveRecordings: CivicRecording[];
   mergedRecordings: CivicRecording[];
   newlyAddedRecordingsCount: number;
+  updatedRecordingsCount: number;
 }> {
   const sources = options?.sources ?? OFFICIAL_MALAYBALAY_SYNC_SOURCES;
   const videoChannels = options?.videoChannels ?? OFFICIAL_LIVESTREAM_VIDEO_SOURCES;
   const timeoutMs = options?.timeoutMs ?? 6500;
+  const maxRetries = options?.maxRetries ?? 1;
 
-  const [batches, videoBatches] = await Promise.all([
-    Promise.all(sources.map((src) => fetchSingleFeedSource(src, timeoutMs))),
-    Promise.all(videoChannels.map((ch) => fetchSingleVideoChannel(ch, timeoutMs))),
+  const [feedResults, videoResults] = await Promise.all([
+    Promise.all(sources.map((src) => fetchSingleFeedSource(src, timeoutMs, maxRetries))),
+    Promise.all(videoChannels.map((ch) => fetchSingleVideoChannel(ch, timeoutMs, maxRetries))),
   ]);
 
-  const allRawItems = batches
-    .flat()
+  const sourceLogs: SourceSyncLog[] = [
+    ...feedResults.map((r) => r.log),
+    ...videoResults.map((r) => r.log),
+  ];
+  const succeededSourcesCount = sourceLogs.filter((l) => l.status === "synced").length;
+  const failedSourcesCount = sourceLogs.filter((l) => l.status === "failed").length;
+  const syncHealth: SyncHealthStatus =
+    failedSourcesCount === 0
+      ? "healthy"
+      : succeededSourcesCount > 0
+        ? "partial"
+        : "degraded";
+  const syncedAt = new Date().toISOString();
+  const lastSuccessfulSyncAt = succeededSourcesCount > 0 ? syncedAt : null;
+
+  const allRawItems = feedResults
+    .flatMap((r) => r.items)
     .sort((a, b) => b.timestampMs - a.timestampMs);
 
-  const allVideoNodes = videoBatches
-    .flat()
+  const allVideoNodes = videoResults
+    .flatMap((r) => r.items)
     .sort((a, b) => b.timestampMs - a.timestampMs);
 
   const liveAnnouncements: NewsletterUpdateCard[] = [];
@@ -1584,7 +1888,11 @@ export async function syncLiveMalaybalayFeeds(options?: {
       // is detected, also surface it as a live announcement card (older clips remain in /hearings & /procurement/livestreams)
       const isRecentBroadcast = !videoNode.publishedIso || videoNode.publishedIso >= "2026-11-01";
       if (isRecentBroadcast && !isDuplicateRecording(recording, civicRecordings)) {
-        const videoCard = convertRecordingToAnnouncementCard(recording);
+        const videoCard = {
+          ...convertRecordingToAnnouncementCard(recording),
+          freshnessTier: "Live & Auto-Synced" as const,
+          syncedAt,
+        };
         if (!isDuplicateAnnouncement(videoCard, liveAnnouncements)) {
           liveAnnouncements.push(videoCard);
         }
@@ -1595,7 +1903,11 @@ export async function syncLiveMalaybalayFeeds(options?: {
   for (const raw of allRawItems) {
     const card = evaluateCivicAnnouncementRelevance(raw);
     if (card && !isDuplicateAnnouncement(card, liveAnnouncements)) {
-      liveAnnouncements.push(card);
+      liveAnnouncements.push({
+        ...card,
+        freshnessTier: "Live & Auto-Synced",
+        syncedAt,
+      });
     }
     const opp = evaluatePesoOpportunityRelevance(raw);
     if (opp && !isDuplicateOpportunity(opp, liveOpportunities)) {
@@ -1608,17 +1920,24 @@ export async function syncLiveMalaybalayFeeds(options?: {
   const mergedVideos = mergeRecordingsWithLive(civicRecordings, liveRecordings);
 
   return {
-    syncedAt: new Date().toISOString(),
+    syncedAt,
+    lastSuccessfulSyncAt,
+    syncHealth,
     checkedSourcesCount: sources.length + videoChannels.length,
+    succeededSourcesCount,
+    failedSourcesCount,
     rawItemsCount: allRawItems.length + allVideoNodes.length,
+    sourceLogs,
     liveAnnouncements,
     mergedAnnouncements: mergedNews.merged,
     newlyAddedAnnouncementsCount: mergedNews.addedCount,
+    updatedAnnouncementsCount: mergedNews.updatedCount,
     liveOpportunities,
     mergedOpportunities: mergedJobs.merged,
     newlyAddedOpportunitiesCount: mergedJobs.addedCount,
     liveRecordings,
     mergedRecordings: mergedVideos.merged,
     newlyAddedRecordingsCount: mergedVideos.addedCount,
+    updatedRecordingsCount: mergedVideos.updatedCount,
   };
 }

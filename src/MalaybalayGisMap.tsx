@@ -149,10 +149,12 @@ function addDaysManila(baseDateStr: string, days: number): string {
 export default function MalaybalayGisMap({
   profile,
   initialBarangayCode,
+  expanded = false,
 }: {
   profile?: BarangayMicrositeProfile;
   initialBarangayCode?: string;
   compactHeader?: boolean;
+  expanded?: boolean;
 }) {
   const todayStr = useMemo(() => getTodayManila(), []);
   const maxForecastDateStr = useMemo(
@@ -905,7 +907,7 @@ export default function MalaybalayGisMap({
   };
 
   return (
-    <div className="noah-clean-gis">
+    <div className={`noah-clean-gis${expanded ? " is-expanded" : ""}`}>
       {/* Organized Civic GIS Control Hub */}
       <div
         className="noah-clean-toolbar"

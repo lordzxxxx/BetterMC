@@ -1,8 +1,8 @@
-name: Sync Malaybalay Public Announcements & PESO Jobs
+name: Sync Malaybalay Government Feeds & Disaster Monitoring
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,5 +20,19 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Scan Official City of Malaybalay & PESO Feeds
-        run: node scripts/sync-live-updates.mjs
+      - name: Run Government Data & Livestream Synchronization Dry Run
+        run: node scripts/sync-live-updates.mjs --dry-run
+
+      - name: Verify PAGASA & Open-Meteo Disaster Monitoring Sources
+        run: |
+          node -e '
+            const endpoints = [
+              "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+              "https://api.open-meteo.com/v1/forecast?latitude=8.1575&longitude=125.1278&current=precipitation,temperature_2m&timezone=Asia/Manila",
+              "https://flood-api.open-meteo.com/v1/flood?latitude=8.1528&longitude=125.1312&daily=river_discharge&forecast_days=3"
+            ];
+            for (const url of endpoints) {
+              const res = await fetch(url, { headers: { "User-Agent": "BetterMC-Monitor/1.0" } });
+              console.log(res.ok ? "OK" : "FAIL", res.status, url);
+            }
+          '

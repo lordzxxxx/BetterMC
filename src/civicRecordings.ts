@@ -1,3 +1,5 @@
+export type LivestreamBroadcastStatus = "live" | "scheduled" | "completed";
+
 export type CivicRecording = {
   id: string;
   title: string;
@@ -8,6 +10,13 @@ export type CivicRecording = {
   duration?: string;
   eventDate?: string;
   publishedDate?: string;
+  broadcastStatus?: LivestreamBroadcastStatus;
+  freshnessTier?:
+    | "Live & Auto-Synced"
+    | "Recently Published Official"
+    | "Historical / Archived"
+    | "Forecast / Modeled"
+    | "Manually Verified";
   description: string;
   poster: string;
   sourceContext: string;

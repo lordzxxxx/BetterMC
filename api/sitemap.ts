@@ -14,6 +14,7 @@ const staticPaths = [
   "/transparency",
   "/budget",
   "/hearings",
+  "/disaster-monitoring",
   "/government",
   "/offices",
   "/peso",

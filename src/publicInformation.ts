@@ -29,6 +29,13 @@ export type VerificationTier =
   | "Verified Public Announcement"
   | "Reported / Pending Official Copy";
 
+export type DataFreshnessTier =
+  | "Live & Auto-Synced"
+  | "Recently Published Official"
+  | "Historical / Archived"
+  | "Forecast / Modeled"
+  | "Manually Verified";
+
 export type NewsletterUpdateCard = {
   id: string;
   title: string;
@@ -36,6 +43,8 @@ export type NewsletterUpdateCard = {
   publishedDate: string;
   category: NewsCardCategory;
   verificationStatus: VerificationTier;
+  freshnessTier?: DataFreshnessTier;
+  syncedAt?: string;
   sourceAttribution: string;
   sourceUrl: string;
   internalRoute: string;
