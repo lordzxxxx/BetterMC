@@ -24,16 +24,4 @@ jobs:
         run: node scripts/sync-live-updates.mjs --dry-run
 
       - name: Verify PAGASA & Open-Meteo Disaster Monitoring Sources
-        run: |
-          node -e '
-            const endpoints = [
-              "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
-              "https://api.open-meteo.com/v1/forecast?latitude=8.1575&longitude=125.12778&current=precipitation,temperature_2m&timezone=Asia/Manila",
-              "https://flood-api.open-meteo.com/v1/flood?latitude=8.1528&longitude=125.1312&daily=river_discharge&forecast_days=3"
-            ];
-            for (const url of endpoints) {
-              const res = await fetch(url, { headers: { "User-Agent": "BetterMC-Monitor/1.0" } });
-              console.log(res.ok ? "OK" : "FAIL", res.status, url);
-              if (!res.ok) process.exitCode = 1;
-            }
-          '
+        run: node scripts/verify-disaster-sources.mjs
