@@ -278,6 +278,14 @@ export function MicrositeHeader({ context }: { context: MicrositeHeaderContext }
             </div>
             <div className="microsite-mobile-network">
               <a
+                className="microsite-mobile-network-link"
+                href={`${MAIN_BETTERMC_URL}/disaster-monitoring`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>Weather &amp; Project NOAH Monitor</span>
+                <ArrowUpRight aria-hidden="true" />
+              </a>
+              <a
                 className="microsite-mobile-network-link is-primary"
                 href={MAIN_BETTERMC_URL}
                 onClick={() => setMenuOpen(false)}

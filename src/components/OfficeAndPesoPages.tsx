@@ -49,6 +49,7 @@ import {
   type PesoOpportunity,
 } from "../pesoData";
 import { mergeOpportunitiesWithLive } from "../liveSync";
+import WeatherPanel from "../WeatherPanel";
 
 function safeHref(raw?: string): string | null {
   if (!raw) return null;
@@ -1619,6 +1620,13 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
             ))}
           </div>
         </section>
+
+        <WeatherPanel
+          locationName={office.shortName}
+          latitude={office.coordinates?.[0]}
+          longitude={office.coordinates?.[1]}
+          compact
+        />
 
         <section id="sources" tabIndex={-1} className="office-bottom-grid" aria-labelledby="office-sources-heading">
           <article className="office-sources-card bettermc-surface-card">

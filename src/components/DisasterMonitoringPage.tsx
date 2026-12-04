@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AlertOctagon,
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock3,
+  Cloud,
+  CloudFog,
+  CloudLightning,
   CloudRain,
+  CloudSun,
   Droplets,
   ExternalLink,
   Info,
@@ -14,12 +16,14 @@ import {
   Mountain,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
+  Sun,
+  ThermometerSun,
+  Wind,
   XCircle,
 } from "lucide-react";
 import MalaybalayGisMap from "../MalaybalayGisMap";
 import EmergencyContacts from "./EmergencyContacts";
-import { MALAYBALAY_WATERWAYS } from "../malaybalayGisData";
+import { MALAYBALAY_CENTROIDS, MALAYBALAY_WATERWAYS } from "../malaybalayGisData";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
   AUTHORITATIVE_DISASTER_AGENCIES,
@@ -27,9 +31,14 @@ import {
   PAGASA_FLOOD_URL,
   PAGASA_MINPRSD_URL,
   type DisasterMonitoringPayload,
-  type WarningLevel,
 } from "../disasterMonitoring";
-import type { DataFreshnessTier, SourceSyncLog } from "../liveSync";
+import {
+  fetchMalaybalayWeather,
+  MALAYBALAY_COORDINATES,
+  weatherCondition,
+  type MalaybalayWeather,
+} from "../weather";
+import type { SourceSyncLog } from "../liveSync";
 
 type GovSyncSummary = {
   source?: string;
@@ -39,43 +48,27 @@ type GovSyncSummary = {
   checkedSourcesCount?: number;
   succeededSourcesCount?: number;
   failedSourcesCount?: number;
-  newlyAddedCount?: number;
-  updatedAnnouncementsCount?: number;
-  newlyAddedRecordingsCount?: number;
-  updatedRecordingsCount?: number;
   sourceLogs?: SourceSyncLog[];
 };
 
-const WARNING_CLASS_MAP: Record<WarningLevel, string> = {
-  Normal: "is-normal",
-  Advisory: "is-advisory",
-  Alert: "is-alert",
-  Critical: "is-critical",
-  Unavailable: "is-unavailable",
-};
+const localDate = (value: string) => new Date(`${value}:00+08:00`);
 
-const PROVENANCE_LEGEND: { tier: DataFreshnessTier; summary: string }[] = [
-  {
-    tier: "Live & Auto-Synced",
-    summary: "Fetched automatically from official PAGASA & LGU feeds with live timestamps.",
-  },
-  {
-    tier: "Recently Published Official",
-    summary: "Official government issuances, ordinances, procurement notices, and advisories.",
-  },
-  {
-    tier: "Historical / Archived",
-    summary: "Recorded past proceedings, completed livestreams, and archived disclosure files.",
-  },
-  {
-    tier: "Forecast / Modeled",
-    summary: "Weather forecasts, GloFAS river discharge models, and UP NOAH / MGB hazard maps.",
-  },
-  {
-    tier: "Manually Verified",
-    summary: "Curated civic registries, barangay profiles, and verified emergency hotlines.",
-  },
-];
+const formatHour = (value: string) =>
+  new Intl.DateTimeFormat("en-PH", {
+    hour: "numeric",
+    timeZone: "Asia/Manila",
+  }).format(localDate(value));
+
+const formatDayShort = (isoDate: string) => {
+  const parsed = new Date(`${isoDate}T12:00:00+08:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-PH", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "Asia/Manila",
+  }).format(parsed);
+};
 
 function formatManilaTimestamp(iso?: string | null): string {
   if (!iso) return "Not yet recorded";
@@ -88,28 +81,88 @@ function formatManilaTimestamp(iso?: string | null): string {
   }).format(parsed);
 }
 
-function WarningIcon({ level }: { level: WarningLevel }) {
-  if (level === "Critical") return <AlertOctagon aria-hidden="true" />;
-  if (level === "Alert") return <AlertTriangle aria-hidden="true" />;
-  if (level === "Advisory") return <Info aria-hidden="true" />;
-  if (level === "Normal") return <ShieldCheck aria-hidden="true" />;
-  return <ShieldAlert aria-hidden="true" />;
+function WeatherGlyph({ code, className }: { code: number; className?: string }) {
+  if (code === 0) return <Sun className={className ?? "weather-icon-sun"} aria-hidden="true" />;
+  if (code <= 2) return <CloudSun className={className ?? "weather-icon-sun"} aria-hidden="true" />;
+  if (code <= 3) return <Cloud className={className ?? "weather-icon-cloud"} aria-hidden="true" />;
+  if (code === 45 || code === 48)
+    return <CloudFog className={className ?? "weather-icon-cloud"} aria-hidden="true" />;
+  if (code >= 95)
+    return <CloudLightning className={className ?? "weather-icon-storm"} aria-hidden="true" />;
+  return <CloudRain className={className ?? "weather-icon-rain"} aria-hidden="true" />;
 }
 
 export default function DisasterMonitoringPage() {
+  const [selectedBarangayCode, setSelectedBarangayCode] = useState<string>("CITY");
+  const [weather, setWeather] = useState<MalaybalayWeather | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState<boolean>(true);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+
   const [monitoring, setMonitoring] = useState<DisasterMonitoringPayload | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [monitoringLoading, setMonitoringLoading] = useState<boolean>(true);
   const [govSync, setGovSync] = useState<GovSyncSummary | null>(null);
   const [showAllGovLogs, setShowAllGovLogs] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
+  const selectedLocation = useMemo(() => {
+    if (selectedBarangayCode === "CITY") {
+      return {
+        label: "Malaybalay City (Poblacion)",
+        latitude: MALAYBALAY_COORDINATES.latitude,
+        longitude: MALAYBALAY_COORDINATES.longitude,
+      };
+    }
+    const brgy = barangayMicrosites.find((b) => b.code === selectedBarangayCode);
+    const centroid = MALAYBALAY_CENTROIDS[selectedBarangayCode];
+    return {
+      label: brgy ? `Barangay ${brgy.name}, Malaybalay City` : "Malaybalay City",
+      latitude: centroid ? centroid[1] : MALAYBALAY_COORDINATES.latitude,
+      longitude: centroid ? centroid[0] : MALAYBALAY_COORDINATES.longitude,
+    };
+  }, [selectedBarangayCode]);
+
   const handleRefresh = useCallback(() => {
-    setLoading(true);
-    setFetchError(null);
+    setWeatherLoading(true);
+    setWeatherError(null);
+    setMonitoringLoading(true);
     setReloadNonce((n) => n + 1);
   }, []);
 
+  // Automated 15-minute weather synchronization
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setReloadNonce((n) => n + 1);
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Fetch location-specific synced weather
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMalaybalayWeather(controller.signal, {
+      latitude: selectedLocation.latitude,
+      longitude: selectedLocation.longitude,
+      locationName: selectedLocation.label,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setWeather(data);
+          setWeatherError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (!controller.signal.aborted) {
+          setWeatherError("Weather forecast is temporarily unavailable. Try refreshing.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setWeatherLoading(false);
+      });
+    return () => controller.abort();
+  }, [selectedLocation, reloadNonce]);
+
+  // Fetch official PAGASA bulletins & government sync logs
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
@@ -119,34 +172,64 @@ export default function DisasterMonitoringPage() {
       .then(async ([disasterRes, govRes]) => {
         if (cancelled) return;
         if (disasterRes.status === "fulfilled" && disasterRes.value.ok) {
-          const data = (await disasterRes.value.json()) as DisasterMonitoringPayload;
-          if (!cancelled) setMonitoring(data);
-        } else {
-          setFetchError(
-            "Live monitoring API is currently unreachable. Static UP Project NOAH flood hazard maps and official agency links remain available below.",
-          );
+          try {
+            const data = (await disasterRes.value.json()) as DisasterMonitoringPayload;
+            if (!cancelled && data?.ok) setMonitoring(data);
+          } catch {
+            // Ignore non-JSON responses in local dev server
+          }
         }
-
         if (govRes.status === "fulfilled" && govRes.value.ok) {
-          const gData = (await govRes.value.json()) as GovSyncSummary;
-          if (!cancelled) setGovSync(gData);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFetchError(
-            "Unable to reach live monitoring endpoints. Check official PAGASA and Malaybalay CDRRMO channels directly.",
-          );
+          try {
+            const gData = (await govRes.value.json()) as GovSyncSummary;
+            if (!cancelled && gData && typeof gData === "object") setGovSync(gData);
+          } catch {
+            // Ignore non-JSON responses in local dev server
+          }
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setMonitoringLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
   }, [reloadNonce]);
+
+  const hourlySamples = useMemo(() => {
+    if (!weather) return [];
+    return weather.hourly.time
+      .slice(0, 24)
+      .map((time, index) => ({
+        time,
+        temperature: weather.hourly.temperature_2m[index],
+        rainProb: weather.hourly.precipitation_probability[index],
+        precipMm: weather.hourly.precipitation?.[index] ?? 0,
+        code: weather.hourly.weather_code[index],
+        wind: weather.hourly.wind_speed_10m[index],
+      }))
+      .filter((_, index) => index % 3 === 0);
+  }, [weather]);
+
+  const dailyForecast = useMemo(() => {
+    if (!weather?.daily?.time?.length) return [];
+    return weather.daily.time.map((date, idx) => ({
+      date,
+      code: weather.daily!.weather_code[idx] ?? 0,
+      maxC: weather.daily!.temperature_2m_max[idx],
+      minC: weather.daily!.temperature_2m_min[idx],
+      rainMm: weather.daily!.precipitation_sum[idx] ?? 0,
+      rainProb: weather.daily!.precipitation_probability_max[idx] ?? 0,
+      windMax: weather.daily!.wind_speed_10m_max[idx] ?? 0,
+    }));
+  }, [weather]);
+
+  const peak24hRain = useMemo(() => {
+    if (!weather) return null;
+    const probs = weather.hourly.precipitation_probability.slice(0, 24);
+    return probs.length ? Math.max(...probs) : null;
+  }, [weather]);
 
   const sawagaRiver = MALAYBALAY_WATERWAYS.find((w) => w.id === "sawaga-river");
   const sawagaBarangays = (sawagaRiver?.traversedBarangays ?? []).map((name) => {
@@ -156,43 +239,59 @@ export default function DisasterMonitoringPage() {
     return {
       name,
       slug: profile?.slug ?? name.toLowerCase().replace(/\s+/g, "-"),
-      population: profile?.population,
     };
   });
 
-  const activeWarning = monitoring?.warning;
-  const warningLevel: WarningLevel = activeWarning?.level ?? (loading ? "Unavailable" : "Unavailable");
   const agencies = monitoring?.authoritativeAgencies ?? AUTHORITATIVE_DISASTER_AGENCIES;
   const uplandBarangays = monitoring?.mgbUplandGuidance ?? MGB_LANDSLIDE_GUIDANCE_BARANGAYS;
-
   const visibleGovLogs = showAllGovLogs
     ? govSync?.sourceLogs ?? []
     : (govSync?.sourceLogs ?? []).slice(0, 6);
 
   return (
     <div className="disaster-monitor-page">
-      {/* Hero & Verified Warning Banner */}
+      {/* Clean Weather & Hazard Hero */}
       <section className="section container dm-hero-section">
         <div className="dm-hero-header">
           <div>
-            <span className="eyebrow">
-              Project NOAH &amp; Disaster Risk Monitoring
-            </span>
-            <h1>Malaybalay City Hazard &amp; Weather Updates</h1>
+            <span className="eyebrow">Malaybalay Weather &amp; Project NOAH</span>
+            <h1>Malaybalay City Weather &amp; Hazard Updates</h1>
             <p className="dm-hero-lead">
-              Citywide UP Project NOAH flood hazard mapping, live DOST-PAGASA Mindanao PRSD advisory
-              checks, Open-Meteo rainfall forecasts, and MGB upland landslide guidance.
+              Automatically synchronized, location-specific weather forecasts for Malaybalay City
+              and all 46 barangays, paired with official DOST-PAGASA bulletins and UP Project NOAH
+              flood hazard maps.
             </p>
           </div>
           <div className="dm-hero-actions">
+            <label className="dm-location-select-wrap">
+              <span className="sr-only">Select forecast location</span>
+              <select
+                aria-label="Select forecast location in Malaybalay City"
+                value={selectedBarangayCode}
+                onChange={(e) => {
+                  setWeatherLoading(true);
+                  setSelectedBarangayCode(e.target.value);
+                }}
+              >
+                <option value="CITY">Malaybalay City (Poblacion)</option>
+                {barangayMicrosites.map((b) => (
+                  <option key={b.code} value={b.code}>
+                    Brgy. {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="button primary"
               onClick={handleRefresh}
-              disabled={loading}
+              disabled={weatherLoading && monitoringLoading}
             >
-              <RefreshCw aria-hidden="true" className={loading ? "spin" : ""} />
-              {loading ? "Checking sources…" : "Refresh live check"}
+              <RefreshCw
+                aria-hidden="true"
+                className={weatherLoading || monitoringLoading ? "spin" : ""}
+              />
+              {weatherLoading ? "Syncing…" : "Refresh"}
             </button>
             <a className="button secondary" href="#emergency-contacts">
               <ShieldAlert aria-hidden="true" /> Emergency contacts
@@ -200,270 +299,286 @@ export default function DisasterMonitoringPage() {
           </div>
         </div>
 
-        {/* Warning Classification Banner */}
-        <div
-          className={`dm-warning-banner ${WARNING_CLASS_MAP[warningLevel]}`}
-          role="region"
-          aria-label="Current Malaybalay disaster warning status"
-        >
-          <div className="dm-warning-badge-col">
-            <span className="dm-warning-pill">
-              <WarningIcon level={warningLevel} />
-              <strong>{loading ? "Checking…" : warningLevel === "Normal" ? "No local warning found" : warningLevel}</strong>
-            </span>
-            <span className="dm-provenance-chip">
-              {activeWarning?.isOfficialEmergencyWarning
-                ? "Live & Auto-Synced · Official PAGASA"
-                : activeWarning?.basis === "modeled-rainfall-guidance"
-                  ? "Forecast / Modeled Guidance"
-                  : activeWarning?.basis === "official-clear-check"
-                    ? "Live & Auto-Synced · PAGASA Checked"
-                    : "Live Status Unavailable"}
-            </span>
-          </div>
-          <div className="dm-warning-body">
-            <h2>
-              {loading
-                ? "Checking DOST-PAGASA Mindanao PRSD & Rainfall Models…"
-                : activeWarning?.headline ??
-                  "Live Warning Feed Temporarily Unavailable — Check Official Sources"}
-            </h2>
-            <p>
-              {fetchError ??
-                activeWarning?.rationale ??
-                "BetterMC never displays an active flood warning or claims normal conditions without a verified upstream check."}
-            </p>
-            <div className="dm-warning-meta">
-              <a className="dm-warning-call" href="tel:911" aria-label="Call national emergency hotline 911">
-                <ShieldAlert aria-hidden="true" /> Call 911
-              </a>
-              <a href="#emergency-contacts">Find local responders <ArrowRight aria-hidden="true" /></a>
-              <span>
-                <Clock3 aria-hidden="true" /> Last checked:{" "}
-                <strong>{formatManilaTimestamp(monitoring?.checkedAt)}</strong>
-              </span>
-              {activeWarning?.triggeringSourceUrl && (
-                <a
-                  href={activeWarning.triggeringSourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Source: {activeWarning.triggeringSourceLabel}{" "}
-                  <ExternalLink aria-hidden="true" />
-                </a>
-              )}
+        {/* Clean Location-Specific Current Weather Dashboard */}
+        <div className="wx-hero-card" aria-label="Current Malaybalay weather conditions">
+          {weatherLoading && !weather ? (
+            <div className="wx-loading-state" role="status">
+              <span>Loading synchronized weather for {selectedLocation.label}…</span>
             </div>
-          </div>
-        </div>
+          ) : weatherError && !weather ? (
+            <div className="wx-error-state" role="alert">
+              <p>{weatherError}</p>
+              <button type="button" className="button secondary" onClick={handleRefresh}>
+                Retry
+              </button>
+            </div>
+          ) : weather ? (
+            <>
+              <div className="wx-hero-top">
+                <div className="wx-current-main">
+                  <span className="wx-current-glyph">
+                    <WeatherGlyph code={weather.current.weather_code} />
+                  </span>
+                  <div className="wx-temp-stack">
+                    <div className="wx-temp-value">
+                      <strong>{Math.round(weather.current.temperature_2m)}°</strong>
+                      <span>C</span>
+                    </div>
+                    <div className="wx-temp-meta">
+                      <h2>{weatherCondition(weather.current.weather_code)}</h2>
+                      <p>
+                        {selectedLocation.label} · Feels like{" "}
+                        <strong>{Math.round(weather.current.apparent_temperature)}°C</strong>
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
+                <dl className="wx-metrics-grid">
+                  <div>
+                    <dt>
+                      <Droplets aria-hidden="true" /> Humidity
+                    </dt>
+                    <dd>{weather.current.relative_humidity_2m}%</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <CloudRain aria-hidden="true" /> Rain (1h)
+                    </dt>
+                    <dd>{weather.current.precipitation.toFixed(1)} mm</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Wind aria-hidden="true" /> Wind
+                    </dt>
+                    <dd>{Math.round(weather.current.wind_speed_10m)} km/h</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <ThermometerSun aria-hidden="true" /> 24h Rain Chance
+                    </dt>
+                    <dd>{peak24hRain !== null ? `${peak24hRain}%` : "—"}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* 24-Hour 3-Hour Interval Forecast Strip */}
+              <div className="wx-hourly-section">
+                <div className="wx-sub-header">
+                  <h3>Next 24 Hours (3-Hour Intervals)</h3>
+                  <span className="wx-sync-stamp">
+                    <Clock3 aria-hidden="true" /> Auto-synced{" "}
+                    {formatManilaTimestamp(weather.syncedAt)} PHT ·{" "}
+                    {weather.sourceLabel ?? "Open-Meteo"}
+                    {weather.crossCheck?.temperatureC !== null &&
+                    weather.crossCheck?.temperatureC !== undefined
+                      ? ` (${weather.crossCheck.provider}: ${Math.round(weather.crossCheck.temperatureC)}°C)`
+                      : ""}
+                  </span>
+                </div>
+                <div className="wx-hourly-rail" aria-label="24-hour weather forecast intervals">
+                  {hourlySamples.map((slot, idx) => (
+                    <div
+                      key={slot.time}
+                      className={`wx-hour-tile${idx === 0 ? " is-now" : ""}`}
+                    >
+                      <span className="wx-hour-time">
+                        {idx === 0 ? "Now" : formatHour(slot.time)}
+                      </span>
+                      <WeatherGlyph code={slot.code} />
+                      <strong className="wx-hour-temp">
+                        {Math.round(slot.temperature)}°C
+                      </strong>
+                      <span className="wx-hour-cond">{weatherCondition(slot.code)}</span>
+                      <span className="wx-hour-rain">
+                        <Droplets aria-hidden="true" /> {slot.rainProb}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 7-Day Daily Forecast */}
+              {dailyForecast.length > 0 && (
+                <div className="wx-daily-section">
+                  <div className="wx-sub-header">
+                    <h3>7-Day Forecast · {selectedLocation.label}</h3>
+                    <span className="wx-coords-note">
+                      {selectedLocation.latitude.toFixed(4)}°N,{" "}
+                      {selectedLocation.longitude.toFixed(4)}°E
+                    </span>
+                  </div>
+                  <div className="wx-daily-grid" aria-label="7-day weather forecast">
+                    {dailyForecast.map((day, idx) => (
+                      <div key={day.date} className="wx-daily-row">
+                        <strong className="wx-daily-day">
+                          {idx === 0 ? "Today" : formatDayShort(day.date)}
+                        </strong>
+                        <span className="wx-daily-cond">
+                          <WeatherGlyph code={day.code} />
+                          <span>{weatherCondition(day.code)}</span>
+                        </span>
+                        <span className="wx-daily-rain">
+                          <Droplets aria-hidden="true" /> {day.rainProb}% · {day.rainMm.toFixed(1)}{" "}
+                          mm
+                        </span>
+                        <span className="wx-daily-temps">
+                          <small>{Math.round(day.minC)}°</small>
+                          <strong>{Math.round(day.maxC)}°C</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
       </section>
 
-      <EmergencyContacts />
-
-      {/* Expanded Citywide Project NOAH Interactive Map */}
-      <section className="section container dm-map-section" aria-labelledby="dm-noah-map-title">
+      {/* Official PAGASA Bulletins (Clean, Source-Verified, No 911 Card Clutter) */}
+      <section
+        className="section container dm-cards-section"
+        aria-labelledby="dm-monitoring-grid-title"
+      >
         <div className="dm-section-heading">
           <div>
-            <span className="eyebrow">
-              UP Project NOAH Citywide Integration
-            </span>
-            <h2 id="dm-noah-map-title">
-              Interactive Malaybalay Flood Hazard &amp; Waterway Map (All 46 Barangays)
-            </h2>
-            <p className="dm-section-desc">
-              Explore UP Project NOAH 5-Year and 100-Year LiDAR flood hazard overlays, the Sawaga
-              River and its tributaries, and evacuation/civic facilities across all 46 barangays.
-              Individual barangay microsites retain their own dedicated Project NOAH maps.
-            </p>
-          </div>
-          <span className="dm-tier-tag is-forecast">Forecast / Modeled Static Hazard Layer</span>
-        </div>
-
-        <MalaybalayGisMap expanded />
-      </section>
-
-      {/* Current weather, model forecast, and official PAGASA bulletins */}
-      <section className="section container dm-cards-section" aria-labelledby="dm-monitoring-grid-title">
-        <div className="dm-section-heading">
-          <div>
-            <span className="eyebrow">
-              Source-Verified Weather Information
-            </span>
+            <span className="eyebrow">Official Weather Bulletins</span>
             <h2 id="dm-monitoring-grid-title">
-              Malaybalay Rainfall &amp; Official PAGASA Bulletins
+              DOST-PAGASA Mindanao Advisories &amp; Synopsis
             </h2>
           </div>
+          <a href={PAGASA_MINPRSD_URL} target="_blank" rel="noreferrer" className="dm-head-link">
+            Open PAGASA #MINPRSD <ExternalLink aria-hidden="true" />
+          </a>
         </div>
 
-        <div className="dm-grid">
-          {/* Card 1: PAGASA Official Bulletins */}
+        <div className="dm-two-col">
           <article className="dm-card">
             <header className="dm-card-header">
               <div>
                 <span className="dm-tier-tag is-live">Live &amp; Auto-Synced</span>
-                <h3>DOST-PAGASA Mindanao PRSD</h3>
+                <h3>Malaybalay City Warning Check</h3>
               </div>
               <ShieldAlert aria-hidden="true" />
             </header>
             {monitoring?.pagasa.available ? (
               <div className="dm-card-body">
                 <p className="dm-metric-highlight">
-                  {monitoring.pagasa.rainfallWarningTitle ??
-                    "No Heavy Rainfall Warning currently issued"}
+                  {monitoring.pagasa.bukidnonSeverity === "none"
+                    ? "No active PAGASA warning naming Malaybalay City"
+                    : `PAGASA ${monitoring.pagasa.bukidnonSeverity.toUpperCase()} notice referencing Malaybalay (${monitoring.pagasa.matchedTerms.join(", ")})`}
                 </p>
-                {monitoring.pagasa.rainfallWarningIssuedAt && (
-                  <p className="dm-meta-line">
-                    <Clock3 aria-hidden="true" /> Issued:{" "}
-                    <strong>{monitoring.pagasa.rainfallWarningIssuedAt}</strong>
+                {monitoring.pagasa.rainfallWarningTitle && (
+                  <p className="dm-detail-text">
+                    <strong>Latest regional bulletin:</strong>{" "}
+                    {monitoring.pagasa.rainfallWarningTitle}
+                    {monitoring.pagasa.rainfallWarningIssuedAt
+                      ? ` · Issued ${monitoring.pagasa.rainfallWarningIssuedAt}`
+                      : ""}
                   </p>
                 )}
-                <p className="dm-detail-text">
-                  <strong>Bukidnon / Malaybalay status:</strong>{" "}
-                  {monitoring.pagasa.bukidnonSeverity === "none"
-                    ? "Not listed in active Red, Orange, or Yellow warning zones."
-                    : `Named under ${monitoring.pagasa.bukidnonSeverity.toUpperCase()} tier (${monitoring.pagasa.matchedTerms.join(", ")}).`}
-                </p>
                 {monitoring.pagasa.thunderstormAdvisoryText && (
                   <p className="dm-sub-box">
                     <strong>Thunderstorm Advisory:</strong>{" "}
                     {monitoring.pagasa.thunderstormAdvisoryText.slice(0, 220)}
                   </p>
                 )}
-                {monitoring.pagasa.dailySynopsisText && (
-                  <p className="dm-sub-box">
-                    <strong>PAGASA Synopsis ({monitoring.pagasa.dailySynopsisIssuedAt ?? "Latest"}):</strong>{" "}
-                    {monitoring.pagasa.dailySynopsisText.slice(0, 260)}
-                  </p>
-                )}
               </div>
             ) : (
               <div className="dm-card-body">
                 <p className="dm-unavailable-note">
-                  {loading
-                    ? "Connecting to PAGASA Mindanao PRSD…"
-                    : monitoring?.pagasa.error ??
-                      "Live PAGASA Mindanao PRSD feed is currently unavailable. Visit PAGASA directly for the latest bulletin."}
+                  {monitoringLoading
+                    ? "Checking DOST-PAGASA Mindanao PRSD…"
+                    : "Live PAGASA Mindanao PRSD feed is temporarily unavailable. Check PAGASA directly."}
                 </p>
               </div>
             )}
             <footer className="dm-card-footer">
-              <a href={PAGASA_MINPRSD_URL} target="_blank" rel="noreferrer">
-                PAGASA #MINPRSD <ExternalLink aria-hidden="true" />
-              </a>
+              <span>Last checked: {formatManilaTimestamp(monitoring?.checkedAt)}</span>
               <a href={PAGASA_FLOOD_URL} target="_blank" rel="noreferrer">
                 PAGASA Flood Bulletins <ExternalLink aria-hidden="true" />
               </a>
             </footer>
           </article>
 
-          {/* Card 2: Rainfall & Weather Conditions */}
           <article className="dm-card">
             <header className="dm-card-header">
               <div>
-                <span className="dm-tier-tag is-forecast">Forecast / Modeled</span>
-                <h3>Malaybalay Rainfall &amp; Weather</h3>
+                <span className="dm-tier-tag is-live">DOST-PAGASA</span>
+                <h3>Daily Regional Weather Synopsis</h3>
               </div>
               <CloudRain aria-hidden="true" />
             </header>
-            {monitoring?.rainfall.available ? (
-              <div className="dm-card-body">
-                <dl className="dm-kpi-grid">
-                  <div>
-                    <dt>Current Rain (1h)</dt>
-                    <dd>
-                      {monitoring.rainfall.currentPrecipitationMm !== null
-                        ? `${monitoring.rainfall.currentPrecipitationMm.toFixed(1)} mm`
-                        : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Next 24h Total</dt>
-                    <dd>
-                      {monitoring.rainfall.next24hTotalRainfallMm !== null
-                        ? `${monitoring.rainfall.next24hTotalRainfallMm.toFixed(1)} mm`
-                        : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Peak Hourly</dt>
-                    <dd>
-                      {monitoring.rainfall.peakHourlyRainfallMm !== null
-                        ? `${monitoring.rainfall.peakHourlyRainfallMm.toFixed(1)} mm/h`
-                        : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Peak Rain Prob.</dt>
-                    <dd>
-                      {monitoring.rainfall.peakRainProbabilityPct !== null
-                        ? `${monitoring.rainfall.peakRainProbabilityPct}%`
-                        : "—"}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="dm-meta-line">
-                  <Droplets aria-hidden="true" /> Temp:{" "}
-                  {monitoring.rainfall.temperatureC !== null
-                    ? `${Math.round(monitoring.rainfall.temperatureC)}°C`
-                    : "—"}{" "}
-                  · Humidity:{" "}
-                  {monitoring.rainfall.relativeHumidityPct !== null
-                    ? `${monitoring.rainfall.relativeHumidityPct}%`
-                    : "—"}{" "}
-                  · Wind:{" "}
-                  {monitoring.rainfall.windSpeedKmh !== null
-                    ? `${Math.round(monitoring.rainfall.windSpeedKmh)} km/h`
-                    : "—"}
-                </p>
-                <p className="dm-meta-line">
-                  <Clock3 aria-hidden="true" /> Model timestamp:{" "}
-                  <strong>{monitoring.rainfall.observedTime ?? "Latest"} (PHT)</strong>
-                </p>
-              </div>
-            ) : (
-              <div className="dm-card-body">
+            <div className="dm-card-body">
+              {monitoring?.pagasa.dailySynopsisText ? (
+                <>
+                  <p className="dm-detail-text">{monitoring.pagasa.dailySynopsisText}</p>
+                  <p className="dm-meta-line">
+                    <Clock3 aria-hidden="true" /> Issued:{" "}
+                    <strong>{monitoring.pagasa.dailySynopsisIssuedAt ?? "Latest"}</strong>
+                  </p>
+                </>
+              ) : (
                 <p className="dm-unavailable-note">
-                  {loading
-                    ? "Loading Open-Meteo rainfall model…"
-                    : "Modelled rainfall forecast is temporarily unavailable."}
+                  {monitoringLoading
+                    ? "Loading PAGASA daily weather synopsis…"
+                    : "Daily weather synopsis is temporarily unavailable. Visit PAGASA directly."}
                 </p>
-              </div>
-            )}
+              )}
+            </div>
             <footer className="dm-card-footer">
-              <span>Model-based forecast — not a physical rain gauge</span>
-              <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">
-                Open-Meteo <ExternalLink aria-hidden="true" />
+              <span>Official Philippine weather authority</span>
+              <a href="https://www.pagasa.dost.gov.ph/weather" target="_blank" rel="noreferrer">
+                PAGASA Weather <ExternalLink aria-hidden="true" />
               </a>
             </footer>
           </article>
-
         </div>
       </section>
 
-      {/* Sawaga River Corridor Barangays & MGB Landslide Guidance */}
+      {/* Expanded Citywide Project NOAH Interactive Map */}
+      <section className="section container dm-map-section" aria-labelledby="dm-noah-map-title">
+        <div className="dm-section-heading">
+          <div>
+            <span className="eyebrow">UP Project NOAH Citywide Integration</span>
+            <h2 id="dm-noah-map-title">
+              Interactive Malaybalay Flood Hazard &amp; Waterway Map (All 46 Barangays)
+            </h2>
+            <p className="dm-section-desc">
+              Explore UP Project NOAH 5-Year and 100-Year LiDAR flood hazard overlays, the Sawaga
+              River and its tributaries, and evacuation/civic facilities across all 46 barangays.
+              Every barangay microsite also includes its own local Project NOAH map.
+            </p>
+          </div>
+          <span className="dm-tier-tag is-forecast">Static Hazard Layer</span>
+        </div>
+
+        <MalaybalayGisMap
+          expanded
+          initialBarangayCode={selectedBarangayCode === "CITY" ? undefined : selectedBarangayCode}
+        />
+      </section>
+
+      {/* Sawaga River Corridor & MGB Upland Guidance */}
       <section className="section container dm-corridors-section">
         <div className="dm-two-col">
-          {/* Sawaga River Corridor */}
           <article className="dm-panel">
             <header className="dm-panel-header">
               <div>
-                <span className="dm-tier-tag is-verified">Manually Verified · NOAH Basin</span>
-                <h3>Sawaga River Corridor Barangays ({sawagaBarangays.length})</h3>
+                <span className="dm-tier-tag is-verified">Verified Basin · 17 Barangays</span>
+                <h3>Sawaga River Corridor Barangays</h3>
               </div>
               <MapPin aria-hidden="true" />
             </header>
             <p className="dm-panel-desc">
-              Verified barangays along the Sawaga River main stem from Mount Kitanglad headwaters
-              through Poblacion and southward toward the Pulangi River. Select any barangay to open
-              its microsite and barangay-level Project NOAH hazard profile.
+              Barangays along the Sawaga River main stem from Mount Kitanglad headwaters through
+              Poblacion southward toward the Pulangi River. Open any barangay microsite for local
+              flood hazard data and officials.
             </p>
             <div className="dm-barangay-chips">
               {sawagaBarangays.map((b) => (
-                <Link
-                  key={b.slug}
-                  to={`/barangays/${b.slug}`}
-                  className="dm-barangay-chip"
-                >
+                <Link key={b.slug} to={`/barangays/${b.slug}`} className="dm-barangay-chip">
                   <span>Brgy. {b.name}</span>
                   <ArrowRight aria-hidden="true" />
                 </Link>
@@ -471,37 +586,37 @@ export default function DisasterMonitoringPage() {
             </div>
           </article>
 
-          {/* MGB Landslide & Upland Guidance */}
           <article className="dm-panel">
             <header className="dm-panel-header">
               <div>
-                <span className="dm-tier-tag is-forecast">
-                  Forecast / Modeled · MGB Reference
-                </span>
-                <h3>Upland &amp; Landslide-Prone Barangays ({uplandBarangays.length})</h3>
+                <span className="dm-tier-tag is-forecast">MGB Reference · 12 Barangays</span>
+                <h3>Upland &amp; Landslide-Prone Barangays</h3>
               </div>
               <Mountain aria-hidden="true" />
             </header>
             <p className="dm-panel-desc">
               Mountainous and steep-slope barangays along Mount Kitanglad, Pantaron Range, and Upper
-              Pulangi require heightened vigilance during sustained rainfall. Check official DENR-MGB
-              1:10,000 Geohazard Maps for parcel-level landslide susceptibility.
+              Pulangi require heightened vigilance during sustained rainfall. Check DENR-MGB 1:10,000
+              Geohazard Maps for parcel-level landslide susceptibility.
             </p>
             <details className="dm-upland-details">
-              <summary>View guidance for {uplandBarangays.length} {uplandBarangays.length === 1 ? "barangay" : "barangays"}</summary>
-            <ul className="dm-upland-list">
-              {uplandBarangays.map((item) => (
-                <li key={item.barangayCode}>
-                  <div>
-                    <Link to={`/barangays/${item.barangaySlug}`}>
-                      <strong>Brgy. {item.barangayName}</strong>
-                    </Link>
-                    <span className="dm-upland-terrain"> · {item.terrainNote}</span>
-                  </div>
-                  <p>{item.susceptibilityNote}</p>
-                </li>
-              ))}
-            </ul>
+              <summary>
+                View guidance for {uplandBarangays.length}{" "}
+                {uplandBarangays.length === 1 ? "barangay" : "barangays"}
+              </summary>
+              <ul className="dm-upland-list">
+                {uplandBarangays.map((item) => (
+                  <li key={item.barangayCode}>
+                    <div>
+                      <Link to={`/barangays/${item.barangaySlug}`}>
+                        <strong>Brgy. {item.barangayName}</strong>
+                      </Link>
+                      <span className="dm-upland-terrain"> · {item.terrainNote}</span>
+                    </div>
+                    <p>{item.susceptibilityNote}</p>
+                  </li>
+                ))}
+              </ul>
             </details>
             <div className="dm-panel-links">
               <a href="https://lcp.mgb.gov.ph/" target="_blank" rel="noreferrer">
@@ -515,131 +630,17 @@ export default function DisasterMonitoringPage() {
         </div>
       </section>
 
-      {/* Data Provenance & Automated Synchronization Audit */}
+      <EmergencyContacts />
+
+      {/* Compact Source Verification & Sync Transparency */}
       <section className="section container dm-audit-section" aria-labelledby="dm-audit-title">
         <div className="dm-section-heading">
           <div>
-            <span className="eyebrow">
-              Source Verification &amp; Sync Transparency
-            </span>
-            <h2 id="dm-audit-title">
-              Data Provenance, Official Agencies &amp; Automated Sync Health
-            </h2>
+            <span className="eyebrow">Source Verification &amp; Sync Transparency</span>
+            <h2 id="dm-audit-title">Authoritative Agencies &amp; Automated Sync Health</h2>
           </div>
         </div>
 
-        {/* 5-Tier Data Provenance Legend */}
-        <div className="dm-provenance-grid" aria-label="Data provenance categories">
-          {PROVENANCE_LEGEND.map((item) => (
-            <div key={item.tier} className="dm-provenance-card">
-              <strong>{item.tier}</strong>
-              <p>{item.summary}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Source Check Tables */}
-        <div className="dm-two-col dm-audit-tables">
-          {/* Disaster Monitoring Source Checks */}
-          <article className="dm-panel">
-            <header className="dm-panel-header">
-              <div>
-                <h3>Disaster Monitoring Upstream Checks</h3>
-                <p className="dm-panel-sub">
-                  Last checked: {formatManilaTimestamp(monitoring?.checkedAt)}
-                </p>
-              </div>
-            </header>
-            <div className="dm-log-list">
-              {(monitoring?.sourceChecks ?? []).map((check) => (
-                <div key={check.id} className="dm-log-row">
-                  <div className="dm-log-main">
-                    <span className={`dm-status-dot is-${check.status}`} aria-hidden="true">
-                      {check.status === "synced" ? (
-                        <CheckCircle2 />
-                      ) : check.status === "failed" ? (
-                        <XCircle />
-                      ) : (
-                        <Info />
-                      )}
-                    </span>
-                    <div>
-                      <a href={check.url} target="_blank" rel="noreferrer">
-                        <strong>{check.label}</strong> <ExternalLink aria-hidden="true" />
-                      </a>
-                      <span className="dm-log-meta">
-                        {check.provenanceTier} ·{" "}
-                        {check.status === "synced"
-                          ? `Synced (${check.durationMs}ms${check.note ? ` · ${check.note}` : ""})`
-                          : check.status === "failed"
-                            ? `Unavailable (${check.error ?? "upstream error"})`
-                            : check.note ?? "Official reference portal"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          {/* Automated Government Data Sync Health */}
-          <article className="dm-panel">
-            <header className="dm-panel-header">
-              <div>
-                <h3>Government Data &amp; Livestream Sync Status</h3>
-                <p className="dm-panel-sub">
-                  {govSync?.syncedAt
-                    ? `${govSync.lastSuccessfulSyncAt ? "Last complete check" : "Latest partial check"}: ${formatManilaTimestamp(govSync.syncedAt)} · ${govSync.succeededSourcesCount ?? 0}/${govSync.checkedSourcesCount ?? 0} sources reached`
-                    : "Government sources are checked on request; scheduled GitHub Actions checks also audit source availability."}
-                </p>
-              </div>
-            </header>
-            {visibleGovLogs.length > 0 ? (
-              <>
-                <div className="dm-log-list">
-                  {visibleGovLogs.map((log) => (
-                    <div key={log.sourceId} className="dm-log-row">
-                      <div className="dm-log-main">
-                        <span className={`dm-status-dot is-${log.status}`} aria-hidden="true">
-                          {log.status === "synced" ? <CheckCircle2 /> : <XCircle />}
-                        </span>
-                        <div>
-                          <a href={log.url} target="_blank" rel="noreferrer">
-                            <strong>{log.label}</strong> <ExternalLink aria-hidden="true" />
-                          </a>
-                          <span className="dm-log-meta">
-                            {log.status === "synced"
-                              ? `Synced · ${log.itemsFound} items · ${log.attempts} attempt${log.attempts > 1 ? "s" : ""} · ${log.durationMs}ms`
-                              : `Failed (${log.error ?? "unreachable"}) · ${log.attempts} attempts`}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {(govSync?.sourceLogs?.length ?? 0) > 6 && (
-                  <button
-                    type="button"
-                    className="button secondary dm-toggle-logs-btn"
-                    onClick={() => setShowAllGovLogs((v) => !v)}
-                  >
-                    {showAllGovLogs
-                      ? "Show fewer government sources"
-                      : `View all ${govSync?.sourceLogs?.length} monitored government sources`}
-                  </button>
-                )}
-              </>
-            ) : (
-              <p className="dm-panel-desc">
-                Monitored official sources include City Government of Malaybalay RSS feeds,
-                Sangguniang Panlungsod session livestreams, BAC procurement broadcasts, PESO
-                Malaybalay, BPLD, City Agriculture, and City Veterinary Office.
-              </p>
-            )}
-          </article>
-        </div>
-
-        {/* Authoritative Agencies Grid */}
         <div className="dm-agencies-grid" aria-label="Authoritative disaster agencies">
           {agencies.map((agency) => (
             <a
@@ -657,6 +658,111 @@ export default function DisasterMonitoringPage() {
             </a>
           ))}
         </div>
+
+        <details className="dm-sync-audit-details">
+          <summary>
+            View live source check logs (
+            {govSync?.succeededSourcesCount ?? 0}/{govSync?.checkedSourcesCount ?? 19} government
+            feeds synced)
+          </summary>
+          <div className="dm-two-col dm-audit-tables">
+            <article className="dm-panel">
+              <header className="dm-panel-header">
+                <div>
+                  <h3>Weather &amp; Disaster Upstream Checks</h3>
+                  <p className="dm-panel-sub">
+                    Last checked: {formatManilaTimestamp(monitoring?.checkedAt)}
+                  </p>
+                </div>
+              </header>
+              <div className="dm-log-list">
+                {(monitoring?.sourceChecks ?? []).map((check) => (
+                  <div key={check.id} className="dm-log-row">
+                    <div className="dm-log-main">
+                      <span className={`dm-status-dot is-${check.status}`} aria-hidden="true">
+                        {check.status === "synced" ? (
+                          <CheckCircle2 />
+                        ) : check.status === "failed" ? (
+                          <XCircle />
+                        ) : (
+                          <Info />
+                        )}
+                      </span>
+                      <div>
+                        <a href={check.url} target="_blank" rel="noreferrer">
+                          <strong>{check.label}</strong> <ExternalLink aria-hidden="true" />
+                        </a>
+                        <span className="dm-log-meta">
+                          {check.provenanceTier} ·{" "}
+                          {check.status === "synced"
+                            ? `Synced (${check.durationMs}ms${check.note ? ` · ${check.note}` : ""})`
+                            : check.status === "failed"
+                              ? `Unavailable (${check.error ?? "upstream error"})`
+                              : check.note ?? "Official reference portal"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <article className="dm-panel">
+              <header className="dm-panel-header">
+                <div>
+                  <h3>Government Data &amp; Livestream Sync Status</h3>
+                  <p className="dm-panel-sub">
+                    {govSync?.syncedAt
+                      ? `Last check: ${formatManilaTimestamp(govSync.syncedAt)} · ${govSync.succeededSourcesCount ?? 0}/${govSync.checkedSourcesCount ?? 0} sources reached`
+                      : "Government sources sync on demand and every 3 hours via GitHub Actions."}
+                  </p>
+                </div>
+              </header>
+              {visibleGovLogs.length > 0 ? (
+                <>
+                  <div className="dm-log-list">
+                    {visibleGovLogs.map((log) => (
+                      <div key={log.sourceId} className="dm-log-row">
+                        <div className="dm-log-main">
+                          <span className={`dm-status-dot is-${log.status}`} aria-hidden="true">
+                            {log.status === "synced" ? <CheckCircle2 /> : <XCircle />}
+                          </span>
+                          <div>
+                            <a href={log.url} target="_blank" rel="noreferrer">
+                              <strong>{log.label}</strong> <ExternalLink aria-hidden="true" />
+                            </a>
+                            <span className="dm-log-meta">
+                              {log.status === "synced"
+                                ? `Synced · ${log.itemsFound} items · ${log.durationMs}ms`
+                                : `Failed (${log.error ?? "unreachable"})`}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {(govSync?.sourceLogs?.length ?? 0) > 6 && (
+                    <button
+                      type="button"
+                      className="button secondary dm-toggle-logs-btn"
+                      onClick={() => setShowAllGovLogs((v) => !v)}
+                    >
+                      {showAllGovLogs
+                        ? "Show fewer government sources"
+                        : `View all ${govSync?.sourceLogs?.length} monitored government sources`}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p className="dm-panel-desc">
+                  Monitored sources include City Government of Malaybalay RSS feeds, Sangguniang
+                  Panlungsod sessions, BAC procurement broadcasts, PESO, BPLD, City Agriculture, and
+                  City Veterinary Office.
+                </p>
+              )}
+            </article>
+          </div>
+        </details>
       </section>
     </div>
   );

@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import disasterMonitoringHandler from "../api/disaster-monitoring";
+import weatherHandler from "../api/weather";
 import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
 import {
   classifyDisasterWarning,
@@ -102,6 +103,22 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     expect(parsedOther.bukidnonSeverity).toBe("none");
     expect(parsedOther.regionalActiveWarning).toBe(true);
 
+    const htmlOtherBukidnonMunicipalities = `
+      <div class="tab-content">
+        <div id="rainfalls" class="tab-pane fade in active">
+          <div>Rainfall Advisory No. 2 #MINPRSD<br />
+          Issued at 08:00 PM 04 December 2026<br />
+          Light to Moderate rains are expected over #Bukidnon(Kitaotao, Quezon, DonCarlos, Maramag).</div>
+        </div>
+        <div id="thunderstorms" class="tab-pane fade in">
+          <div>As of today, there is no Thunderstorm Advisory Issued.</div>
+        </div>
+      </div>
+    `;
+    const parsedOtherBukidnon = parsePagasaMinprsdHtml(htmlOtherBukidnonMunicipalities);
+    expect(parsedOtherBukidnon.bukidnonSeverity).toBe("none");
+    expect(parsedOtherBukidnon.matchedTerms).toHaveLength(0);
+
     const htmlBukidnonOrange = `
       <div class="tab-content">
         <div id="rainfalls" class="tab-pane fade in active">
@@ -173,13 +190,20 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     expect(staleOfficial.isOfficialEmergencyWarning).toBe(false);
   });
 
-  it("rejects non-GET requests on /api/disaster-monitoring with 405", async () => {
+  it("rejects non-GET requests on /api/disaster-monitoring and /api/weather with 405", async () => {
     const res = await disasterMonitoringHandler(
       new Request("https://www.bettermalaybalay.cloud/api/disaster-monitoring", {
         method: "POST",
       }),
     );
     expect(res.status).toBe(405);
+
+    const weatherRes = await weatherHandler(
+      new Request("https://www.bettermalaybalay.cloud/api/weather", {
+        method: "POST",
+      }),
+    );
+    expect(weatherRes.status).toBe(405);
   });
 
   it("normalizes livestream broadcast statuses and retries transient HTTP 503 errors", async () => {
@@ -231,11 +255,64 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     expect(recRes.merged.filter((r) => r.id === targetRec.id)).toHaveLength(1);
   });
 
-  it("renders DisasterMonitoringPage with live warning status, Sawaga River honesty, and provenance tiers", async () => {
+  it("renders redesigned DisasterMonitoringPage without the removed 911 advisory banner card", async () => {
+    const mockWeather = {
+      timezone: "Asia/Manila",
+      current: {
+        time: "2026-12-04T21:15",
+        temperature_2m: 22.5,
+        apparent_temperature: 24.0,
+        relative_humidity_2m: 91,
+        precipitation: 0,
+        weather_code: 3,
+        wind_speed_10m: 6.4,
+      },
+      current_units: {
+        temperature_2m: "°C",
+        apparent_temperature: "°C",
+        relative_humidity_2m: "%",
+        precipitation: "mm",
+        wind_speed_10m: "km/h",
+      },
+      hourly: {
+        time: Array.from({ length: 24 }, (_, idx) => `2026-12-04T${String(idx).padStart(2, "0")}:00`),
+        temperature_2m: Array.from({ length: 24 }, () => 23),
+        apparent_temperature: Array.from({ length: 24 }, () => 24),
+        relative_humidity_2m: Array.from({ length: 24 }, () => 85),
+        precipitation: Array.from({ length: 24 }, () => 0.1),
+        precipitation_probability: Array.from({ length: 24 }, () => 30),
+        weather_code: Array.from({ length: 24 }, () => 2),
+        wind_speed_10m: Array.from({ length: 24 }, () => 7),
+      },
+      hourly_units: {
+        temperature_2m: "°C",
+        apparent_temperature: "°C",
+        relative_humidity_2m: "%",
+        precipitation: "mm",
+        precipitation_probability: "%",
+        wind_speed_10m: "km/h",
+      },
+      daily: {
+        time: ["2026-12-04", "2026-12-05", "2026-12-06"],
+        weather_code: [2, 61, 3],
+        temperature_2m_max: [29, 27, 28],
+        temperature_2m_min: [20, 19, 20],
+        precipitation_sum: [1.2, 8.4, 2.0],
+        precipitation_probability_max: [40, 80, 50],
+        wind_speed_10m_max: [12, 15, 10],
+      },
+    };
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.includes("open-meteo.com") || url.includes("/api/weather")) {
+          return new Response(JSON.stringify(mockWeather), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
         if (url.includes("/api/disaster-monitoring")) {
           return new Response(
             JSON.stringify({
@@ -311,12 +388,13 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
 
     await waitFor(() => {
       expect(
-        screen.getByText(/No Active PAGASA Warning for Malaybalay City \/ Bukidnon/i),
+        screen.getByText(/No active PAGASA warning naming Malaybalay City/i),
       ).toBeInTheDocument();
     });
 
-    expect(screen.queryByText(/Sawaga River Level: Data Unavailable/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/5\.65 m³\/s/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/PAGASA Mindanao Rainfall \/ Thunderstorm Advisory Mentions Bukidnon/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Next 24 Hours \(3-Hour Intervals\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/7-Day Forecast/i)).toBeInTheDocument();
     expect(screen.getByText(/Sawaga River Corridor Barangays/i)).toBeInTheDocument();
     expect(screen.getByText(/Upland & Landslide-Prone Barangays/i)).toBeInTheDocument();
   });

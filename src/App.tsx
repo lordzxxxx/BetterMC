@@ -4855,6 +4855,23 @@ function EducationProfilePage({ slugOverride }: { slugOverride?: string } = {}) 
           />
         </section>
 
+        {(() => {
+          const matchedBrgy = item.barangay
+            ? barangayMicrosites.find(
+                (b) => b.name.toLowerCase() === item.barangay!.toLowerCase(),
+              )
+            : undefined;
+          const centroid = matchedBrgy ? MALAYBALAY_CENTROIDS[matchedBrgy.code] : undefined;
+          return (
+            <WeatherPanel
+              locationName={item.barangay ? `Barangay ${item.barangay}` : item.name}
+              latitude={centroid ? centroid[1] : undefined}
+              longitude={centroid ? centroid[0] : undefined}
+              compact
+            />
+          );
+        })()}
+
         <section id="sources" tabIndex={-1} className="bettermc-surface-card school-section-card school-sources-card">
           <div className="school-section-head">
             <span className="office-section-eyebrow">Source ledger &amp; official links</span>
@@ -6713,6 +6730,18 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             ))}
           </div>
         </section>
+
+        {(() => {
+          const centroid = MALAYBALAY_CENTROIDS[profile.code];
+          return (
+            <WeatherPanel
+              locationName={`Barangay ${profile.name}`}
+              latitude={centroid ? centroid[1] : undefined}
+              longitude={centroid ? centroid[0] : undefined}
+              compact
+            />
+          );
+        })()}
 
         <section
           id="map"
@@ -8920,6 +8949,7 @@ export default function App() {
         />
         <Route path="/budget" element={<BudgetTransparencyPage />} />
         <Route path="/hearings" element={<LegislativeHearingsPage />} />
+        <Route path="/weather" element={<DisasterMonitoringPage />} />
         <Route path="/disaster-monitoring" element={<DisasterMonitoringPage />} />
         <Route path="/noah" element={<Navigate to="/disaster-monitoring" replace />} />
         <Route path="/recordings/:id" element={<CivicRecordingPage />} />

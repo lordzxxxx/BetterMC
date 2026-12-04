@@ -362,7 +362,28 @@ export function parsePagasaMinprsdHtml(html: string): {
 
   const matchedTerms = new Set<string>();
   let bukidnonSeverity: PagasaBukidnonSeverity = "none";
-  const targetRegex = /(?:#?bukidnon|cityofmalaybalay|malaybalay)/i;
+
+  // Location-specific matcher: matches Malaybalay directly, OR #Bukidnon ONLY when either
+  // province-wide (no parenthesized municipality list) or Malaybalay is listed inside the parentheses.
+  const lineTargetsMalaybalay = (text: string): string | null => {
+    const direct = text.match(/(?:cityofmalaybalay|malaybalay)/i);
+    if (direct) return direct[0];
+
+    const bukidnonWithList = text.match(/#?bukidnon\s*\(([^)]+)\)/i);
+    if (bukidnonWithList) {
+      const inner = bukidnonWithList[1];
+      if (/(?:cityofmalaybalay|malaybalay)/i.test(inner)) {
+        return `Bukidnon (${inner.trim()})`;
+      }
+      // Other Bukidnon municipalities only (e.g., Kitaotao, Quezon, Maramag) — not Malaybalay City
+      return null;
+    }
+
+    const provinceWide = text.match(/#?bukidnon\b(?!\s*\()/i);
+    if (provinceWide) return provinceWide[0];
+
+    return null;
+  };
 
   const updateSeverity = (next: PagasaBukidnonSeverity) => {
     const rank: Record<PagasaBukidnonSeverity, number> = {
@@ -379,9 +400,9 @@ export function parsePagasaMinprsdHtml(html: string): {
 
   if (!hasNoRainfallAdvisory && rainfallText) {
     for (const line of lines) {
-      const m = line.match(targetRegex);
-      if (!m) continue;
-      matchedTerms.add(m[0]);
+      const matched = lineTargetsMalaybalay(line);
+      if (!matched) continue;
+      matchedTerms.add(matched);
       if (/^red\s+warning/i.test(line)) {
         updateSeverity("red");
       } else if (/^orange\s+warning/i.test(line)) {
@@ -395,9 +416,9 @@ export function parsePagasaMinprsdHtml(html: string): {
   }
 
   if (!hasNoThunderstormAdvisory && thunderstormText) {
-    const tm = thunderstormText.match(targetRegex);
-    if (tm) {
-      matchedTerms.add(tm[0]);
+    const matched = lineTargetsMalaybalay(thunderstormText);
+    if (matched) {
+      matchedTerms.add(matched);
       updateSeverity("advisory");
     }
   }

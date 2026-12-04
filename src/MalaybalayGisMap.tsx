@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  Calendar,
   ChevronDown,
   Compass,
   ExternalLink,
@@ -138,14 +137,6 @@ function getTodayManila(): string {
   }).format(new Date());
 }
 
-function addDaysManila(baseDateStr: string, days: number): string {
-  const d = new Date(`${baseDateStr}T12:00:00+08:00`);
-  d.setDate(d.getDate() + days);
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-  }).format(d);
-}
-
 export default function MalaybalayGisMap({
   profile,
   initialBarangayCode,
@@ -157,10 +148,7 @@ export default function MalaybalayGisMap({
   expanded?: boolean;
 }) {
   const todayStr = useMemo(() => getTodayManila(), []);
-  const maxForecastDateStr = useMemo(
-    () => addDaysManila(todayStr, 14),
-    [todayStr],
-  );
+  const selectedDate = todayStr;
 
   const [barangaySelection, setBarangaySelection] = useState<{
     propCode?: string;
@@ -182,7 +170,6 @@ export default function MalaybalayGisMap({
     [profile?.code],
   );
 
-  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [noahScenario, setNoahScenario] = useState<NoahHazardScenario>("100yr");
   const [basemapStyle, setBasemapStyle] = useState<
     "street" | "satellite" | "topo"
@@ -864,20 +851,6 @@ export default function MalaybalayGisMap({
     }
   };
 
-  const handleDateChange = (nextDate: string) => {
-    setSelectedDate(nextDate);
-    if (leafletMapRef.current && activeBarangayCode !== "ALL") {
-      const bBounds = barangayBoundsMapRef.current.get(activeBarangayCode);
-      if (bBounds?.isValid()) {
-        leafletMapRef.current.flyToBounds(bBounds, {
-          padding: [48, 48],
-          maxZoom: 14,
-          duration: 0.5,
-        });
-      }
-    }
-  };
-
   const handleJumpChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     if (!val) return;
@@ -1029,7 +1002,7 @@ export default function MalaybalayGisMap({
 
         <details className="noah-advanced-controls">
           <summary>
-            <span><SlidersHorizontal aria-hidden="true" /> Map layers and dates</span>
+            <span><SlidersHorizontal aria-hidden="true" /> Map layers</span>
             <ChevronDown aria-hidden="true" className="noah-advanced-chevron" />
           </summary>
           <div className="noah-advanced-controls-content">
@@ -1094,63 +1067,6 @@ export default function MalaybalayGisMap({
             </div>
           </div>
 
-        </div>
-
-        {/* Modelled weather dates; flood hazard polygons do not change with this selector. */}
-        <div className="noah-toolbar-section noah-section-timeline">
-          <div className="noah-timeline-container">
-            <div className="noah-timeline-group-forecast">
-              <span className="noah-timeline-sublabel">Weather model by date</span>
-              <div className="noah-timeline-pills">
-                <button
-                  type="button"
-                  className={selectedDate === todayStr ? "is-active" : ""}
-                  onClick={() => handleDateChange(todayStr)}
-                  title="Today's modelled weather"
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  className={
-                    selectedDate === addDaysManila(todayStr, 3)
-                      ? "is-active"
-                      : ""
-                  }
-                  onClick={() => handleDateChange(addDaysManila(todayStr, 3))}
-                  title="Weather forecast in three days"
-                >
-                  +3 Days
-                </button>
-                <button
-                  type="button"
-                  className={
-                    selectedDate === addDaysManila(todayStr, 7)
-                      ? "is-active"
-                      : ""
-                  }
-                  onClick={() => handleDateChange(addDaysManila(todayStr, 7))}
-                  title="Weather forecast in seven days"
-                >
-                  +7 Days
-                </button>
-              </div>
-            </div>
-
-            <div className="noah-timeline-date-picker">
-              <label>
-                <Calendar aria-hidden="true" />
-                <input
-                  type="date"
-                  aria-label="Select custom observation or forecast date"
-                  min={addDaysManila(todayStr, -14)}
-                  max={maxForecastDateStr}
-                  value={selectedDate}
-                  onChange={(e) => handleDateChange(e.target.value)}
-                />
-              </label>
-            </div>
-          </div>
         </div>
           </div>
         </details>

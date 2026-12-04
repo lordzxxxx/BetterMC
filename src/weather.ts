@@ -3,22 +3,68 @@ export const MALAYBALAY_COORDINATES = {
   longitude: 125.12778,
 } as const;
 
-const weatherParameters = new URLSearchParams({
-  latitude: String(MALAYBALAY_COORDINATES.latitude),
-  longitude: String(MALAYBALAY_COORDINATES.longitude),
-  current:
-    "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
-  hourly:
-    "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,weather_code,wind_speed_10m",
-  forecast_hours: "24",
-  timezone: "Asia/Manila",
-});
+export const MALAYBALAY_BOUNDS = {
+  minLat: 7.9,
+  maxLat: 8.36,
+  minLon: 124.95,
+  maxLon: 125.45,
+} as const;
 
-export const MALAYBALAY_WEATHER_URL =
-  `https://api.open-meteo.com/v1/forecast?${weatherParameters.toString()}`;
+export function buildOpenMeteoWeatherUrl(
+  latitude: number = MALAYBALAY_COORDINATES.latitude,
+  longitude: number = MALAYBALAY_COORDINATES.longitude,
+): string {
+  const params = new URLSearchParams({
+    latitude: latitude.toFixed(5),
+    longitude: longitude.toFixed(5),
+    current:
+      "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+    hourly:
+      "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m",
+    daily:
+      "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset",
+    forecast_hours: "24",
+    forecast_days: "7",
+    timezone: "Asia/Manila",
+  });
+  return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+}
+
+export const MALAYBALAY_WEATHER_URL = buildOpenMeteoWeatherUrl(
+  MALAYBALAY_COORDINATES.latitude,
+  MALAYBALAY_COORDINATES.longitude,
+);
+
+export type WeatherDailyForecast = {
+  time: string[];
+  weather_code: number[];
+  temperature_2m_max: number[];
+  temperature_2m_min: number[];
+  precipitation_sum: number[];
+  precipitation_probability_max: number[];
+  wind_speed_10m_max: number[];
+  sunrise?: string[];
+  sunset?: string[];
+};
+
+export type WeatherCrossCheck = {
+  provider: string;
+  observedAt: string;
+  temperatureC: number | null;
+  humidityPct: number | null;
+  windKmh: number | null;
+  next1hPrecipMm: number | null;
+};
 
 export type MalaybalayWeather = {
   timezone: string;
+  latitude?: number;
+  longitude?: number;
+  elevation?: number;
+  locationName?: string;
+  syncedAt?: string;
+  sourceLabel?: string;
+  crossCheck?: WeatherCrossCheck | null;
   current: {
     time: string;
     temperature_2m: number;
@@ -40,6 +86,7 @@ export type MalaybalayWeather = {
     temperature_2m: number[];
     apparent_temperature: number[];
     relative_humidity_2m: number[];
+    precipitation?: number[];
     precipitation_probability: number[];
     weather_code: number[];
     wind_speed_10m: number[];
@@ -48,9 +95,11 @@ export type MalaybalayWeather = {
     temperature_2m: string;
     apparent_temperature: string;
     relative_humidity_2m: string;
+    precipitation?: string;
     precipitation_probability: string;
     wind_speed_10m: string;
   };
+  daily?: WeatherDailyForecast;
 };
 
 const isNumberArray = (value: unknown): value is number[] =>
@@ -59,7 +108,7 @@ const isNumberArray = (value: unknown): value is number[] =>
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
-function isMalaybalayWeather(value: unknown): value is MalaybalayWeather {
+export function isMalaybalayWeather(value: unknown): value is MalaybalayWeather {
   if (!value || typeof value !== "object") return false;
   const data = value as Partial<MalaybalayWeather>;
   return Boolean(
@@ -74,7 +123,7 @@ function isMalaybalayWeather(value: unknown): value is MalaybalayWeather {
       typeof data.current.wind_speed_10m === "number" &&
       data.hourly &&
       isStringArray(data.hourly.time) &&
-      data.hourly.time.length === 24 &&
+      data.hourly.time.length >= 24 &&
       isNumberArray(data.hourly.temperature_2m) &&
       isNumberArray(data.hourly.apparent_temperature) &&
       isNumberArray(data.hourly.relative_humidity_2m) &&
@@ -100,10 +149,48 @@ function isMalaybalayWeather(value: unknown): value is MalaybalayWeather {
   );
 }
 
-export async function fetchMalaybalayWeather(signal?: AbortSignal) {
+export async function fetchMalaybalayWeather(
+  signal?: AbortSignal,
+  options?: { latitude?: number; longitude?: number; locationName?: string },
+): Promise<MalaybalayWeather> {
+  const lat = options?.latitude ?? MALAYBALAY_COORDINATES.latitude;
+  const lon = options?.longitude ?? MALAYBALAY_COORDINATES.longitude;
+  const locationName = options?.locationName ?? "Malaybalay City";
   const timeout = AbortSignal.timeout(10_000);
-  const response = await fetch(MALAYBALAY_WEATHER_URL, {
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  const combinedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+  // Prefer the synced BetterMC edge weather API in production browsers; fall back cleanly to Open-Meteo.
+  const isBrowserProd =
+    typeof window !== "undefined" &&
+    typeof window.location?.origin === "string" &&
+    window.location.origin.startsWith("http") &&
+    !window.location.hostname.includes("localhost") &&
+    !window.location.hostname.includes("127.0.0.1");
+
+  if (isBrowserProd) {
+    try {
+      const apiParams = new URLSearchParams({
+        lat: lat.toFixed(5),
+        lon: lon.toFixed(5),
+        location: locationName,
+      });
+      const apiRes = await fetch(`/api/weather?${apiParams.toString()}`, {
+        signal: combinedSignal,
+        headers: { Accept: "application/json" },
+      });
+      if (apiRes.ok) {
+        const payload: unknown = await apiRes.json();
+        if (isMalaybalayWeather(payload)) {
+          return payload;
+        }
+      }
+    } catch {
+      // Fall through to direct Open-Meteo retrieval
+    }
+  }
+
+  const response = await fetch(buildOpenMeteoWeatherUrl(lat, lon), {
+    signal: combinedSignal,
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
@@ -113,12 +200,17 @@ export async function fetchMalaybalayWeather(signal?: AbortSignal) {
   if (!isMalaybalayWeather(data)) {
     throw new Error("Weather service returned an incomplete forecast");
   }
-  return data;
+  return {
+    ...data,
+    locationName,
+    syncedAt: data.syncedAt ?? new Date().toISOString(),
+    sourceLabel: data.sourceLabel ?? "Open-Meteo",
+  };
 }
 
 export function weatherCondition(code: number) {
   if (code === 0) return "Clear sky";
-  if (code <= 3) return code === 1 ? "Mainly clear" : "Partly cloudy";
+  if (code <= 3) return code === 1 ? "Mainly clear" : code === 2 ? "Partly cloudy" : "Overcast";
   if (code === 45 || code === 48) return "Foggy";
   if (code >= 51 && code <= 57) return "Drizzle";
   if (code >= 61 && code <= 67) return "Rain";

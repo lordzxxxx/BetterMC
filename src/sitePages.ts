@@ -98,8 +98,8 @@ export const sitePages: SitePageLink[] = [
     group: "Hearings, Safety & Info",
   },
   {
-    label: "Disaster & NOAH Map",
-    description: "Project NOAH flood hazards, PAGASA advisories, and Sawaga River monitor",
+    label: "Weather & NOAH Map",
+    description: "Synced 7-day weather forecasts, PAGASA bulletins, and Project NOAH hazards",
     to: "/disaster-monitoring",
     group: "Hearings, Safety & Info",
   },
