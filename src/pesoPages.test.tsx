@@ -34,8 +34,15 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
 
     expect(screen.getByRole("heading", { name: "City Health Office" })).toBeInTheDocument();
     const profileEmergency = screen.getByRole("complementary", { name: "Verified city emergency contact" });
-    expect(within(profileEmergency).getByRole("link", { name: /Call CDRRMO/i })).toHaveAttribute("href", "tel:09178276117");
+    expect(
+      within(profileEmergency).getByRole("link", {
+        name: "Call Malaybalay City CDRRMO at 0917-827-6117",
+      }),
+    ).toHaveAttribute("href", "tel:09178276117");
     expect(within(profileEmergency).getByRole("link", { name: /All emergency contacts/i })).toHaveAttribute("href", "https://www.bettermalaybalay.cloud/disaster-monitoring#emergency-contacts");
+    expect(within(profileEmergency).queryByRole("button")).not.toBeInTheDocument();
+    expect(profileEmergency.querySelector("svg")).not.toBeInTheDocument();
+    expect(within(profileEmergency).getByText("Emergency contact")).toBeInTheDocument();
     expect(screen.queryByText(/City Health Office weather/i)).not.toBeInTheDocument();
     expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
     expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
@@ -212,6 +219,9 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
         "/offices",
       );
       expect(officeMain.querySelectorAll(".profile-hero-back-nav")).toHaveLength(1);
+      expect(officeMain.querySelector(".profile-hero-back-link")).toBeInTheDocument();
+      expect(officeMain.querySelector(".profile-hero-back-button")).not.toBeInTheDocument();
+      expect(within(officeMain).getByRole("group", { name: /BetterMC independent public-information platform/i })).toBeInTheDocument();
 
       renderWithHostname("sp.bettermalaybalay.cloud", "/transparency");
       expect(

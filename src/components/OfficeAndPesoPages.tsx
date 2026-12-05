@@ -1068,15 +1068,21 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
         <div className="container office-hero-content">
           {!isHostSubdomain ? (
             <nav className="profile-hero-back-nav" aria-label={`${office.shortName} profile navigation`}>
-              <Link to="/offices" className="profile-hero-back-button">
+              <Link to="/offices" className="profile-hero-back-link">
                 <ArrowLeft aria-hidden="true" />
                 <span>Back to offices</span>
               </Link>
             </nav>
           ) : null}
 
-          <div className="profile-bettermc-lockup" aria-label="BetterMC independent public-information platform">
-            <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
+          <div className="profile-bettermc-lockup" role="group" aria-label="BetterMC independent public-information platform">
+            <span className="profile-bettermc-brand-mark">
+              <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
+            </span>
+            <span className="profile-bettermc-brand-copy">
+              <strong>BetterMC</strong>
+              <small>Independent public information</small>
+            </span>
           </div>
 
           <div className={officeHeroCopyClass}>

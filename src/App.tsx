@@ -6366,15 +6366,21 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
         <div className="container barangay-hero-content">
           {!isHostBarangaySubdomain ? (
             <nav className="profile-hero-back-nav" aria-label={`${profile.name} profile navigation`}>
-              <Link to="/barangays" className="profile-hero-back-button">
+              <Link to="/barangays" className="profile-hero-back-link">
                 <ArrowLeft aria-hidden="true" />
                 <span>Back to barangays</span>
               </Link>
             </nav>
           ) : null}
 
-          <div className="profile-bettermc-lockup" aria-label="BetterMC independent public-information platform">
-            <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
+          <div className="profile-bettermc-lockup" role="group" aria-label="BetterMC independent public-information platform">
+            <span className="profile-bettermc-brand-mark">
+              <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
+            </span>
+            <span className="profile-bettermc-brand-copy">
+              <strong>BetterMC</strong>
+              <small>Independent public information</small>
+            </span>
           </div>
           <div className="barangay-hero-copy">
             <span>Welcome to Barangay {profile.name}</span>
@@ -6509,67 +6515,57 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             official record for role details and the supporting public sources.
           </SectionHeading>
 
-          <div className="barangay-official-grid">
-            {[
-              roster.punongBarangay,
-              roster.barangaySecretary,
-              roster.skChairperson,
-              ...roster.sangguniangBarangayMembers.toSorted(
-                (a, b) => (a.kagawadOrder ?? 99) - (b.kagawadOrder ?? 99),
-              ),
-            ].map((official) => {
-              const isExecutive =
-                official.position !== "Sangguniang Barangay Member";
-              return (
-                <article
-                  key={official.id}
-                  className={`barangay-official-card${isExecutive ? " is-executive" : ""}`}
-                >
-                  <div className="barangay-official-head">
-                    <span className="barangay-official-role">
-                      <span className="barangay-official-icon" aria-hidden="true">
-                        <Users aria-hidden="true" />
-                      </span>
-                      <span>{official.position}</span>
-                    </span>
-                    <h3 className="barangay-official-name">{official.name}</h3>
-                  </div>
-
-                  <div className="barangay-official-contacts">
-                    {official.phone ? (
-                      <a href={`tel:${telephoneHref(official.phone)}`}>
-                        <Phone aria-hidden="true" />
-                        <span>{official.phone}</span>
-                      </a>
-                    ) : (
-                      <span className="barangay-contact-muted">
-                        Contact not published
-                      </span>
-                    )}
-                    {official.email && (
-                      <a href={`mailto:${official.email}`}>
-                        <Mail aria-hidden="true" />
-                        <span>{official.email}</span>
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="barangay-official-footer">
-                    <button
-                      type="button"
-                      className="barangay-official-action"
-                      onClick={() =>
-                        setActivePopout({ kind: "official", official })
-                      }
-                      aria-label={`Open ${official.name}'s public profile`}
-                    >
-                      <span>View record</span>
-                      <ArrowRight aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="barangay-official-table-wrap">
+            <table className="barangay-official-table" aria-label={`Barangay ${profile.name} officials directory`}>
+              <thead>
+                <tr>
+                  <th scope="col">Position</th>
+                  <th scope="col">Official</th>
+                  <th scope="col">Public contact</th>
+                  <th scope="col"><span className="sr-only">Public record</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  roster.punongBarangay,
+                  roster.barangaySecretary,
+                  roster.skChairperson,
+                  ...roster.sangguniangBarangayMembers.toSorted(
+                    (a, b) => (a.kagawadOrder ?? 99) - (b.kagawadOrder ?? 99),
+                  ),
+                ].map((official) => (
+                  <tr key={official.id}>
+                    <td data-label="Position">{official.position}</td>
+                    <td data-label="Official">
+                      <strong className="barangay-official-name">{official.name}</strong>
+                    </td>
+                    <td data-label="Public contact">
+                      <div className="barangay-official-contact-list">
+                        {official.phone ? (
+                          <a href={`tel:${telephoneHref(official.phone)}`}>{official.phone}</a>
+                        ) : null}
+                        {official.email ? (
+                          <a href={`mailto:${official.email}`}>{official.email}</a>
+                        ) : null}
+                        {!official.phone && !official.email ? (
+                          <span className="barangay-contact-muted">Contact not published</span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td data-label="Public record">
+                      <button
+                        type="button"
+                        className="barangay-official-action"
+                        onClick={() => setActivePopout({ kind: "official", official })}
+                        aria-label={`Open ${official.name}'s public profile`}
+                      >
+                        View record
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 

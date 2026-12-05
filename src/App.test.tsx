@@ -641,6 +641,13 @@ describe("BetterMC public portal", () => {
         name: /Barangay Dalwangan officials/i,
       }),
     ).toBeInTheDocument();
+    const officialsTable = screen.getByRole("table", {
+      name: "Barangay Dalwangan officials directory",
+    });
+    expect(within(officialsTable).getAllByRole("row")).toHaveLength(11);
+    expect(within(officialsTable).getByRole("columnheader", { name: "Position" })).toBeInTheDocument();
+    expect(within(officialsTable).getByRole("columnheader", { name: "Official" })).toBeInTheDocument();
+    expect(within(officialsTable).getByRole("columnheader", { name: "Public contact" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Open .* public profile/i })).toHaveLength(10);
     expect(
       screen.getByRole("heading", {

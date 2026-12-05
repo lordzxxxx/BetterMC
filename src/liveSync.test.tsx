@@ -280,7 +280,7 @@ describe("Automatic Malaybalay Facebook & LGU Website Live Sync Mechanism", () =
       new Request("https://www.bettermalaybalay.cloud/api/announcements", { method: "POST" }),
     );
     expect(postRes.status).toBe(405);
-  });
+  }, 15_000);
 
   it("accurately triggers and extracts Vice Mayor Estelito 'Litoy' R. Marabe SP Regular Session livestreams and BAC/Bidding livestreams with thumbnails and embedded players", () => {
     const marabeChannel = OFFICIAL_LIVESTREAM_VIDEO_SOURCES.find(

@@ -1,4 +1,3 @@
-import { ArrowUpRight, Phone, ShieldAlert } from "lucide-react";
 import { emergencyContacts, emergencyTelephoneHref } from "../emergencyContacts";
 import { MAIN_BETTERMC_URL } from "../governmentOffices";
 
@@ -13,27 +12,26 @@ export function ProfileEmergencyBar() {
   return (
     <aside className="profile-emergency-bar" aria-label="Verified city emergency contact">
       <div className="profile-emergency-bar-inner container">
-        <span className="profile-emergency-mark" aria-hidden="true">
-          <ShieldAlert />
-        </span>
         <div className="profile-emergency-copy">
-          <strong>Emergency support</strong>
-          <span>Malaybalay City CDRRMO · {cityResponse.number}</span>
+          <strong>Emergency contact</strong>
+          <span>Malaybalay City CDRRMO</span>
         </div>
         <div className="profile-emergency-actions">
-          <a className="profile-emergency-call" href={phoneHref}>
-            <Phone aria-hidden="true" />
-            <span>Call CDRRMO</span>
+          <a
+            className="profile-emergency-call"
+            href={phoneHref}
+            aria-label={`Call Malaybalay City CDRRMO at ${cityResponse.number}`}
+          >
+            {cityResponse.number}
           </a>
           <a
             className="profile-emergency-directory"
             href={`${MAIN_BETTERMC_URL}/disaster-monitoring#emergency-contacts`}
           >
-            <span>All emergency contacts</span>
-            <ArrowUpRight aria-hidden="true" />
+            All emergency contacts
           </a>
           <a className="profile-emergency-source" href={cityResponse.sourceUrl} target="_blank" rel="noreferrer">
-            Source · checked {cityResponse.verifiedOn}
+            Source checked {cityResponse.verifiedOn}
           </a>
         </div>
       </div>
