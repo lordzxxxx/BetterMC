@@ -34,6 +34,10 @@ type WeatherState =
   | { status: "error" };
 
 const localDate = (value: string) => new Date(`${value}:00+08:00`);
+const mobileViewportMatches = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width: 640px)").matches;
 
 const formatHour = (value: string) =>
   new Intl.DateTimeFormat("en-PH", {
@@ -107,6 +111,7 @@ export default function WeatherPanel({
   const [now, setNow] = useState(() => Date.now());
   const [selectedHourTime, setSelectedHourTime] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [forecastOpen, setForecastOpen] = useState(() => !compact && !mobileViewportMatches());
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -142,6 +147,16 @@ export default function WeatherPanel({
     if (detailsOpen && !dialog.open) dialog.showModal();
     if (!detailsOpen && dialog.open) dialog.close();
   }, [detailsOpen]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mobileViewport = window.matchMedia("(max-width: 640px)");
+    const syncForecastDisclosure = () => {
+      setForecastOpen(!mobileViewport.matches && !compact);
+    };
+    mobileViewport.addEventListener("change", syncForecastDisclosure);
+    return () => mobileViewport.removeEventListener("change", syncForecastDisclosure);
+  }, [compact]);
 
   const summary = useMemo(() => {
     if (state.status !== "ready") return null;
@@ -315,7 +330,11 @@ export default function WeatherPanel({
         </div>
 
         {!stale && (
-          <details className="weather-forecast-details" open={!compact}>
+          <details
+            className="weather-forecast-details"
+            open={forecastOpen}
+            onToggle={(event) => setForecastOpen(event.currentTarget.open)}
+          >
             <summary className="weather-forecast-heading">
               <strong>24-hour forecast</strong>
               <span>3-hour intervals</span>

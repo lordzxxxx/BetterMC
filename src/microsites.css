@@ -2412,7 +2412,7 @@ body.is-microsite [tabindex="-1"]:focus-visible {
     display: block;
     margin-bottom: 2px;
     color: #697b91;
-    font-size: 0.64rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     line-height: 1.3;
@@ -2427,4 +2427,61 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   .barangay-official-table td:nth-child(4) { grid-column: 2; grid-row: 1; align-self: end; text-align: right; }
   .barangay-official-table td:nth-child(4)::before { content: none; }
   .barangay-official-action { min-height: 32px; white-space: nowrap; }
+}
+
+/* Profile emergency contact strip: a predictable two-row mobile layout. */
+@media (max-width: 640px) {
+  .profile-emergency-bar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 10px;
+    min-height: 0;
+    padding-block: 8px;
+  }
+
+  .profile-emergency-copy {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .profile-emergency-copy strong,
+  .profile-emergency-copy span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-emergency-actions .profile-emergency-call {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    min-height: 32px;
+    white-space: nowrap;
+    font-size: 0.78rem;
+  }
+
+  .profile-emergency-actions .profile-emergency-directory {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    min-height: 32px;
+    white-space: nowrap;
+    font-size: 0.72rem;
+  }
+
+  .profile-emergency-actions .profile-emergency-source {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+    min-height: 0;
+    font-size: 0.64rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
 }

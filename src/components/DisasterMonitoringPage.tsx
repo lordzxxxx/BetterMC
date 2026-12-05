@@ -52,6 +52,10 @@ type GovSyncSummary = {
 };
 
 const localDate = (value: string) => new Date(`${value}:00+08:00`);
+const mobileViewportMatches = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width: 640px)").matches;
 
 const formatHour = (value: string) =>
   new Intl.DateTimeFormat("en-PH", {
@@ -102,6 +106,15 @@ export default function DisasterMonitoringPage() {
   const [govSync, setGovSync] = useState<GovSyncSummary | null>(null);
   const [showAllGovLogs, setShowAllGovLogs] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
+  const [dailyForecastOpen, setDailyForecastOpen] = useState(() => !mobileViewportMatches());
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mobileViewport = window.matchMedia("(max-width: 640px)");
+    const syncDailyForecastDisclosure = () => setDailyForecastOpen(!mobileViewport.matches);
+    mobileViewport.addEventListener("change", syncDailyForecastDisclosure);
+    return () => mobileViewport.removeEventListener("change", syncDailyForecastDisclosure);
+  }, []);
 
   const handleRefresh = useCallback(() => {
     setWeatherLoading(true);
@@ -340,7 +353,12 @@ export default function DisasterMonitoringPage() {
                       : ""}
                   </span>
                 </div>
-                <div className="wx-hourly-rail" aria-label="24-hour weather forecast intervals">
+                <div
+                  className="wx-hourly-rail"
+                  aria-label="24-hour weather forecast intervals"
+                  role="region"
+                  tabIndex={0}
+                >
                   {hourlySamples.map((slot, idx) => (
                     <div
                       key={slot.time}
@@ -364,14 +382,18 @@ export default function DisasterMonitoringPage() {
 
               {/* 7-Day Daily Forecast */}
               {dailyForecast.length > 0 && (
-                <div className="wx-daily-section">
-                  <div className="wx-sub-header">
+                <details
+                  className="wx-daily-section wx-daily-details"
+                  open={dailyForecastOpen}
+                  onToggle={(event) => setDailyForecastOpen(event.currentTarget.open)}
+                >
+                  <summary className="wx-sub-header wx-daily-summary">
                     <h3>7-Day Forecast · Malaybalay City</h3>
                     <span className="wx-coords-note">
                       {MALAYBALAY_COORDINATES.latitude.toFixed(4)}°N,{" "}
                       {MALAYBALAY_COORDINATES.longitude.toFixed(4)}°E
                     </span>
-                  </div>
+                  </summary>
                   <div className="wx-daily-grid" aria-label="7-day weather forecast">
                     {dailyForecast.map((day, idx) => (
                       <div key={day.date} className="wx-daily-row">
@@ -393,7 +415,7 @@ export default function DisasterMonitoringPage() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </details>
               )}
             </>
           ) : null}

@@ -27344,6 +27344,231 @@ body.is-microsite [id] {
   }
 }
 
+/* Mobile weather layouts stay inside the card; long forecasts remain swipeable. */
+@media (max-width: 640px) {
+  .weather-section,
+  .weather-card,
+  .weather-summary,
+  .weather-card .weather-current,
+  .weather-card .weather-outlook,
+  .weather-card .weather-forecast-details {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .weather-card {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .weather-card .weather-heading,
+  .weather-card .weather-heading > div {
+    min-width: 0;
+  }
+
+  .weather-card .weather-heading h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .weather-card .weather-updated {
+    max-width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .weather-card .weather-current {
+    width: 100%;
+    grid-template-columns: 42px auto minmax(0, 1fr) !important;
+  }
+
+  .weather-card .weather-condition {
+    min-width: 0;
+  }
+
+  .weather-card .weather-condition h3,
+  .weather-card .weather-condition p {
+    overflow-wrap: anywhere;
+  }
+
+  .weather-card .weather-current dl {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .weather-card .weather-current dl > div {
+    min-width: 0;
+    padding-inline: 3px;
+  }
+
+  .weather-card .weather-current dt {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    font-size: 0.6rem;
+    line-height: 1.25;
+  }
+
+  .weather-card .weather-current dd {
+    overflow-wrap: anywhere;
+  }
+
+  .weather-card .weather-forecast-details {
+    width: 100%;
+  }
+
+  .weather-card .weather-hourly {
+    display: flex !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    margin-inline: 0 !important;
+    padding: 5px 1px 10px !important;
+  }
+
+  .weather-card .weather-hourly button {
+    box-sizing: border-box;
+    flex: 0 0 108px !important;
+    width: 108px;
+    min-width: 108px !important;
+    scroll-snap-align: start;
+  }
+
+  .weather-card .weather-source,
+  .weather-card .weather-source > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep the city forecast on disaster monitoring compact while preserving access to detail. */
+@media (max-width: 640px) {
+  .wx-hero-card,
+  .wx-hero-top,
+  .wx-current-main,
+  .wx-temp-stack,
+  .wx-metrics-grid,
+  .wx-hourly-section,
+  .wx-daily-section {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .wx-hero-card {
+    width: 100%;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .wx-hero-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .wx-current-main {
+    gap: 0.75rem;
+  }
+
+  .wx-temp-stack,
+  .wx-temp-meta {
+    min-width: 0;
+  }
+
+  .wx-temp-stack {
+    gap: 0.7rem;
+  }
+
+  .wx-temp-meta p {
+    overflow-wrap: anywhere;
+  }
+
+  .wx-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .wx-metrics-grid div {
+    min-width: 0;
+    padding: 0.6rem 0.65rem;
+  }
+
+  .wx-metrics-grid dt {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .wx-metrics-grid dd {
+    overflow-wrap: anywhere;
+  }
+
+  .wx-hourly-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(116px, 132px);
+    grid-template-columns: none;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 1px 0.55rem;
+  }
+
+  .wx-hour-tile {
+    min-width: 0;
+    min-height: 138px;
+    scroll-snap-align: start;
+  }
+
+  .wx-daily-details > summary {
+    min-height: 44px;
+    margin-bottom: 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .wx-daily-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wx-daily-details > summary::after {
+    content: "+";
+    flex: 0 0 auto;
+    color: #1763ca;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .wx-daily-details[open] > summary::after {
+    content: "−";
+  }
+
+  .wx-daily-details > summary h3 {
+    min-width: 0;
+    font-size: 0.94rem;
+    line-height: 1.3;
+  }
+
+  .wx-daily-details > summary .wx-coords-note {
+    display: none;
+  }
+
+  .wx-daily-details[open] .wx-daily-grid {
+    margin-top: 0.65rem;
+  }
+
+  .wx-daily-row {
+    min-width: 0;
+  }
+}
+
 /* Compact emergency directory. Verified sources remain in the disclosure below. */
 .dm-priority-contacts {
   display: grid;
