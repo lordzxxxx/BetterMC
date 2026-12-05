@@ -1147,16 +1147,18 @@ function SourceNote({
 function SectionHeading({
   eyebrow,
   title,
+  id,
   children,
 }: {
   eyebrow?: string;
   title: string;
+  id?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="section-heading">
       {eyebrow && <span>{eyebrow}</span>}
-      <h2>{title}</h2>
+      <h2 id={id}>{title}</h2>
       {children && <p>{children}</p>}
     </div>
   );
@@ -3670,6 +3672,51 @@ function TransparencyPage() {
           <NavLink to="/transparency" end>Full Disclosure Catalog</NavLink>
           <NavLink to="/budget">Budget Transparency Hub</NavLink>
         </nav>
+        <section className="sk-disclosure-register" aria-labelledby="sk-disclosure-heading">
+          <SectionHeading
+            eyebrow="Sangguniang Kabataan · all 46 barangays"
+            title="SK budget and financial disclosure register"
+            id="sk-disclosure-heading"
+          >
+            A citywide index for approved SK budgets, supplemental budgets, youth plans, and quarterly financial reports. Each record must link to its source document; BetterMC does not estimate missing amounts.
+          </SectionHeading>
+          <div className="data-notice">
+            <CircleAlert aria-hidden="true" />
+            <div>
+              <strong>Current verification: no barangay-level SK budget files linked in the city Full Disclosure catalog</strong>
+              <p>
+                The City portal lists citywide budgets and financial reports. It does not identify individual SK budget records in the catalog checked. “Not yet verified here” means BetterMC has not located a public source file; it is not a finding that the SK failed to publish or submit its records.
+              </p>
+              <div className="sk-register-sources">
+                <a href="https://sakata.malaybalaycity.gov.ph/full-disclosure/" target="_blank" rel="noreferrer">City Full Disclosure Portal <ExternalLink aria-hidden="true" /></a>
+                <a href="https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Joint-Memorandum-Circular/DBM-DILG-NYC-JOINT-MEMORANDUM-CIRCULAR-%28JMC%29-NO.-1-DATED-MAY-23-2025.pdf" target="_blank" rel="noreferrer">2025 DBM–DILG–NYC SK budget circular <ExternalLink aria-hidden="true" /></a>
+                <a href="https://sakata.malaybalaycity.gov.ph/ordinance-no-1118-series-of-2026/" target="_blank" rel="noreferrer">Malaybalay Ordinance 1118, Series of 2026 <ExternalLink aria-hidden="true" /></a>
+              </div>
+            </div>
+          </div>
+          <div className="sk-register-contact">
+            <strong>Request or submit source documents</strong>
+            <span>City Budget Office · Local 112 · <a href="mailto:cbomlybly@gmail.com">cbomlybly@gmail.com</a></span>
+            <a href="https://sakata.malaybalaycity.gov.ph/contact-us/" target="_blank" rel="noreferrer">Verify current contact details <ExternalLink aria-hidden="true" /></a>
+          </div>
+          <div className="sk-register-table-wrap">
+            <table className="sk-register-table" aria-label="SK budget and financial disclosure register">
+              <thead><tr><th scope="col">Barangay</th><th scope="col">Approved SK budget</th><th scope="col">Supplemental budget</th><th scope="col">Quarterly financial reports</th><th scope="col">Source / status</th></tr></thead>
+              <tbody>
+                {barangayMicrosites.map((item) => (
+                  <tr key={item.code}>
+                    <th scope="row"><Link to={`/barangays/${item.slug}`}>{item.name}</Link></th>
+                    <td>Not yet verified here</td>
+                    <td>Not yet verified here</td>
+                    <td>Not yet verified here</td>
+                    <td><a href={item.subdomainUrl} target="_blank" rel="noreferrer">Barangay public-information page <ExternalLink aria-hidden="true" /></a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="sk-register-note">Register checked December 5, 2026. A figure or report will be shown only after its fiscal year, barangay, document type, approval or reporting status, and original source are verified.</p>
+        </section>
         <div className="data-notice">
           <CircleAlert />
           <div>

@@ -1415,6 +1415,10 @@ describe("BetterMC public portal", () => {
         name: /Legislative & Budget Hearings/i,
       }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "SK budget and financial disclosure register" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: /SK budget and financial disclosure register/i })).toBeInTheDocument();
+    expect(document.querySelectorAll(".sk-register-table tbody tr")).toHaveLength(46);
+    expect(screen.getByText(/not a finding that the SK failed to publish/i)).toBeInTheDocument();
     const catalogSection = document.getElementById("full-disclosure-catalog");
     const dpwhHeading = document.getElementById("dpwh-ledger-title");
     expect(catalogSection).not.toBeNull();
