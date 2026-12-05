@@ -144,6 +144,7 @@ import {
   PesoPortalPage,
 } from "./components/OfficeAndPesoPages";
 import { MicrositeHeader } from "./components/MicrositeHeader";
+import { ProfileEmergencyBar } from "./components/ProfileEmergencyBar";
 import { DownloadAllChecklistsButton, InteractiveChecklist } from "./components/InteractiveChecklist";
 import {
   buildBarangayChecklistSections,
@@ -1047,6 +1048,12 @@ function Layout({ children }: { children: ReactNode }) {
   }, [hash, locationKey, navigationType]);
   const standaloneMicrosite =
     typeof window === "undefined" ? null : resolveStandaloneMicrosite(window.location.hostname);
+  const showProfileEmergencyBar =
+    standaloneMicrosite?.kind === "office" ||
+    standaloneMicrosite?.kind === "barangay" ||
+    pathname === "/peso" ||
+    pathname.startsWith("/offices/") ||
+    pathname.startsWith("/barangays/");
 
   useEffect(() => {
     document.body.classList.toggle("is-microsite", Boolean(standaloneMicrosite));
@@ -1114,6 +1121,7 @@ function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       {standaloneMicrosite ? <MicrositeHeader context={standaloneMicrosite} /> : <Header />}
+      {showProfileEmergencyBar ? <ProfileEmergencyBar /> : null}
       <main id="main">{children}</main>
       <Footer standaloneMicrosite={standaloneMicrosite} />
       {standaloneMicrosite ? null : <MobileAppTabBar />}
@@ -6394,7 +6402,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             <span>Welcome to Barangay {profile.name}</span>
             <h1>{profile.name}</h1>
             <p>{profile.classification} barangay · Malaybalay City, Bukidnon</p>
-            <p className="microsite-civic-note">Independent public information by BetterMC in support of Barangay {profile.name} residents. Records are source linked; official ownership or endorsement is not claimed.</p>
+            <p className="microsite-civic-note">Independent public-information profile by BetterMC. Not an official Barangay {profile.name} or City Government website.</p>
             <div className="barangay-hero-actions">
               {profile.phone && (
                 <a

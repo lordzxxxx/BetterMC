@@ -1098,13 +1098,13 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
               </nav>
             ) : null}
 
-            <p className="office-hero-classification">{office.classification}</p>
+            <p className="office-hero-classification">Welcome to {office.shortName}</p>
             <h1>{office.name}</h1>
-            {office.parentOffice ? (
-              <p className="office-hero-parent">Under {office.parentOffice}</p>
-            ) : null}
+            <p className="office-hero-parent">
+              {office.classification}{office.parentOffice ? ` · Under ${office.parentOffice}` : ""}
+            </p>
             <p className="office-hero-lead">{office.cardSummary ?? office.overview}</p>
-            <p className="microsite-civic-note">BetterMC independently organizes published information about {office.shortName} for residents. This profile does not claim official ownership, endorsement, or a formal partnership.</p>
+            <p className="microsite-civic-note">Independent public-information profile by BetterMC. Not an official {office.shortName} or City Government website.</p>
 
             <div className="office-hero-actions" role="group" aria-label={`${office.shortName} quick actions`}>
               {office.slug === "peso" ? (

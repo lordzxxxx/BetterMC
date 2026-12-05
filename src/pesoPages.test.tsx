@@ -33,6 +33,9 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     );
 
     expect(screen.getByRole("heading", { name: "City Health Office" })).toBeInTheDocument();
+    const profileEmergency = screen.getByRole("complementary", { name: "Verified city emergency contact" });
+    expect(within(profileEmergency).getByRole("link", { name: /Call CDRRMO/i })).toHaveAttribute("href", "tel:09178276117");
+    expect(within(profileEmergency).getByRole("link", { name: /All emergency contacts/i })).toHaveAttribute("href", "https://www.bettermalaybalay.cloud/disaster-monitoring#emergency-contacts");
     expect(screen.queryByText(/City Health Office weather/i)).not.toBeInTheDocument();
     expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
     expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
@@ -298,6 +301,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
         within(pesoHeader as HTMLElement).getByRole("link", { name: "Job Board" }),
       ).toHaveAttribute("href", "#job-opportunities");
       expect(pesoHeader?.querySelector(".microsite-directory-pill")).not.toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: "Verified city emergency contact" })).toBeInTheDocument();
       expect(
         within(pesoHeader as HTMLElement).queryByRole("link", { name: /All City Offices/i }),
       ).not.toBeInTheDocument();
@@ -319,6 +323,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
         within(schoolHeader as HTMLElement).getByRole("link", { name: /School Facts/i }),
       ).toHaveAttribute("href", "#facts");
       expect(schoolHeader?.querySelector(".microsite-directory-pill")).not.toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Verified city emergency contact" })).not.toBeInTheDocument();
       expect(
         within(schoolHeader as HTMLElement).queryByRole("link", { name: /All Schools/i }),
       ).not.toBeInTheDocument();
@@ -336,6 +341,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       const brgyHeader = document.querySelector(".microsite-header");
       expect(brgyHeader).toBeInTheDocument();
       expect(brgyHeader).toHaveAttribute("data-microsite-kind", "barangay");
+      expect(screen.getByRole("complementary", { name: "Verified city emergency contact" })).toBeInTheDocument();
       expect(within(brgyHeader as HTMLElement).getByText("Uswag Malaybalay")).toBeInTheDocument();
       expect(brgyHeader?.querySelector(".microsite-directory-pill")).not.toBeInTheDocument();
       expect(
