@@ -47,6 +47,14 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
     expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
     expect(screen.getByAltText("BetterMC logo")).toHaveAttribute("src", "/favicon-bettermc.png");
+    const profileBrandGroup = screen.getByRole("group", { name: "BetterMC and City Health Office" });
+    expect(within(profileBrandGroup).getByAltText("BetterMC logo")).toBeInTheDocument();
+    expect(within(profileBrandGroup).getByAltText("City Health Office official emblem")).toBeInTheDocument();
+    expect(
+      profileBrandGroup.compareDocumentPosition(
+        screen.getByRole("heading", { name: "City Health Office", level: 1 }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const officeBackNav = screen.getByRole("navigation", { name: /City Health Office profile navigation/i });
     expect(within(officeBackNav).getByRole("link", { name: /Back to offices/i })).toHaveAttribute("href", "/offices");
     expect(screen.getByAltText("City Health Office official emblem")).toBeInTheDocument();
@@ -221,7 +229,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       expect(officeMain.querySelectorAll(".profile-hero-back-nav")).toHaveLength(1);
       expect(officeMain.querySelector(".profile-hero-back-link")).toBeInTheDocument();
       expect(officeMain.querySelector(".profile-hero-back-button")).not.toBeInTheDocument();
-      expect(within(officeMain).getByRole("group", { name: /BetterMC independent public-information platform/i })).toBeInTheDocument();
+      expect(within(officeMain).getByRole("group", { name: /BetterMC and Sangguniang Panlungsod/i })).toBeInTheDocument();
 
       renderWithHostname("sp.bettermalaybalay.cloud", "/transparency");
       expect(
@@ -233,6 +241,9 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
         "src",
         "/images/offices/sangguniang-panlungsod.jpg",
       );
+      expect(
+        within(screen.getByRole("main")).getByRole("group", { name: /BetterMC and Sangguniang Panlungsod/i }),
+      ).toBeInTheDocument();
       const spTransparencyMain = screen.getByRole("main");
       expect(
         within(spTransparencyMain).queryByRole("navigation", { name: /main portal navigation/i }),

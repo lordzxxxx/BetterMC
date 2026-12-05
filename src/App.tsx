@@ -6373,14 +6373,21 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             </nav>
           ) : null}
 
-          <div className="profile-bettermc-lockup" role="group" aria-label="BetterMC independent public-information platform">
-            <span className="profile-bettermc-brand-mark">
+          <div className="profile-hero-brand-group" role="group" aria-label={`BetterMC and Barangay ${profile.name}`}>
+            <span className="profile-hero-brand-mark">
               <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
             </span>
-            <span className="profile-bettermc-brand-copy">
-              <strong>BetterMC</strong>
-              <small>Independent public information</small>
-            </span>
+            <div className="barangay-entity-lockup">
+              <div className="barangay-logo-frame">
+                <img
+                  src={profile.logo}
+                  width="124"
+                  height="124"
+                  decoding="async"
+                  alt={`${profile.name} mark published by the City Government`}
+                />
+              </div>
+            </div>
           </div>
           <div className="barangay-hero-copy">
             <span>Welcome to Barangay {profile.name}</span>
@@ -6402,17 +6409,6 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
               <a className="button secondary" href="#emergency">
                 <ShieldAlert aria-hidden="true" /> Emergency
               </a>
-            </div>
-          </div>
-          <div className="barangay-entity-lockup">
-            <div className="barangay-logo-frame">
-              <img
-                src={profile.logo}
-                width="124"
-                height="124"
-                decoding="async"
-                alt={`${profile.name} mark published by the City Government`}
-              />
             </div>
           </div>
           <dl className="barangay-facts">

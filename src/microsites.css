@@ -1767,7 +1767,6 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   min-height: 44px;
 }
 
-.profile-bettermc-lockup,
 .office-entity-lockup,
 .barangay-entity-lockup {
   grid-row: 2;
@@ -1784,8 +1783,6 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   box-shadow: 0 8px 22px rgba(3, 24, 57, 0.14);
 }
 
-.profile-bettermc-lockup { grid-column: 1; padding: 13px; }
-.profile-bettermc-lockup img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .office-entity-lockup,
 .barangay-entity-lockup { grid-column: 3; padding: 11px; }
 
@@ -1952,7 +1949,6 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 .barangay-site .barangay-hero-image-sharp { filter: blur(2.6px) saturate(0.88) contrast(0.98); opacity: 0.36; }
 
 @media (max-width: 900px) {
-  .profile-bettermc-lockup,
   .office-entity-lockup,
   .barangay-entity-lockup { width: 88px; height: 88px; }
 
@@ -1980,7 +1976,6 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 
   .profile-hero-back-nav { grid-column: 1 / -1; grid-row: 1; min-height: 42px; }
 
-  .profile-bettermc-lockup,
   .office-entity-lockup,
   .barangay-entity-lockup {
     grid-row: 2;
@@ -1993,8 +1988,6 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 
   .office-entity-lockup,
   .barangay-entity-lockup { grid-column: 2; justify-self: end; }
-  .profile-bettermc-lockup { grid-column: 1; }
-
   .office-hero-copy,
   .barangay-site .barangay-hero-copy {
     grid-column: 1 / -1;
@@ -2134,10 +2127,9 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 
 .office-hero-content,
 .barangay-site .barangay-hero-content {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: clamp(12px, 2vw, 28px);
   row-gap: 10px;
   padding-block: 12px;
 }
@@ -2175,56 +2167,44 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 .profile-hero-back-link:focus-visible { color: #d3e7ff; text-decoration: underline; text-underline-offset: 4px; }
 .profile-hero-back-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 
-.profile-bettermc-lockup {
-  grid-column: 2;
-  grid-row: 1;
+.profile-hero-brand-group {
+  grid-column: 1;
+  grid-row: 2;
   justify-self: center;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 11px;
-  width: auto;
-  height: auto;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
 }
-.profile-bettermc-brand-mark {
+.profile-hero-brand-mark,
+.profile-hero-brand-group .office-entity-lockup,
+.profile-hero-brand-group .barangay-entity-lockup {
   display: grid;
-  flex: 0 0 92px;
+  flex: 0 0 46px;
   place-items: center;
-  width: 92px;
-  height: 92px;
-  padding: 5px;
+  width: 46px;
+  height: 46px;
+  padding: 4px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 6px 18px rgba(3, 24, 57, 0.15);
+  box-shadow: 0 3px 10px rgba(3, 24, 57, 0.13);
 }
-.profile-bettermc-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.profile-bettermc-brand-copy { display: grid; gap: 3px; color: #fff; text-align: left; }
-.profile-bettermc-brand-copy strong { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.profile-bettermc-brand-copy small { color: #dbeaff; font-size: 0.68rem; font-weight: 550; line-height: 1.3; }
-
-.office-entity-lockup,
-.barangay-entity-lockup {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-  width: 82px;
-  height: 82px;
-  padding: 7px;
-}
+.profile-hero-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.profile-hero-brand-group .office-entity-lockup,
+.profile-hero-brand-group .barangay-entity-lockup { position: static; margin: 0; }
 .office-logo-frame.is-hero,
-.barangay-site .barangay-entity-lockup .barangay-logo-frame { width: 100%; height: 100%; }
+.profile-hero-brand-group .barangay-logo-frame { width: 100%; height: 100%; }
+.office-logo-frame.is-hero img,
+.profile-hero-brand-group .barangay-logo-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.profile-hero-brand-group .office-logo-frame.is-hero svg { width: 26px; height: 26px; }
 
 .office-hero-copy,
 .barangay-site .barangay-hero-copy {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  grid-column: 1;
+  grid-row: 3;
   justify-items: center;
   align-content: center;
   gap: 4px;
@@ -2232,8 +2212,8 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 }
 
 .office-hero-facts,
-.barangay-site .barangay-facts { grid-column: 1 / -1; grid-row: 3; }
-.barangay-site .barangay-photo-credit { grid-column: 1 / -1; grid-row: 4; }
+.barangay-site .barangay-facts { grid-column: 1; grid-row: 4; }
+.barangay-site .barangay-photo-credit { grid-column: 1; grid-row: 5; }
 
 .office-personnel-section { gap: 14px; }
 .office-personnel-groups { gap: 12px; }
@@ -2344,9 +2324,9 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 @media (max-width: 900px) {
   .profile-emergency-bar-inner { gap: 4px 11px; }
   .profile-emergency-actions .profile-emergency-source { margin-left: 0; }
-  .profile-bettermc-brand-mark { flex-basis: 80px; width: 80px; height: 80px; }
-  .office-entity-lockup,
-  .barangay-entity-lockup { width: 74px; height: 74px; }
+  .profile-hero-brand-mark,
+  .profile-hero-brand-group .office-entity-lockup,
+  .profile-hero-brand-group .barangay-entity-lockup { flex-basis: 44px; width: 44px; height: 44px; }
   .office-personnel-row { grid-template-columns: minmax(130px, 0.85fr) minmax(180px, 1.4fr) minmax(100px, 0.75fr); column-gap: 10px; }
 }
 
@@ -2378,23 +2358,20 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 
   .office-hero-content,
   .barangay-site .barangay-hero-content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto;
-    gap: 10px 12px;
+    gap: 8px;
     min-height: 0;
     padding-block: 16px;
   }
-  .profile-hero-back-nav { grid-column: 1 / -1; grid-row: 1; min-height: 40px; }
+  .profile-hero-back-nav { grid-column: 1; grid-row: 1; min-height: 40px; }
   .profile-hero-back-link { min-height: 40px; font-size: 0.83rem; }
-  .profile-bettermc-lockup { grid-column: 1; grid-row: 2; justify-self: start; gap: 7px; }
-  .profile-bettermc-brand-mark { flex-basis: 56px; width: 56px; height: 56px; padding: 3px; }
-  .profile-bettermc-brand-copy { gap: 2px; }
-  .profile-bettermc-brand-copy strong { font-size: 0.9rem; }
-  .profile-bettermc-brand-copy small { max-width: 15ch; font-size: 0.58rem; }
-  .office-entity-lockup,
-  .barangay-entity-lockup { grid-column: 2; grid-row: 2; justify-self: end; width: 60px; height: 60px; padding: 5px; }
+  .profile-hero-brand-group { grid-column: 1; grid-row: 2; }
+  .profile-hero-brand-mark,
+  .profile-hero-brand-group .office-entity-lockup,
+  .profile-hero-brand-group .barangay-entity-lockup { flex-basis: 42px; width: 42px; height: 42px; }
   .office-hero-copy,
-  .barangay-site .barangay-hero-copy { grid-column: 1 / -1; grid-row: 3; gap: 6px; }
+  .barangay-site .barangay-hero-copy { grid-column: 1; grid-row: 3; gap: 6px; }
   .office-hero-facts,
   .barangay-site .barangay-facts { grid-column: 1 / -1; grid-row: 4; }
   .barangay-site .barangay-photo-credit { grid-column: 1 / -1; grid-row: 5; }

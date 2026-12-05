@@ -1075,14 +1075,29 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
             </nav>
           ) : null}
 
-          <div className="profile-bettermc-lockup" role="group" aria-label="BetterMC independent public-information platform">
-            <span className="profile-bettermc-brand-mark">
+          <div className="profile-hero-brand-group" role="group" aria-label={`BetterMC and ${office.shortName}`}>
+            <span className="profile-hero-brand-mark">
               <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
             </span>
-            <span className="profile-bettermc-brand-copy">
-              <strong>BetterMC</strong>
-              <small>Independent public information</small>
-            </span>
+            <div className="office-entity-lockup">
+              <div
+                className={`office-logo-frame is-hero${
+                  office.logoStatus === "Verified Local Asset" && office.logoPath ? " has-logo" : ""
+                }`}
+              >
+                {office.logoStatus === "Verified Local Asset" && office.logoPath ? (
+                  <img
+                    src={office.logoPath}
+                    alt={`${office.shortName} official emblem`}
+                    width="96"
+                    height="96"
+                    decoding="async"
+                  />
+                ) : (
+                  <Building2 aria-hidden="true" />
+                )}
+              </div>
+            </div>
           </div>
 
           <div className={officeHeroCopyClass}>
@@ -1121,26 +1136,6 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
               <a className="button secondary" href={mapUrl} target="_blank" rel="noopener noreferrer">
                 <MapPin aria-hidden="true" /> Directions / Map
               </a>
-            </div>
-          </div>
-
-          <div className="office-entity-lockup">
-            <div
-              className={`office-logo-frame is-hero${
-                office.logoStatus === "Verified Local Asset" && office.logoPath ? " has-logo" : ""
-              }`}
-            >
-              {office.logoStatus === "Verified Local Asset" && office.logoPath ? (
-                <img
-                  src={office.logoPath}
-                  alt={`${office.shortName} official emblem`}
-                  width="96"
-                  height="96"
-                  decoding="async"
-                />
-              ) : (
-                <Building2 aria-hidden="true" />
-              )}
             </div>
           </div>
 

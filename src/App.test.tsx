@@ -580,6 +580,13 @@ describe("BetterMC public portal", () => {
     ).toBeInTheDocument();
     expect(screen.getByAltText("BetterMC logo")).toHaveAttribute("src", "/favicon-bettermc.png");
     expect(screen.getByAltText("Dalwangan mark published by the City Government")).toBeInTheDocument();
+    const profileBrandGroup = screen.getByRole("group", { name: "BetterMC and Barangay Dalwangan" });
+    expect(within(profileBrandGroup).getByAltText("BetterMC logo")).toBeInTheDocument();
+    expect(within(profileBrandGroup).getByAltText("Dalwangan mark published by the City Government")).toBeInTheDocument();
+    expect(
+      profileBrandGroup.compareDocumentPosition(screen.getByRole("heading", { name: "Dalwangan", level: 1 })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const barangayBackNav = screen.getByRole("navigation", {
       name: /Dalwangan profile navigation/i,
     });
