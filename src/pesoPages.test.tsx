@@ -33,6 +33,9 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     );
 
     expect(screen.getByRole("heading", { name: "City Health Office" })).toBeInTheDocument();
+    expect(screen.queryByText(/City Health Office weather/i)).not.toBeInTheDocument();
+    expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
+    expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
     const micrositeNav = within(
       screen.getByRole("navigation", { name: /main portal navigation/i }),
     );
@@ -55,6 +58,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       screen.getByRole("heading", { name: "City Social Welfare and Development Office" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("cswdo.bettermalaybalay.cloud").length).toBeGreaterThan(0);
+    expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
   });
 
   it("renders PESO Malaybalay Hub with official Facebook link, Charter services, and Job Board filtering", () => {

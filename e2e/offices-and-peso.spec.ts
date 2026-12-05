@@ -168,6 +168,8 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
   }) => {
     await page.goto("/?office=mayor");
     await expect(page.getByRole("heading", { name: "Office of the City Mayor" })).toBeVisible();
+    await expect(page.locator(".weather-section")).toHaveCount(0);
+    await expect(page.locator(".office-bottom-grid")).toBeVisible();
     const homeButton = page.locator(".microsite-home-button");
     await expect(homeButton).toHaveText("BetterMC Home");
     await expect(homeButton).toHaveAttribute("href", "/");
@@ -196,6 +198,7 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
 
     await page.goto("/?office=cho");
     await expect(page.getByRole("heading", { name: "City Health Office" })).toBeVisible();
+    await expect(page.locator(".weather-section")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /cho\.bettermalaybalay\.cloud/i }).first()).toBeVisible();
     await expect(page.getByText(/Source Cross-Reference Note:/i)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Officials & Assigned Personnel" })).toContainText(
@@ -206,6 +209,7 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
     await expect(
       page.getByRole("heading", { name: "Public Employment Service Office — Malaybalay City" }),
     ).toBeVisible();
+    await expect(page.locator(".weather-section")).toHaveCount(0);
     await expect(page.getByText(/Source Cross-Reference Note:/i)).toHaveCount(0);
 
     await page.goto("/?office=treasurer");
