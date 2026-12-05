@@ -6346,7 +6346,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
 
   return (
     <div className="barangay-site">
-      <section className="barangay-hero">
+      <section className="barangay-hero" data-standalone={isHostBarangaySubdomain ? "true" : "false"}>
         <div
           className={`barangay-hero-image${profile.heroImage ? " has-photo" : ""}`}
           style={
@@ -6364,41 +6364,19 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
           <span className="barangay-hero-image-sharp" />
         </div>
         <div className="container barangay-hero-content">
-          <div className="barangay-brand-lockup">
-            <div className="barangay-logo-frame">
-              <img
-                src={profile.logo}
-                width="124"
-                height="124"
-                decoding="async"
-                alt={`${profile.name} mark published by the City Government`}
-              />
-            </div>
-            {!isHostBarangaySubdomain ? (
-              <div className="barangay-bettermc-mark">
-                <img
-                  src="/bettermc1.png"
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                />
-                <span>Independent profile by BetterMC</span>
-              </div>
-            ) : null}
+          {!isHostBarangaySubdomain ? (
+            <nav className="profile-hero-back-nav" aria-label={`${profile.name} profile navigation`}>
+              <Link to="/barangays" className="profile-hero-back-button">
+                <ArrowLeft aria-hidden="true" />
+                <span>Back to barangays</span>
+              </Link>
+            </nav>
+          ) : null}
+
+          <div className="profile-bettermc-lockup" aria-label="BetterMC independent public-information platform">
+            <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
           </div>
           <div className="barangay-hero-copy">
-            {!isHostBarangaySubdomain ? (
-              <div
-                className="barangay-hero-inline-portal"
-                role="region"
-                aria-label={`${profile.name} embedded subdomain and main portal navigation`}
-              >
-                <Link to="/" className="microsite-home-button barangay-main-portal-pill">
-                  <ArrowLeft aria-hidden="true" />
-                  <span>BetterMC Home</span>
-                </Link>
-              </div>
-            ) : null}
             <span>Welcome to Barangay {profile.name}</span>
             <h1>{profile.name}</h1>
             <p>{profile.classification} barangay · Malaybalay City, Bukidnon</p>
@@ -6418,6 +6396,17 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
               <a className="button secondary" href="#emergency">
                 <ShieldAlert aria-hidden="true" /> Emergency
               </a>
+            </div>
+          </div>
+          <div className="barangay-entity-lockup">
+            <div className="barangay-logo-frame">
+              <img
+                src={profile.logo}
+                width="124"
+                height="124"
+                decoding="async"
+                alt={`${profile.name} mark published by the City Government`}
+              />
             </div>
           </div>
           <dl className="barangay-facts">

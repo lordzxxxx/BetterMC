@@ -1053,51 +1053,33 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
   const fbSafe = safeHref(office.facebookUrl);
   const webSafe = safeHref(office.officialWebUrl);
   const mapUrl = mapsSearchHref(office.mapQuery, office.coordinates);
+  const officeHeroCopyClass = [
+    "office-hero-copy",
+    ...(office.name.length > 32 ? ["is-long-title"] : []),
+    ...(office.name.length > 55 ? ["is-extra-long-title"] : []),
+  ].join(" ");
   const isHostSubdomain =
     typeof window !== "undefined" && Boolean(officeSlugFromHostname(window.location.hostname, ""));
 
   return (
     <div className="office-landing-page">
-      <section className="office-hero">
+      <section className="office-hero" data-standalone={isHostSubdomain ? "true" : "false"}>
         <div className="office-hero-backdrop" aria-hidden="true" />
         <div className="container office-hero-content">
-          <div className="office-brand-lockup">
-            <div
-              className={`office-logo-frame is-hero${
-                office.logoStatus === "Verified Local Asset" && office.logoPath ? " has-logo" : ""
-              }`}
-            >
-              {office.logoStatus === "Verified Local Asset" && office.logoPath ? (
-                <img
-                  src={office.logoPath}
-                  alt={`${office.shortName} official emblem`}
-                  decoding="async"
-                />
-              ) : (
-                <Building2 aria-hidden="true" />
-              )}
-            </div>
-            {!isHostSubdomain ? (
-              <div className="office-bettermc-mark">
-                <img src="/bettermc1.png" alt="" aria-hidden="true" decoding="async" />
-                <span>Independent profile by BetterMC</span>
-              </div>
-            ) : null}
+          {!isHostSubdomain ? (
+            <nav className="profile-hero-back-nav" aria-label={`${office.shortName} profile navigation`}>
+              <Link to="/offices" className="profile-hero-back-button">
+                <ArrowLeft aria-hidden="true" />
+                <span>Back to offices</span>
+              </Link>
+            </nav>
+          ) : null}
+
+          <div className="profile-bettermc-lockup" aria-label="BetterMC independent public-information platform">
+            <img src="/favicon-bettermc.png" alt="BetterMC logo" width="96" height="96" decoding="async" />
           </div>
 
-          <div className="office-hero-copy">
-            {!isHostSubdomain ? (
-              <nav
-                className="microsite-home-nav"
-                aria-label={`${office.shortName} main portal navigation`}
-              >
-                <Link to="/" className="microsite-home-button">
-                  <ArrowLeft aria-hidden="true" />
-                  <span>BetterMC Home</span>
-                </Link>
-              </nav>
-            ) : null}
-
+          <div className={officeHeroCopyClass}>
             <p className="office-hero-classification">Welcome to {office.shortName}</p>
             <h1>{office.name}</h1>
             <p className="office-hero-parent">
@@ -1133,6 +1115,26 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
               <a className="button secondary" href={mapUrl} target="_blank" rel="noopener noreferrer">
                 <MapPin aria-hidden="true" /> Directions / Map
               </a>
+            </div>
+          </div>
+
+          <div className="office-entity-lockup">
+            <div
+              className={`office-logo-frame is-hero${
+                office.logoStatus === "Verified Local Asset" && office.logoPath ? " has-logo" : ""
+              }`}
+            >
+              {office.logoStatus === "Verified Local Asset" && office.logoPath ? (
+                <img
+                  src={office.logoPath}
+                  alt={`${office.shortName} official emblem`}
+                  width="96"
+                  height="96"
+                  decoding="async"
+                />
+              ) : (
+                <Building2 aria-hidden="true" />
+              )}
             </div>
           </div>
 

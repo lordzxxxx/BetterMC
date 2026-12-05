@@ -39,10 +39,10 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     expect(screen.queryByText(/City Health Office weather/i)).not.toBeInTheDocument();
     expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
     expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
-    const micrositeNav = within(
-      screen.getByRole("navigation", { name: /main portal navigation/i }),
-    );
-    expect(micrositeNav.getByRole("link", { name: /BetterMC Home/i })).toHaveAttribute("href", "/");
+    expect(screen.getByAltText("BetterMC logo")).toHaveAttribute("src", "/favicon-bettermc.png");
+    const officeBackNav = screen.getByRole("navigation", { name: /City Health Office profile navigation/i });
+    expect(within(officeBackNav).getByRole("link", { name: /Back to offices/i })).toHaveAttribute("href", "/offices");
+    expect(screen.getByAltText("City Health Office official emblem")).toBeInTheDocument();
     expect(screen.queryByText(/City Offices \(39\)/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("cho.bettermalaybalay.cloud").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Source Cross-Reference Note:/i)).not.toBeInTheDocument();
@@ -176,7 +176,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     }
   });
 
-  it("shows BetterMC Home on internal pages (/offices/sp) and hides hero home buttons across standalone office microsites while preserving SP emblem", () => {
+  it("shows a left-aligned profile back link on internal office pages and keeps standalone office heroes uncluttered", () => {
     const originalLocation = window.location;
 
     const renderWithHostname = (hostname: string, entryPath: string) => {
@@ -204,14 +204,14 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
         "/images/offices/sangguniang-panlungsod.jpg",
       );
       const officeMain = screen.getByRole("main");
-      const officeNav = within(officeMain).getByRole("navigation", {
-        name: /main portal navigation/i,
+      const officeBackNav = within(officeMain).getByRole("navigation", {
+        name: /Sangguniang Panlungsod profile navigation/i,
       });
-      expect(within(officeNav).getByRole("link", { name: /BetterMC Home/i })).toHaveAttribute(
+      expect(within(officeBackNav).getByRole("link", { name: /Back to offices/i })).toHaveAttribute(
         "href",
-        "/",
+        "/offices",
       );
-      expect(officeMain.querySelectorAll(".microsite-home-button")).toHaveLength(1);
+      expect(officeMain.querySelectorAll(".profile-hero-back-nav")).toHaveLength(1);
 
       renderWithHostname("sp.bettermalaybalay.cloud", "/transparency");
       expect(
@@ -230,6 +230,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       expect(
         within(spTransparencyMain).queryByRole("link", { name: /BetterMC Home/i }),
       ).not.toBeInTheDocument();
+      expect(spTransparencyMain.querySelector(".profile-hero-back-nav")).not.toBeInTheDocument();
       expect(document.querySelectorAll(".microsite-home-button")).toHaveLength(0);
       expect(
         screen.queryByRole("heading", { name: /City Transparency/i }),
@@ -245,6 +246,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       expect(
         within(spRootMain).queryByRole("link", { name: /BetterMC Home/i }),
       ).not.toBeInTheDocument();
+      expect(spRootMain.querySelector(".profile-hero-back-nav")).not.toBeInTheDocument();
       expect(document.querySelectorAll(".microsite-home-button")).toHaveLength(0);
 
       renderWithHostname("mayor.bettermalaybalay.cloud", "/");

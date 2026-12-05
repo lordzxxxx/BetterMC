@@ -1618,6 +1618,20 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   text-wrap: balance;
 }
 
+.office-hero-copy.is-long-title h1 {
+  max-width: 30ch;
+  font-size: clamp(2.35rem, 3.95vw, 3.35rem);
+  line-height: 0.98;
+}
+
+.office-hero-copy.is-extra-long-title h1 {
+  max-width: 36ch;
+  font-size: clamp(2.2rem, 3.2vw, 2.9rem);
+  line-height: 1;
+}
+
+.office-hero-copy.is-extra-long-title .office-hero-lead { display: none; }
+
 .office-hero-copy .office-hero-lead,
 .barangay-site .barangay-hero-copy > p {
   max-width: 68ch;
@@ -1758,4 +1772,376 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   .profile-emergency-mark { display: none; }
   .profile-emergency-copy span { max-width: 18ch; }
   .profile-emergency-actions .profile-emergency-call span { max-width: none; line-height: 1.15; }
+}
+
+/* Reference-led identity layout for office and barangay profile landing screens. */
+.office-hero[data-standalone="false"],
+.barangay-hero[data-standalone="false"] {
+  min-height: clamp(500px, calc(100svh - 228px), 760px);
+}
+
+.office-hero[data-standalone="true"],
+.barangay-hero[data-standalone="true"] {
+  min-height: clamp(470px, calc(100svh - 136px), 740px);
+}
+
+.office-hero-content,
+.barangay-site .barangay-hero-content {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 116px;
+  grid-template-rows: auto 1fr auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: clamp(22px, 3.5vw, 54px);
+  row-gap: 12px;
+  min-height: inherit;
+  padding-block: 18px;
+}
+
+.profile-hero-back-nav {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.profile-hero-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 15px;
+  border: 1px solid rgba(231, 242, 255, 0.58);
+  border-radius: 999px;
+  background: rgba(7, 30, 68, 0.62);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.profile-hero-back-button svg { width: 16px; height: 16px; flex: none; }
+
+.profile-hero-back-button:hover,
+.profile-hero-back-button:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.profile-bettermc-lockup,
+.office-entity-lockup,
+.barangay-entity-lockup {
+  grid-row: 2;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(3, 24, 57, 0.14);
+}
+
+.profile-bettermc-lockup { grid-column: 1; padding: 13px; }
+.profile-bettermc-lockup img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.office-entity-lockup,
+.barangay-entity-lockup { grid-column: 3; padding: 11px; }
+
+.office-logo-frame.is-hero,
+.barangay-site .barangay-entity-lockup .barangay-logo-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.office-logo-frame.is-hero img,
+.barangay-site .barangay-entity-lockup .barangay-logo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.office-logo-frame.is-hero svg { width: 54px; height: 54px; color: #17499a; }
+
+.office-hero-copy,
+.barangay-site .barangay-hero-copy {
+  grid-column: 2;
+  grid-row: 2;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.office-hero-classification,
+.barangay-site .barangay-hero-copy > span {
+  margin: 0;
+  color: #d2e5ff;
+  font-size: clamp(0.78rem, 1.1vw, 0.94rem);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.office-hero-copy h1 {
+  max-width: 19ch;
+  margin: 5px 0 2px;
+  font-size: clamp(2.45rem, 5vw, 4.25rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.94;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.barangay-site .barangay-hero-copy h1 {
+  max-width: 15ch;
+  margin: 6px 0 3px;
+  font-size: clamp(3rem, 6.5vw, 5.35rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.office-hero-parent,
+.barangay-site .barangay-hero-copy > p:not(.microsite-civic-note) {
+  max-width: 62ch;
+  margin: 4px 0 0;
+  color: #edf5ff;
+  font-size: clamp(0.92rem, 1.35vw, 1.08rem);
+  font-weight: 550;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.office-hero-parent { max-width: 82ch; }
+
+.office-hero-lead,
+.barangay-site .barangay-hero-copy .microsite-civic-note {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  color: #f3f7ff;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.office-hero-copy .microsite-civic-note {
+  max-width: 60ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #dceaff;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.office-hero-actions,
+.barangay-site .barangay-hero-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.office-hero-actions .button,
+.barangay-site .barangay-hero-actions .button {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+}
+
+.office-hero-facts,
+.barangay-site .barangay-facts {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: stretch;
+  margin: 0;
+}
+
+.office-hero-facts > div,
+.barangay-site .barangay-facts > div {
+  display: flex;
+  min-height: 84px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 16px;
+}
+
+.office-hero-facts dd,
+.barangay-site .barangay-facts dd { overflow-wrap: anywhere; }
+
+.barangay-site .barangay-photo-credit {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: end;
+  margin: -7px 0 0;
+}
+
+.office-hero-backdrop {
+  inset: -12px;
+  filter: blur(2.7px) saturate(0.86);
+  transform: scale(1.025);
+}
+
+.barangay-site .barangay-hero-image-blur { filter: blur(28px) saturate(0.78) contrast(0.97); }
+.barangay-site .barangay-hero-image-sharp { filter: blur(2.6px) saturate(0.88) contrast(0.98); opacity: 0.36; }
+
+@media (max-width: 900px) {
+  .profile-bettermc-lockup,
+  .office-entity-lockup,
+  .barangay-entity-lockup { width: 88px; height: 88px; }
+
+  .office-hero-content,
+  .barangay-site .barangay-hero-content { column-gap: 18px; }
+
+  .office-hero-copy h1 { font-size: clamp(2.25rem, 5.3vw, 3.45rem); }
+  .barangay-site .barangay-hero-copy h1 { font-size: clamp(2.8rem, 6vw, 4.4rem); }
+}
+
+@media (max-width: 640px) {
+  .office-hero[data-standalone="false"],
+  .office-hero[data-standalone="true"],
+  .barangay-hero[data-standalone="false"],
+  .barangay-hero[data-standalone="true"] { min-height: 0; }
+
+  .office-hero-content,
+  .barangay-site .barangay-hero-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    gap: 12px;
+    min-height: 0;
+    padding-block: 18px;
+  }
+
+  .profile-hero-back-nav { grid-column: 1 / -1; grid-row: 1; min-height: 42px; }
+  .profile-hero-back-button { min-height: 42px; padding-inline: 12px; font-size: 0.78rem; }
+
+  .profile-bettermc-lockup,
+  .office-entity-lockup,
+  .barangay-entity-lockup {
+    grid-row: 2;
+    width: 68px;
+    height: 68px;
+    justify-self: start;
+    padding: 8px;
+    border-radius: 50%;
+  }
+
+  .office-entity-lockup,
+  .barangay-entity-lockup { grid-column: 2; justify-self: end; }
+  .profile-bettermc-lockup { grid-column: 1; }
+
+  .office-hero-copy,
+  .barangay-site .barangay-hero-copy {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 7px;
+  }
+
+  .office-hero-copy h1 {
+    max-width: 18ch;
+    margin-block: 0;
+    font-size: clamp(2.3rem, 9vw, 3.35rem);
+    line-height: 0.98;
+  }
+
+  .office-hero-copy.is-long-title h1 {
+    max-width: 100%;
+    font-size: clamp(2rem, 8vw, 2.75rem);
+  }
+
+  .barangay-site .barangay-hero-copy h1 {
+    max-width: 16ch;
+    margin-block: 0;
+    font-size: clamp(2.7rem, 11.5vw, 3.6rem);
+    line-height: 0.94;
+  }
+
+  .office-hero-classification,
+  .barangay-site .barangay-hero-copy > span { font-size: 0.72rem; letter-spacing: 0.12em; }
+
+  .office-hero-parent,
+  .barangay-site .barangay-hero-copy > p:not(.microsite-civic-note) { font-size: 0.88rem; }
+
+  .office-hero-lead,
+  .office-hero-copy .microsite-civic-note,
+  .barangay-site .barangay-hero-copy .microsite-civic-note { font-size: 0.79rem; }
+
+  .office-hero-actions,
+  .barangay-site .barangay-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-row: auto;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .office-hero-actions .button,
+  .barangay-site .barangay-hero-actions .button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 9px;
+    font-size: 0.76rem;
+    white-space: normal;
+  }
+
+  .barangay-site .barangay-hero-actions .button:first-child { grid-column: 1 / -1; }
+
+  .office-hero-facts,
+  .barangay-site .barangay-facts {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .office-hero-facts > div,
+  .barangay-site .barangay-facts > div { min-height: 70px; padding: 10px 11px; }
+
+  .office-hero-facts dt,
+  .barangay-site .barangay-facts dt { font-size: 0.62rem; }
+
+  .office-hero-facts dd,
+  .barangay-site .barangay-facts dd { margin-top: 4px; font-size: 0.8rem; line-height: 1.35; }
+
+  .office-hero-facts small,
+  .barangay-site .barangay-facts small { font-size: 0.66rem; }
+
+  .office-hero-facts > div:last-child { grid-column: auto; }
+  .barangay-site .barangay-facts > div:last-child { grid-column: 1 / -1; }
+  .barangay-site .barangay-photo-credit { grid-column: 1 / -1; grid-row: 5; justify-self: start; }
 }

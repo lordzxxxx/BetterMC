@@ -578,7 +578,15 @@ describe("BetterMC public portal", () => {
     expect(
       screen.getByRole("heading", { name: "Dalwangan", level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Independent profile by BetterMC")).toBeInTheDocument();
+    expect(screen.getByAltText("BetterMC logo")).toHaveAttribute("src", "/favicon-bettermc.png");
+    expect(screen.getByAltText("Dalwangan mark published by the City Government")).toBeInTheDocument();
+    const barangayBackNav = screen.getByRole("navigation", {
+      name: /Dalwangan profile navigation/i,
+    });
+    expect(within(barangayBackNav).getByRole("link", { name: /Back to barangays/i })).toHaveAttribute(
+      "href",
+      "/barangays",
+    );
     expect(
       screen.getByRole("region", {
         name: /Malaybalay flood, river, and forecast map controls/i,
@@ -589,10 +597,11 @@ describe("BetterMC public portal", () => {
     expect(
       screen.getAllByText(/dalwangan\.bettermalaybalay\.cloud/i).length,
     ).toBeGreaterThan(0);
-    const portalNav = within(screen.getByRole("region", {
-      name: /Dalwangan embedded subdomain and main portal navigation/i,
-    }));
-    expect(portalNav.getByRole("link", { name: /BetterMC Home/i })).toHaveAttribute("href", "/");
+    expect(
+      screen.queryByRole("region", {
+        name: /Dalwangan embedded subdomain and main portal navigation/i,
+      }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("combobox", { name: /Choose a barangay profile/i }),
     ).not.toBeInTheDocument();
