@@ -1418,7 +1418,9 @@ describe("BetterMC public portal", () => {
     expect(screen.getByRole("heading", { name: "SK budget and financial disclosure register" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /SK budget and financial disclosure register/i })).toBeInTheDocument();
     expect(document.querySelectorAll(".sk-register-table tbody tr")).toHaveLength(46);
-    expect(screen.getByText(/not a finding that the SK failed to publish/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Ordinance No. 1118 — Annual SK Functionality Audit/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open ordinance PDF/i })).toHaveAttribute("href", "https://drive.google.com/file/d/1zJ9EWLIgeAXmCJa88TAd2ni7R8epliHH/view?usp=sharing");
+    expect(screen.getByText(/not evidence that an SK failed to prepare, submit, or post/i)).toBeInTheDocument();
     const catalogSection = document.getElementById("full-disclosure-catalog");
     const dpwhHeading = document.getElementById("dpwh-ledger-title");
     expect(catalogSection).not.toBeNull();

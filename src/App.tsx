@@ -3680,17 +3680,28 @@ function TransparencyPage() {
           >
             A citywide index for approved SK budgets, supplemental budgets, youth plans, and quarterly financial reports. Each record must link to its source document; BetterMC does not estimate missing amounts.
           </SectionHeading>
+          <article className="sk-ordinance-record">
+            <div>
+              <span>Official city ordinance · 2026</span>
+              <h3>Ordinance No. 1118 — Annual SK Functionality Audit</h3>
+              <p>Institutionalizes the annual SK Functionality Audit in Malaybalay and sets audit mechanisms, criteria, incentives, and funding. The ordinance is already cataloged in BetterMC’s legislation and city-government records.</p>
+            </div>
+            <div className="sk-ordinance-actions">
+              <Link to="/legislation/ordinance-no-1118-series-of-2026">Read BetterMC record <ArrowRight aria-hidden="true" /></Link>
+              <a href="https://drive.google.com/file/d/1zJ9EWLIgeAXmCJa88TAd2ni7R8epliHH/view?usp=sharing" target="_blank" rel="noreferrer">Open ordinance PDF <ExternalLink aria-hidden="true" /></a>
+            </div>
+          </article>
           <div className="data-notice">
             <CircleAlert aria-hidden="true" />
             <div>
-              <strong>Current verification: no barangay-level SK budget files linked in the city Full Disclosure catalog</strong>
+              <strong>What is verified, and what is still missing</strong>
               <p>
-                The City portal lists citywide budgets and financial reports. It does not identify individual SK budget records in the catalog checked. “Not yet verified here” means BetterMC has not located a public source file; it is not a finding that the SK failed to publish or submit its records.
+                Ordinance 1118 is published and linked above. The City Full Disclosure catalog checked lists citywide budget and financial records, but does not identify individual SK budgets for each barangay. We have not verified the 2025 or 2026 SK amounts, supplemental budgets, or quarterly SK statements from a source file for each barangay. “Not found here” describes this search only; it is not evidence that an SK failed to prepare, submit, or post a record.
               </p>
               <div className="sk-register-sources">
                 <a href="https://sakata.malaybalaycity.gov.ph/full-disclosure/" target="_blank" rel="noreferrer">City Full Disclosure Portal <ExternalLink aria-hidden="true" /></a>
                 <a href="https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Joint-Memorandum-Circular/DBM-DILG-NYC-JOINT-MEMORANDUM-CIRCULAR-%28JMC%29-NO.-1-DATED-MAY-23-2025.pdf" target="_blank" rel="noreferrer">2025 DBM–DILG–NYC SK budget circular <ExternalLink aria-hidden="true" /></a>
-                <a href="https://sakata.malaybalaycity.gov.ph/ordinance-no-1118-series-of-2026/" target="_blank" rel="noreferrer">Malaybalay Ordinance 1118, Series of 2026 <ExternalLink aria-hidden="true" /></a>
+                <a href="https://sakata.malaybalaycity.gov.ph/ordinance-no-1118-series-of-2026/" target="_blank" rel="noreferrer">City announcement and source page <ExternalLink aria-hidden="true" /></a>
               </div>
             </div>
           </div>
@@ -3715,7 +3726,7 @@ function TransparencyPage() {
               </tbody>
             </table>
           </div>
-          <p className="sk-register-note">Register checked December 5, 2026. A figure or report will be shown only after its fiscal year, barangay, document type, approval or reporting status, and original source are verified.</p>
+          <p className="sk-register-note">Register checked December 5, 2026. The public record is incomplete in BetterMC until source documents are located or provided. A figure or report will be shown only after its fiscal year, barangay, document type, approval or reporting status, and original source are verified. No budget amount is inferred from the general rule that 10% of the barangay general fund is set aside for SK.</p>
         </section>
         <div className="data-notice">
           <CircleAlert />

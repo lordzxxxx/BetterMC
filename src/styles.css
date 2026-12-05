@@ -10701,8 +10701,8 @@ kbd {
 
 .sk-disclosure-register {
   display: grid;
-  gap: 14px;
-  padding: clamp(16px, 2.4vw, 26px);
+  gap: 12px;
+  padding: clamp(16px, 2vw, 22px);
   border: 1px solid #c9d9eb;
   border-radius: 16px;
   background: #fff;
@@ -10710,6 +10710,15 @@ kbd {
 
 .sk-disclosure-register .section-heading { margin: 0; }
 .sk-disclosure-register .data-notice { margin: 0; }
+.sk-disclosure-register .section-heading > p { max-width: 76ch; }
+.sk-ordinance-record { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 14px 16px; border: 1px solid #dbe5f0; border-left: 4px solid #1d5fd1; border-radius: 10px; background: #f7fafe; }
+.sk-ordinance-record > div:first-child { min-width: 0; }
+.sk-ordinance-record span { color: #53657d; font-size: 0.75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.sk-ordinance-record h3 { margin: 3px 0; color: #17243a; font-size: 1.02rem; }
+.sk-ordinance-record p { margin: 0; color: #53657d; font-size: .88rem; line-height: 1.5; }
+.sk-ordinance-actions { display: flex; flex: 0 0 auto; flex-direction: column; gap: 8px; }
+.sk-ordinance-actions a { display: inline-flex; align-items: center; gap: 5px; color: #075b92; font-size: .88rem; font-weight: 700; }
+.sk-ordinance-actions svg { width: 15px; height: 15px; }
 .sk-register-sources { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }
 .sk-register-sources a, .sk-register-contact a { display: inline-flex; align-items: center; gap: 5px; color: #075b92; font-weight: 650; }
 .sk-register-sources svg, .sk-register-contact svg { width: 14px; height: 14px; }
@@ -10722,12 +10731,15 @@ kbd {
 .sk-register-table thead th { background: #f2f6fb; color: #34445b; font-size: 0.78rem; }
 .sk-register-table tbody th { color: #123e83; font-weight: 700; white-space: nowrap; }
 .sk-register-table tbody tr:last-child th, .sk-register-table tbody tr:last-child td { border-bottom: 0; }
+.sk-register-table tbody tr:nth-child(even) { background: #fbfdff; }
 .sk-register-table td { color: #58677b; }
 .sk-register-table td a { display: inline-flex; gap: 4px; color: #075b92; }
 .sk-register-table td svg { width: 13px; height: 13px; flex: 0 0 auto; }
 .sk-register-note { margin: 0; color: #64748b; font-size: 0.8rem; }
 
 @media (max-width: 640px) {
+  .sk-ordinance-record { align-items: flex-start; flex-direction: column; }
+  .sk-ordinance-actions { flex-direction: row; flex-wrap: wrap; }
   .sk-register-contact > a:last-child { margin-left: 0; }
   .sk-register-sources { display: grid; gap: 8px; }
 }
