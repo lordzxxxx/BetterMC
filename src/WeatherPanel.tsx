@@ -314,33 +314,6 @@ export default function WeatherPanel({
           )}
         </div>
 
-        <div className="weather-river-advisory" role="note" aria-label="Rainfall guidance">
-          <div>
-            <strong>Forecast &amp; Hazard Monitoring</strong>
-            <p>
-              {stale
-                ? "Recent modeled rainfall is unavailable."
-                : `Modelled rainfall near ${locationName}: ${current.precipitation}${units.precipitation} in the past hour.`}{" "}
-              View 7-day location forecasts, official PAGASA bulletins, and Project NOAH flood maps.
-            </p>
-          </div>
-          <div className="weather-river-links">
-            <a href="/disaster-monitoring" className="weather-monitor-cta">
-              7-Day Weather &amp; NOAH Map
-            </a>
-            <a
-              href="https://pagasa.dost.gov.ph/regional-forecast/minprsd"
-              target="_blank"
-              rel="noreferrer"
-            >
-              PAGASA Mindanao <ExternalLink aria-hidden="true" />
-            </a>
-            <a href="https://noah.up.edu.ph/" target="_blank" rel="noreferrer">
-              Project NOAH <ExternalLink aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-
         {!stale && (
           <details className="weather-forecast-details" open={!compact}>
             <summary className="weather-forecast-heading">

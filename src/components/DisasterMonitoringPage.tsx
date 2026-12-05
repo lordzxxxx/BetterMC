@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import MalaybalayGisMap from "../MalaybalayGisMap";
 import EmergencyContacts from "./EmergencyContacts";
-import { MALAYBALAY_CENTROIDS, MALAYBALAY_WATERWAYS } from "../malaybalayGisData";
+import { MALAYBALAY_WATERWAYS } from "../malaybalayGisData";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
   AUTHORITATIVE_DISASTER_AGENCIES,
@@ -93,7 +93,6 @@ function WeatherGlyph({ code, className }: { code: number; className?: string })
 }
 
 export default function DisasterMonitoringPage() {
-  const [selectedBarangayCode, setSelectedBarangayCode] = useState<string>("CITY");
   const [weather, setWeather] = useState<MalaybalayWeather | null>(null);
   const [weatherLoading, setWeatherLoading] = useState<boolean>(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
@@ -103,23 +102,6 @@ export default function DisasterMonitoringPage() {
   const [govSync, setGovSync] = useState<GovSyncSummary | null>(null);
   const [showAllGovLogs, setShowAllGovLogs] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
-
-  const selectedLocation = useMemo(() => {
-    if (selectedBarangayCode === "CITY") {
-      return {
-        label: "Malaybalay City (Poblacion)",
-        latitude: MALAYBALAY_COORDINATES.latitude,
-        longitude: MALAYBALAY_COORDINATES.longitude,
-      };
-    }
-    const brgy = barangayMicrosites.find((b) => b.code === selectedBarangayCode);
-    const centroid = MALAYBALAY_CENTROIDS[selectedBarangayCode];
-    return {
-      label: brgy ? `Barangay ${brgy.name}, Malaybalay City` : "Malaybalay City",
-      latitude: centroid ? centroid[1] : MALAYBALAY_COORDINATES.latitude,
-      longitude: centroid ? centroid[0] : MALAYBALAY_COORDINATES.longitude,
-    };
-  }, [selectedBarangayCode]);
 
   const handleRefresh = useCallback(() => {
     setWeatherLoading(true);
@@ -136,13 +118,13 @@ export default function DisasterMonitoringPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Fetch location-specific synced weather
+  // Fetch synced Malaybalay City weather
   useEffect(() => {
     const controller = new AbortController();
     fetchMalaybalayWeather(controller.signal, {
-      latitude: selectedLocation.latitude,
-      longitude: selectedLocation.longitude,
-      locationName: selectedLocation.label,
+      latitude: MALAYBALAY_COORDINATES.latitude,
+      longitude: MALAYBALAY_COORDINATES.longitude,
+      locationName: "Malaybalay City",
     })
       .then((data) => {
         if (!controller.signal.aborted) {
@@ -160,7 +142,7 @@ export default function DisasterMonitoringPage() {
         if (!controller.signal.aborted) setWeatherLoading(false);
       });
     return () => controller.abort();
-  }, [selectedLocation, reloadNonce]);
+  }, [reloadNonce]);
 
   // Fetch official PAGASA bulletins & government sync logs
   useEffect(() => {
@@ -263,24 +245,6 @@ export default function DisasterMonitoringPage() {
             </p>
           </div>
           <div className="dm-hero-actions">
-            <label className="dm-location-select-wrap">
-              <span className="sr-only">Select forecast location</span>
-              <select
-                aria-label="Select forecast location in Malaybalay City"
-                value={selectedBarangayCode}
-                onChange={(e) => {
-                  setWeatherLoading(true);
-                  setSelectedBarangayCode(e.target.value);
-                }}
-              >
-                <option value="CITY">Malaybalay City (Poblacion)</option>
-                {barangayMicrosites.map((b) => (
-                  <option key={b.code} value={b.code}>
-                    Brgy. {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <button
               type="button"
               className="button primary"
@@ -299,11 +263,11 @@ export default function DisasterMonitoringPage() {
           </div>
         </div>
 
-        {/* Clean Location-Specific Current Weather Dashboard */}
+        {/* Clean Current Weather Dashboard */}
         <div className="wx-hero-card" aria-label="Current Malaybalay weather conditions">
           {weatherLoading && !weather ? (
             <div className="wx-loading-state" role="status">
-              <span>Loading synchronized weather for {selectedLocation.label}…</span>
+              <span>Loading synchronized weather for Malaybalay City…</span>
             </div>
           ) : weatherError && !weather ? (
             <div className="wx-error-state" role="alert">
@@ -327,7 +291,7 @@ export default function DisasterMonitoringPage() {
                     <div className="wx-temp-meta">
                       <h2>{weatherCondition(weather.current.weather_code)}</h2>
                       <p>
-                        {selectedLocation.label} · Feels like{" "}
+                        Malaybalay City · Feels like{" "}
                         <strong>{Math.round(weather.current.apparent_temperature)}°C</strong>
                       </p>
                     </div>
@@ -402,10 +366,10 @@ export default function DisasterMonitoringPage() {
               {dailyForecast.length > 0 && (
                 <div className="wx-daily-section">
                   <div className="wx-sub-header">
-                    <h3>7-Day Forecast · {selectedLocation.label}</h3>
+                    <h3>7-Day Forecast · Malaybalay City</h3>
                     <span className="wx-coords-note">
-                      {selectedLocation.latitude.toFixed(4)}°N,{" "}
-                      {selectedLocation.longitude.toFixed(4)}°E
+                      {MALAYBALAY_COORDINATES.latitude.toFixed(4)}°N,{" "}
+                      {MALAYBALAY_COORDINATES.longitude.toFixed(4)}°E
                     </span>
                   </div>
                   <div className="wx-daily-grid" aria-label="7-day weather forecast">
@@ -457,7 +421,6 @@ export default function DisasterMonitoringPage() {
           <article className="dm-card">
             <header className="dm-card-header">
               <div>
-                <span className="dm-tier-tag is-live">Live &amp; Auto-Synced</span>
                 <h3>Malaybalay City Warning Check</h3>
               </div>
               <ShieldAlert aria-hidden="true" />
@@ -505,7 +468,6 @@ export default function DisasterMonitoringPage() {
           <article className="dm-card">
             <header className="dm-card-header">
               <div>
-                <span className="dm-tier-tag is-live">DOST-PAGASA</span>
                 <h3>Daily Regional Weather Synopsis</h3>
               </div>
               <CloudRain aria-hidden="true" />
@@ -551,13 +513,9 @@ export default function DisasterMonitoringPage() {
               Every barangay microsite also includes its own local Project NOAH map.
             </p>
           </div>
-          <span className="dm-tier-tag is-forecast">Static Hazard Layer</span>
         </div>
 
-        <MalaybalayGisMap
-          expanded
-          initialBarangayCode={selectedBarangayCode === "CITY" ? undefined : selectedBarangayCode}
-        />
+        <MalaybalayGisMap expanded />
       </section>
 
       {/* Sawaga River Corridor & MGB Upland Guidance */}
@@ -566,7 +524,6 @@ export default function DisasterMonitoringPage() {
           <article className="dm-panel">
             <header className="dm-panel-header">
               <div>
-                <span className="dm-tier-tag is-verified">Verified Basin · 17 Barangays</span>
                 <h3>Sawaga River Corridor Barangays</h3>
               </div>
               <MapPin aria-hidden="true" />
@@ -589,7 +546,6 @@ export default function DisasterMonitoringPage() {
           <article className="dm-panel">
             <header className="dm-panel-header">
               <div>
-                <span className="dm-tier-tag is-forecast">MGB Reference · 12 Barangays</span>
                 <h3>Upland &amp; Landslide-Prone Barangays</h3>
               </div>
               <Mountain aria-hidden="true" />
@@ -650,7 +606,6 @@ export default function DisasterMonitoringPage() {
               rel="noreferrer"
               className="dm-agency-card"
             >
-              <span className="dm-agency-tier">{agency.provenanceTier}</span>
               <strong>
                 {agency.name} <ExternalLink aria-hidden="true" />
               </strong>

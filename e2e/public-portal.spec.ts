@@ -67,7 +67,11 @@ test("homepage presents current Malaybalay conditions and a 24-hour forecast", a
     page.getByRole("heading", { name: /Current conditions and the next 24 hours/i }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Partly cloudy", exact: true })).toBeVisible();
-  await page.locator(".weather-forecast-details summary").click();
+  await expect(page.getByText("Forecast & Hazard Monitoring")).toHaveCount(0);
+  const forecast = page.locator(".weather-forecast-details");
+  if (!(await forecast.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await forecast.locator("summary").click();
+  }
   await expect(page.locator(".weather-hourly button")).toHaveCount(8);
   const currentHour = page.locator(".weather-hourly button.is-current");
   await expect(currentHour).toHaveCount(1);
@@ -82,7 +86,8 @@ test("homepage presents current Malaybalay conditions and a 24-hour forecast", a
   await page.getByRole("button", { name: /Close forecast details/i }).click();
   await expect(details).toBeHidden();
   await expect(laterHour).toBeFocused();
-  await expect(page.locator(".weather-source").getByText(/Open-Meteo model for Malaybalay City/i)).toBeVisible();
+  await expect(page.locator(".weather-source")).toContainText("Open-Meteo");
+  await expect(page.locator(".weather-source")).toContainText("PHT");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
@@ -617,8 +622,8 @@ test("BAC recording, ordinance text, and weather guidance keep their source boun
   await expect(page.getByText("English, Filipino, and Bisaya access")).toHaveCount(0);
 
   await page.goto("/");
-  await expect(page.getByRole("note", { name: "Rainfall guidance" })).toContainText("Follow current PAGASA advisories");
-  await expect(page.getByRole("link", { name: /PAGASA flood bulletins/ })).toHaveAttribute("href", "https://pagasa.dost.gov.ph/flood");
+  await expect(page.getByText("Forecast & Hazard Monitoring")).toHaveCount(0);
+  await expect(page.locator(".weather-source")).toContainText("Not an official severe-weather warning");
 });
 
 test("procurement navigation and original recording sources are accessible", async ({ page }) => {

@@ -128,6 +128,8 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     await expect(
       page.locator(".dm-warning-banner"),
     ).toHaveCount(0);
+    await expect(page.locator(".dm-location-select-wrap")).toHaveCount(0);
+    await expect(page.locator(".dm-tier-tag")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i }),
     ).toBeVisible();
@@ -138,7 +140,8 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     await expect(page.getByRole("link", { name: /Brgy. Busdi/i })).toBeVisible();
     await expect(page.locator(".dm-national-hotline").getByRole("link", { name: "Call 911" })).toHaveAttribute("href", "tel:911");
     await expect(page.getByRole("link", { name: "Call Malaybalay City Disaster Risk Reduction and Management Office at 0917-827-6117" })).toHaveAttribute("href", "tel:09178276117");
-    await expect(page.getByRole("heading", { name: "Barangay emergency response teams" }).locator("..").locator("..").getByRole("link", { name: /Call/ })).toHaveCount(0);
+    await expect(page.getByText(/Number unavailable/i)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Barangay emergency response teams" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(errors).toEqual([]);
   });
