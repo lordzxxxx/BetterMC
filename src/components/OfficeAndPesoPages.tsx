@@ -49,6 +49,8 @@ import {
   type PesoOpportunity,
 } from "../pesoData";
 import { mergeOpportunitiesWithLive } from "../liveSync";
+import WeatherPanel from "../WeatherPanel";
+import CitywideWeatherBulletin from "./CitywideWeatherBulletin";
 
 function safeHref(raw?: string): string | null {
   if (!raw) return null;
@@ -1180,6 +1182,9 @@ export function OfficeLandingPage({ slugOverride }: { slugOverride?: string } = 
           </div>
         </nav>
       ) : null}
+
+      <WeatherPanel locationName="Malaybalay City" compact />
+      <CitywideWeatherBulletin compact />
 
       <section className="section container office-content-sections">
         <section id="about" tabIndex={-1} className="office-about-section" aria-labelledby="office-about-heading">

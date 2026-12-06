@@ -393,7 +393,7 @@ describe("BetterMC public portal", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders organized emergency hotlines directly after the weather section instead of inside government services", () => {
+  it("renders the official weather bulletin between the forecast and emergency contacts", async () => {
     render(
       <MemoryRouter>
         <App />
@@ -401,13 +401,20 @@ describe("BetterMC public portal", () => {
     );
 
     const weatherSection = document.querySelector(".weather-section");
+    const bulletinSection = document.querySelector(".citywide-weather-bulletin");
     const hotlinesSection = document.getElementById("emergency-hotlines");
     const servicesSection = document.getElementById("government-services");
 
     expect(weatherSection).not.toBeNull();
+    expect(bulletinSection).not.toBeNull();
     expect(hotlinesSection).not.toBeNull();
     expect(servicesSection).not.toBeNull();
-    expect(weatherSection?.nextElementSibling).toBe(hotlinesSection);
+    expect(weatherSection?.nextElementSibling).toBe(bulletinSection);
+    expect(bulletinSection?.nextElementSibling).toBe(hotlinesSection);
+    expect(
+      await screen.findByText(/The official bulletin feed could not be checked/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeInTheDocument();
     expect(
       within(servicesSection!).queryByRole("heading", { name: /Emergency hotlines/i }),
     ).not.toBeInTheDocument();

@@ -242,6 +242,27 @@ export default function DisasterMonitoringPage() {
   const visibleGovLogs = showAllGovLogs
     ? govSync?.sourceLogs ?? []
     : (govSync?.sourceLogs ?? []).slice(0, 6);
+  const pagasaCheckStatus = !monitoring
+    ? { label: monitoringLoading ? "Checking official feed" : "Status unavailable", tone: monitoringLoading ? "checking" : "unavailable" }
+    : !monitoring.pagasa.available || monitoring.warning.level === "Unavailable"
+      ? { label: "Current status needs verification", tone: "unavailable" }
+      : monitoring.warning.isOfficialEmergencyWarning && monitoring.warning.basis === "official-pagasa-advisory"
+        ? {
+            label: monitoring.pagasa.bukidnonSeverity === "red"
+              ? "Red warning"
+              : monitoring.pagasa.bukidnonSeverity === "orange"
+                ? "Orange warning"
+                : monitoring.pagasa.bukidnonSeverity === "yellow"
+                  ? "Yellow warning"
+                  : "Official advisory",
+            tone: monitoring.pagasa.bukidnonSeverity === "none" ? "advisory" : monitoring.pagasa.bukidnonSeverity,
+          }
+        : {
+            label: monitoring.pagasa.regionalActiveWarning
+              ? "Regional bulletin · no local match"
+              : "No active local warning matched",
+            tone: "clear",
+          };
 
   return (
     <div className="disaster-monitor-page">
@@ -440,12 +461,15 @@ export default function DisasterMonitoringPage() {
         </div>
 
         <div className="dm-two-col">
-          <article className="dm-card">
+          <article className={`dm-card dm-pagasa-card is-warning-check is-${pagasaCheckStatus.tone}`}>
             <header className="dm-card-header">
               <div>
+                <span className="dm-pagasa-card-kicker">Official location check · DOST-PAGASA Mindanao PRSD</span>
                 <h3>Malaybalay City Warning Check</h3>
               </div>
-              <ShieldAlert aria-hidden="true" />
+              <span className={`dm-pagasa-status is-${pagasaCheckStatus.tone}`} role="status">
+                {pagasaCheckStatus.label}
+              </span>
             </header>
             {monitoring?.pagasa.available ? (
               <div className="dm-card-body">
@@ -487,9 +511,10 @@ export default function DisasterMonitoringPage() {
             </footer>
           </article>
 
-          <article className="dm-card">
+          <article className="dm-card dm-pagasa-card is-synopsis">
             <header className="dm-card-header">
               <div>
+                <span className="dm-pagasa-card-kicker">Regional outlook · official bulletin</span>
                 <h3>Daily Regional Weather Synopsis</h3>
               </div>
               <CloudRain aria-hidden="true" />

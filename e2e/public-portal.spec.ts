@@ -214,11 +214,15 @@ test("homepage exposes local and national service pathways", async ({ page }) =>
 
   const hotlinesSection = page.locator("#emergency-hotlines");
   await expect(hotlinesSection).toBeVisible();
-  const isDirectlyAfterWeather = await hotlinesSection.evaluate((el) => {
+  const isAfterWeatherBulletin = await hotlinesSection.evaluate((el) => {
     const prev = el.previousElementSibling;
-    return Boolean(prev && prev.classList.contains("weather-section"));
+    return Boolean(
+      prev?.classList.contains("citywide-weather-bulletin") &&
+      prev.previousElementSibling?.classList.contains("weather-section"),
+    );
   });
-  expect(isDirectlyAfterWeather).toBe(true);
+  expect(isAfterWeatherBulletin).toBe(true);
+  await expect(page.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeVisible();
 
   await expect(
     hotlinesSection.getByRole("heading", { name: "Emergency hotlines" }),

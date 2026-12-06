@@ -9,7 +9,9 @@ import {
   Compass,
   ExternalLink,
   LocateFixed,
+  Maximize2,
   Minus,
+  Minimize2,
   Navigation,
   Plus,
   SlidersHorizontal,
@@ -80,6 +82,12 @@ const FLOOD_COLORS: Record<"low" | "medium" | "high", string> = {
   low: "#facc15", // UP Project NOAH Low (0 - 0.5m)
   medium: "#f97316", // UP Project NOAH Medium (0.5 - 1.5m)
   high: "#dc2626", // UP Project NOAH High (>1.5m)
+};
+
+const FLOOD_OUTLINE_COLORS: Record<"low" | "medium" | "high", string> = {
+  low: "#854d0e",
+  medium: "#9a3412",
+  high: "#7f1d1d",
 };
 
 function resolveHazardLevel(props: {
@@ -180,6 +188,11 @@ export default function MalaybalayGisMap({
   const [showRiversLayer, setShowRiversLayer] = useState<boolean>(true);
   const [showEstablishmentsLayer, setShowEstablishmentsLayer] =
     useState<boolean>(true);
+  const [layerControlsOpen, setLayerControlsOpen] = useState(() =>
+    typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? true
+      : !window.matchMedia("(max-width: 640px)").matches,
+  );
 
   const [floodStatsFile, setFloodStatsFile] =
     useState<MalaybalayFloodStatsFile | null>(null);
@@ -190,8 +203,11 @@ export default function MalaybalayGisMap({
     useState<SelectedGisEntity | null>(null);
   const [mapLoading, setMapLoading] = useState<boolean>(true);
   const [mapError, setMapError] = useState<boolean>(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
 
   const mapElement = useRef<HTMLDivElement>(null);
+  const mapStageElement = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<import("leaflet").Map | null>(null);
   const boundariesRef = useRef<BoundaryCollection | null>(null);
   const flood100Ref = useRef<FloodHazardCollection | null>(null);
@@ -310,7 +326,7 @@ export default function MalaybalayGisMap({
           maxBoundsViscosity: 0.92,
           renderer: L.svg({ padding: 1.0 }),
           zoomControl: false,
-          attributionControl: false,
+          attributionControl: true,
           scrollWheelZoom: true,
           doubleClickZoom: true,
           dragging: true,
@@ -393,6 +409,42 @@ export default function MalaybalayGisMap({
     };
   }, []);
 
+  useEffect(() => {
+    const stage = mapStageElement.current;
+    if (!stage) return;
+
+    const resizeMap = () => {
+      window.requestAnimationFrame(() => leafletMapRef.current?.invalidateSize({ pan: false }));
+    };
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(resizeMap)
+      : null;
+    observer?.observe(stage);
+
+    const syncFullscreen = () => {
+      setIsNativeFullscreen(document.fullscreenElement === stage);
+      resizeMap();
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isFallbackFullscreen) {
+        setIsFallbackFullscreen(false);
+      }
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [isFallbackFullscreen]);
+
+  useEffect(() => {
+    document.body.classList.toggle("noah-map-fullscreen-open", isFallbackFullscreen);
+    return () => document.body.classList.remove("noah-map-fullscreen-open");
+  }, [isFallbackFullscreen]);
+
   // Switch between Street, Satellite, and Terrain basemaps without resetting zoom/pan
   useEffect(() => {
     const map = leafletMapRef.current;
@@ -445,7 +497,7 @@ export default function MalaybalayGisMap({
       if (fullCityBoundsRef.current?.isValid()) {
         map.flyToBounds(fullCityBoundsRef.current, {
           padding: [28, 28],
-          maxZoom: 12,
+          maxZoom: expanded ? 13 : 12,
           duration: 0.6,
         });
       }
@@ -459,7 +511,7 @@ export default function MalaybalayGisMap({
         });
       }
     }
-  }, [activeBarangayCode, mapLoading]);
+  }, [activeBarangayCode, expanded, mapLoading]);
 
   // Render Outside-Malaybalay Blur Mask, 46 Barangays, 3D Extrusions, NOAH Flood Zones, Rivers, Establishments, and Line Indicators
   useEffect(() => {
@@ -631,16 +683,16 @@ export default function MalaybalayGisMap({
           const hazardColor = FLOOD_COLORS[level];
 
           const baseOpacity =
-            level === "high" ? 0.8 : level === "medium" ? 0.7 : 0.6;
+            level === "high" ? 0.88 : level === "medium" ? 0.82 : 0.74;
 
           const fLayer = L.geoJSON(f, {
             pane: "noahFloodPane",
             style: {
-              color: level === "high" ? "#991b1b" : hazardColor,
-              weight: isTargetBrgy ? 1.5 : 0.9,
-              opacity: isTargetBrgy ? 0.96 : 0.65,
+              color: FLOOD_OUTLINE_COLORS[level],
+              weight: isTargetBrgy ? 1.8 : 1.15,
+              opacity: isTargetBrgy ? 1 : 0.82,
               fillColor: hazardColor,
-              fillOpacity: isTargetBrgy ? baseOpacity : baseOpacity * 0.72,
+              fillOpacity: isTargetBrgy ? baseOpacity : baseOpacity * 0.76,
             },
           });
 
@@ -732,8 +784,8 @@ export default function MalaybalayGisMap({
             const riverBadge = L.marker([midPt[1], midPt[0]], {
               pane: "indicatorLabelPane",
               icon: L.divIcon({
-                className: "gis-river-indicator",
-                html: `<button type="button" class="gis-river-marker-label">${shortName}</button>`,
+                className: `gis-river-indicator gis-river-indicator--${river.id}`,
+                html: `<button type="button" class="gis-river-marker-label" aria-label="Focus ${river.name}">${shortName}</button>`,
                 iconSize: [132, 22],
                 iconAnchor: [66, 11],
               }),
@@ -835,7 +887,7 @@ export default function MalaybalayGisMap({
       if (fullCityBoundsRef.current?.isValid()) {
         map.flyToBounds(fullCityBoundsRef.current, {
           padding: [28, 28],
-          maxZoom: 12,
+          maxZoom: expanded ? 13 : 12,
           duration: 0.55,
         });
       }
@@ -849,6 +901,32 @@ export default function MalaybalayGisMap({
         });
       }
     }
+  };
+
+  const toggleMapFullscreen = async () => {
+    const stage = mapStageElement.current;
+    if (!stage) return;
+    if (isNativeFullscreen) {
+      try {
+        await document.exitFullscreen?.();
+      } catch {
+        setIsFallbackFullscreen(false);
+      }
+      return;
+    }
+    if (isFallbackFullscreen) {
+      setIsFallbackFullscreen(false);
+      return;
+    }
+    if (stage.requestFullscreen) {
+      try {
+        await stage.requestFullscreen();
+        return;
+      } catch {
+        // Use the viewport fallback on browsers that reject element fullscreen.
+      }
+    }
+    setIsFallbackFullscreen(true);
   };
 
   const handleJumpChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -1003,7 +1081,11 @@ export default function MalaybalayGisMap({
           {basemapStyle === "satellite" && <p className="noah-imagery-note">Esri imagery is geographic context. Observation date and resolution vary by tile and are not verified here; this view does not show live flooding.</p>}
         </div>
 
-        <details className="noah-advanced-controls">
+        <details
+          className="noah-advanced-controls"
+          open={layerControlsOpen}
+          onToggle={(event) => setLayerControlsOpen(event.currentTarget.open)}
+        >
           <summary>
             <span><SlidersHorizontal aria-hidden="true" /> Map layers</span>
             <ChevronDown aria-hidden="true" className="noah-advanced-chevron" />
@@ -1076,7 +1158,10 @@ export default function MalaybalayGisMap({
       </div>
 
       {/* Main interactive map stage. The map remains north-up for consistent reference. */}
-      <div className="barangay-map-card noah-clean-map-stage">
+      <div
+        ref={mapStageElement}
+        className={`barangay-map-card noah-clean-map-stage${isFallbackFullscreen ? " is-fallback-fullscreen" : ""}`}
+      >
         {mapLoading && (
           <div
             className="map-loading-skeleton"
@@ -1091,16 +1176,19 @@ export default function MalaybalayGisMap({
         <div
           ref={mapElement}
           className="barangay-map-canvas noah-clean-map-canvas"
+          role="region"
+          tabIndex={0}
           aria-label={
             profile
-              ? `Interactive map showing the indicative outline of ${profile.name}`
-              : "Interactive GIS map of Malaybalay City and its 46 barangays"
+              ? `Interactive Project NOAH flood hazard map, waterways, and facilities focused on Barangay ${profile.name}`
+              : "Interactive UP Project NOAH flood hazard map, waterways, and facilities for Malaybalay City and its 46 barangays"
           }
         />
 
         {/* Floating map navigation controls */}
         <div
           className="noah-map-controls-stack"
+          role="group"
           aria-label="Map navigation controls"
         >
           <button
@@ -1129,6 +1217,17 @@ export default function MalaybalayGisMap({
             title="Center on active barangay or city"
           >
             <LocateFixed aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleMapFullscreen()}
+            aria-label={isNativeFullscreen || isFallbackFullscreen ? "Exit full screen map" : "Open full screen map"}
+            aria-pressed={isNativeFullscreen || isFallbackFullscreen}
+            title={isNativeFullscreen || isFallbackFullscreen ? "Exit full screen" : "Open full screen"}
+          >
+            {isNativeFullscreen || isFallbackFullscreen
+              ? <Minimize2 aria-hidden="true" />
+              : <Maximize2 aria-hidden="true" />}
           </button>
         </div>
 
@@ -1252,7 +1351,9 @@ export default function MalaybalayGisMap({
             River and source notes <ArrowRight aria-hidden="true" />
           </button>
         </div>
-        <p className="noah-source-clarity">NOAH shows mapped flood hazard, not live flooding. Weather is modelled by Open-Meteo. For current warnings, check <a href="https://pagasa.dost.gov.ph/flood" target="_blank" rel="noreferrer">PAGASA flood bulletins</a> and <a href="https://pagasa.dost.gov.ph/regional-forecast/minprsd" target="_blank" rel="noreferrer">Mindanao advisories</a>.</p>
+        <p className="noah-source-clarity">
+          Scenario-based hazard zones, not live flooding. UP Project NOAH layer files reviewed {floodStatsFile?.verifiedOn ?? "date unavailable"}; barangay boundaries are indicative, not legal survey lines. Forecast values are modelled by Open-Meteo. For active warnings, check <a href="https://www.pagasa.dost.gov.ph/flood" target="_blank" rel="noreferrer">PAGASA flood bulletins</a> and <a href="https://www.pagasa.dost.gov.ph/regional-forecast/minprsd" target="_blank" rel="noreferrer">Mindanao advisories</a>.
+        </p>
       </div>
 
       {/* Popup Modal when any Barangay, Flood Zone, River, or Establishment is clicked */}

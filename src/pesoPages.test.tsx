@@ -25,7 +25,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     expect(screen.getByRole("link", { name: /Office of the Senior Citizens Affairs/i })).toBeInTheDocument();
   });
 
-  it("renders the standardized Office Landing Page for /offices/cho and subdomain query ?office=cswdo", () => {
+  it("renders the standardized Office Landing Page and shared weather bulletin for /offices/cho and subdomain query ?office=cswdo", async () => {
     render(
       <MemoryRouter initialEntries={["/offices/cho"]}>
         <App />
@@ -33,6 +33,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     );
 
     expect(screen.getByRole("heading", { name: "City Health Office" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeInTheDocument();
     const profileEmergency = screen.getByRole("complementary", { name: "Verified city emergency contact" });
     expect(
       within(profileEmergency).getByRole("link", {
@@ -44,7 +45,8 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     expect(profileEmergency.querySelector("svg")).not.toBeInTheDocument();
     expect(within(profileEmergency).getByText("Emergency contact")).toBeInTheDocument();
     expect(screen.queryByText(/City Health Office weather/i)).not.toBeInTheDocument();
-    expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
+    expect(document.querySelector(".weather-section")).toBeInTheDocument();
+    expect(document.querySelector(".citywide-weather-bulletin")).toBeInTheDocument();
     expect(document.querySelector(".office-bottom-grid")).toBeInTheDocument();
     expect(screen.getByAltText("BetterMC logo")).toHaveAttribute("src", "/favicon-bettermc.png");
     const profileBrandGroup = screen.getByRole("group", { name: "BetterMC and City Health Office" });
@@ -76,7 +78,8 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
       screen.getByRole("heading", { name: "City Social Welfare and Development Office" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("cswdo.bettermalaybalay.cloud").length).toBeGreaterThan(0);
-    expect(document.querySelector(".weather-section")).not.toBeInTheDocument();
+    expect(document.querySelector(".weather-section")).toBeInTheDocument();
+    expect(document.querySelector(".citywide-weather-bulletin")).toBeInTheDocument();
   });
 
   it("renders PESO Malaybalay Hub with official Facebook link, Charter services, and Job Board filtering", () => {

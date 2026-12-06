@@ -150,8 +150,11 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
       "true",
     );
     await expect(gisControls.locator(".noah-imagery-note")).toBeVisible();
-    await gisControls.locator(".noah-advanced-controls > summary").click();
-    await expect(gisControls.locator(".noah-advanced-controls")).toHaveJSProperty(
+    const layerDetails = gisControls.locator(".noah-advanced-controls");
+    if (!(await layerDetails.evaluate((details: HTMLDetailsElement) => details.open))) {
+      await layerDetails.locator("summary").click();
+    }
+    await expect(layerDetails).toHaveJSProperty(
       "open",
       true,
     );
@@ -164,6 +167,22 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     await scenarioSelect.selectOption("5yr");
     await expect(scenarioSelect).toHaveValue("5yr");
     await expect(floodToggle).toHaveAttribute("aria-pressed", "true");
+
+    const mapStage = page.locator(".noah-clean-map-stage");
+    await expect(mapStage).toBeVisible();
+    const mapSize = await mapStage.boundingBox();
+    const viewport = page.viewportSize();
+    expect(mapSize?.height ?? 0).toBeGreaterThanOrEqual(viewport && viewport.width <= 640 ? 400 : 600);
+    await gisControls.getByRole("button", { name: "Open full screen map" }).click();
+    await expect(gisControls.getByRole("button", { name: "Exit full screen map" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => mapStage.evaluate((stage: HTMLElement) =>
+      stage.matches(":fullscreen") || stage.classList.contains("is-fallback-fullscreen"),
+    )).toBe(true);
+    const fullscreenSize = await mapStage.boundingBox();
+    expect(fullscreenSize?.width ?? 0).toBeGreaterThanOrEqual((await page.evaluate(() => innerWidth)) - 24);
+    expect(fullscreenSize?.height ?? 0).toBeGreaterThanOrEqual((await page.evaluate(() => innerHeight)) - 1);
+    await gisControls.getByRole("button", { name: "Exit full screen map" }).click();
+    await expect(gisControls.getByRole("button", { name: "Open full screen map" })).toHaveAttribute("aria-pressed", "false");
 
     await expect(page.getByRole("heading", { name: "Local emergency contacts" })).toBeVisible();
     await page.getByText("View guidance for 1 barangay").click();

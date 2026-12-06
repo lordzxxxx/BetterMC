@@ -69,7 +69,7 @@
   .office-hero-lead { display: none; }
   .office-hero-copy .microsite-civic-note { max-width: 88ch; font-size: 0.72rem; line-height: 1.25; }
 
-  .office-hero-actions { gap: 7px; margin-top: 4px; }
+  .office-hero-actions { gap: 10px; margin-top: 4px; }
   .office-hero-actions .button { min-height: 38px; padding-block: 6px; font-size: 0.8rem; }
   .office-hero-facts > div { min-height: 0; padding: 8px 11px; }
   .office-hero-facts dt { font-size: 0.66rem; }

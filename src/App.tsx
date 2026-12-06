@@ -221,6 +221,7 @@ import {
 import { sitePageGroups, sitePages } from "./sitePages";
 import { serviceProviderLogos } from "./serviceProviderLogos";
 import WeatherPanel from "./WeatherPanel";
+import CitywideWeatherBulletin from "./components/CitywideWeatherBulletin";
 import MalaybalayGisMap from "./MalaybalayGisMap";
 import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
 import TurnstileWidget from "./TurnstileWidget";
@@ -2109,6 +2110,7 @@ function HomePage() {
       </section>
       <FirstTimeWelcomeCard />
       <WeatherPanel />
+      <CitywideWeatherBulletin />
       <HomeEmergencyHotlines />
       <HomeNewsAndDiscussionsSection />
       <section className="section container city-overview" id="about-malaybalay">
@@ -6789,6 +6791,7 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             />
           );
         })()}
+        <CitywideWeatherBulletin compact />
 
         <section
           id="map"
@@ -6797,10 +6800,9 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
         >
           <SectionHeading
             eyebrow="Map"
-            title={`${profile.name} boundary reference`}
+            title={`${profile.name} flood hazard and boundary map`}
           >
-            The outline is for orientation only. Satellite imagery is available
-            from the map control.
+            View the selected barangay against UP Project NOAH return-period flood zones, mapped waterways, and public facilities. Flood zones are scenario-based hazard areas, not live flood observations; barangay geometry is indicative, not a legal survey.
           </SectionHeading>
           <BarangayMap profile={profile} />
           <div className="barangay-map-disclaimer">

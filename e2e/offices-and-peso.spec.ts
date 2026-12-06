@@ -168,11 +168,11 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
   }) => {
     await page.goto("/?office=mayor");
     await expect(page.getByRole("heading", { name: "Office of the City Mayor" })).toBeVisible();
-    await expect(page.locator(".weather-section")).toHaveCount(0);
+    await expect(page.locator(".weather-section")).toBeVisible();
+    await expect(page.locator(".citywide-weather-bulletin")).toBeVisible();
     await expect(page.locator(".office-bottom-grid")).toBeVisible();
-    const homeButton = page.locator(".microsite-home-button");
-    await expect(homeButton).toHaveText("BetterMC Home");
-    await expect(homeButton).toHaveAttribute("href", "/");
+    const backNav = page.getByRole("navigation", { name: /City Mayor's Office profile navigation/i });
+    await expect(backNav.getByRole("link", { name: /Back to offices/i })).toHaveAttribute("href", "/offices");
     await expect(page.locator(".office-hero-breadcrumb")).toHaveCount(0);
     await expect(page.getByText(/City Offices \(\d+\)/i)).toHaveCount(0);
 
@@ -198,7 +198,8 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
 
     await page.goto("/?office=cho");
     await expect(page.getByRole("heading", { name: "City Health Office" })).toBeVisible();
-    await expect(page.locator(".weather-section")).toHaveCount(0);
+    await expect(page.locator(".weather-section")).toBeVisible();
+    await expect(page.locator(".citywide-weather-bulletin")).toBeVisible();
     await expect(page.getByRole("link", { name: /cho\.bettermalaybalay\.cloud/i }).first()).toBeVisible();
     await expect(page.getByText(/Source Cross-Reference Note:/i)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Officials & Assigned Personnel" })).toContainText(
@@ -209,7 +210,8 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
     await expect(
       page.getByRole("heading", { name: "Public Employment Service Office — Malaybalay City" }),
     ).toBeVisible();
-    await expect(page.locator(".weather-section")).toHaveCount(0);
+    await expect(page.locator(".weather-section")).toBeVisible();
+    await expect(page.locator(".citywide-weather-bulletin")).toBeVisible();
     await expect(page.getByText(/Source Cross-Reference Note:/i)).toHaveCount(0);
 
     await page.goto("/?office=treasurer");
@@ -272,18 +274,15 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
     await page.goto("/barangays/bangcud");
 
     await expect(page.getByRole("heading", { name: /Barangay Bangcud officials/i })).toBeVisible();
-    const roles = await page
-      .locator(".barangay-official-card .barangay-official-role span:last-child")
-      .allTextContents();
-    expect(roles.slice(0, 3)).toEqual(["Punong Barangay", "Barangay Secretary", "SK Chairperson"]);
+    const officialsTable = page.getByRole("table", { name: /Barangay Bangcud officials directory/i });
+    await expect(officialsTable).toBeVisible();
+    const officialRows = officialsTable.locator("tbody tr");
+    expect(await officialRows.count()).toBeGreaterThan(2);
+    await expect(officialRows.nth(0).locator("td").nth(0)).toHaveText("Punong Barangay");
+    await expect(officialRows.nth(1).locator("td").nth(0)).toHaveText("Barangay Secretary");
+    await expect(officialRows.nth(2).locator("td").nth(0)).toHaveText("SK Chairperson");
 
-    await assertAlignedCardGrid(page, ".barangay-official-card", ".barangay-official-name", [
-      ".barangay-official-head",
-      ".barangay-official-contacts",
-      ".barangay-official-footer",
-    ]);
-
-    await page.locator(".barangay-official-action").first().click();
+    await officialsTable.getByRole("button", { name: /Open .* public profile/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: /Close popout details/i }).click();
 
@@ -327,10 +326,9 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
     await expect(
       page.getByRole("heading", { name: "Office of the Sangguniang Panlungsod & SP Secretariat" }),
     ).toBeVisible();
-    const officeHomeBtn = page.locator(".microsite-home-button");
-    await expect(officeHomeBtn).toHaveCount(1);
-    await expect(officeHomeBtn).toContainText("BetterMC Home");
-    await expect(officeHomeBtn).toHaveAttribute("href", "/");
+    const officeBackNav = page.getByRole("navigation", { name: /Sangguniang Panlungsod profile navigation/i });
+    await expect(officeBackNav.getByRole("link", { name: /Back to offices/i })).toHaveAttribute("href", "/offices");
+    await expect(page.locator(".microsite-home-button")).toHaveCount(0);
     await assertHeroSpLogoUndistorted();
 
     await page.setViewportSize({ width: 320, height: 740 });
@@ -618,7 +616,7 @@ test.describe("Government Offices Directory, Subdomains & PESO Hub", () => {
     });
     expect(brgyFactsWidth).toBeGreaterThan(0.9);
     const firstOfficialContactHeight = await page
-      .locator(".barangay-official-contacts a")
+      .locator(".barangay-official-contact-list a")
       .first()
       .evaluate((el) => el.getBoundingClientRect().height);
     expect(firstOfficialContactHeight).toBeGreaterThanOrEqual(32);
