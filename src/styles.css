@@ -24212,6 +24212,28 @@ pre {
   flex: none;
 }
 
+@media (min-width: 961px) {
+  .microsite-header[data-microsite-kind="office"] .microsite-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .microsite-header[data-microsite-kind="office"] .microsite-brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .microsite-header[data-microsite-kind="office"] .microsite-section-nav {
+    grid-column: 2;
+    justify-content: center;
+  }
+
+  .microsite-header[data-microsite-kind="office"] .microsite-header-utilities {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
 .microsite-bettermc-glyph {
   display: inline-block;
   width: 18px;
