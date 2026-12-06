@@ -861,13 +861,11 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   box-shadow: 0 3px 10px rgba(18, 62, 155, 0.22);
 }
 
-.office-local-nav .container,
 .barangay-local-nav .container {
   scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
 }
 
-.office-local-nav a,
 .barangay-local-nav a {
   scroll-snap-align: start;
 }

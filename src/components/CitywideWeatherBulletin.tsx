@@ -51,15 +51,6 @@ function formatManilaTimestamp(value?: string | null): string {
   }).format(parsed);
 }
 
-function getStatus(data: CitywideWeatherBulletinPayload) {
-  const { pagasa } = data;
-  if (!pagasa.available) {
-    return { label: "PAGASA check unavailable", tone: "unavailable" };
-  }
-  const localContext = getPagasaLocalWeatherContext(pagasa);
-  return { label: localContext.statusLabel, tone: localContext.tone };
-}
-
 export default function CitywideWeatherBulletin({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<BulletinState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -101,23 +92,20 @@ export default function CitywideWeatherBulletin({ compact = false }: { compact?:
 
   const readyState = state.status === "ready" ? state : null;
   const ready = readyState?.data ?? null;
-  const status = ready ? getStatus(ready) : null;
   const localContext = ready?.pagasa.available ? getPagasaLocalWeatherContext(ready.pagasa) : null;
+  const bulletinTone = ready ? localContext?.tone ?? "unavailable" : null;
 
   return (
     <section
       className={`section container citywide-weather-bulletin${compact ? " is-compact" : ""}`}
       aria-labelledby="citywide-weather-bulletin-title"
     >
-      <article className={`citywide-weather-card${status ? ` is-${status.tone}` : ""}`}>
+      <article className={`citywide-weather-card${bulletinTone ? ` is-${bulletinTone}` : ""}`}>
         <header className="citywide-weather-card-header">
           <div>
             <span className="citywide-weather-kicker">Malaybalay City · Official DOST-PAGASA update</span>
             <h2 id="citywide-weather-bulletin-title">Weather update for Malaybalay City</h2>
           </div>
-          <span className={`citywide-weather-status${status ? ` is-${status.tone}` : ""}`} role="status">
-            {status?.label ?? (state.status === "loading" ? "Checking official sources" : "Source unavailable")}
-          </span>
         </header>
 
         {ready && readyState ? (

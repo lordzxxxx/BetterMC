@@ -246,13 +246,13 @@ export default function DisasterMonitoringPage() {
   const pagasaLocalContext = monitoring?.pagasa.available
     ? getPagasaLocalWeatherContext(monitoring.pagasa)
     : null;
-  const pagasaCheckStatus = !monitoring
-    ? { label: monitoringLoading ? "Checking official feed" : "Status unavailable", tone: monitoringLoading ? "checking" : "unavailable" }
+  const pagasaCheckTone = !monitoring
+    ? monitoringLoading ? "checking" : "unavailable"
     : !monitoring.pagasa.available || monitoring.warning.level === "Unavailable"
-      ? { label: "Current status needs verification", tone: "unavailable" }
+      ? "unavailable"
       : pagasaLocalContext
-        ? { label: pagasaLocalContext.statusLabel, tone: pagasaLocalContext.tone }
-        : { label: "Current status needs verification", tone: "unavailable" };
+        ? pagasaLocalContext.tone
+        : "unavailable";
 
   return (
     <div className="disaster-monitor-page">
@@ -451,15 +451,12 @@ export default function DisasterMonitoringPage() {
         </div>
 
         <div className="dm-two-col">
-          <article className={`dm-card dm-pagasa-card is-warning-check is-${pagasaCheckStatus.tone}`}>
+          <article className={`dm-card dm-pagasa-card is-warning-check is-${pagasaCheckTone}`}>
             <header className="dm-card-header">
               <div>
                 <span className="dm-pagasa-card-kicker">Malaybalay City location check · DOST-PAGASA</span>
                 <h3>Malaybalay City Warning Check</h3>
               </div>
-              <span className={`dm-pagasa-status is-${pagasaCheckStatus.tone}`} role="status">
-                {pagasaCheckStatus.label}
-              </span>
             </header>
             {monitoring?.pagasa.available ? (
               <div className="dm-card-body">

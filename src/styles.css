@@ -23020,11 +23020,10 @@ pre {
 }
 .office-local-nav .container {
   display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 clamp(12px, 2vw, 24px);
 }
-.office-local-nav .container::-webkit-scrollbar { display: none; }
 .office-local-nav a {
   min-height: 48px;
   display: flex;
@@ -27931,42 +27930,13 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .citywide-weather-kicker { color: #17469b; font-size: .72rem; font-weight: 800; letter-spacing: .075em; line-height: 1.4; text-transform: uppercase; }
 .citywide-weather-card h2 { margin: 4px 0 0; color: #14243e; font-family: var(--font-kapwa-sans); font-size: clamp(1.2rem, 2vw, 1.48rem); font-weight: 760; letter-spacing: -.025em; line-height: 1.2; }
 
-.citywide-weather-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  max-width: 320px;
-  min-height: 36px;
-  padding: 7px 11px;
-  border: 1px solid #bfd2eb;
-  border-radius: 8px;
-  background: #eef5ff;
-  color: #17469b;
-  font-size: .78rem;
-  font-weight: 750;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.citywide-weather-status.is-red,
 .citywide-weather-card.is-red { --bulletin-accent: #b42318; }
-.citywide-weather-status.is-orange,
 .citywide-weather-card.is-orange { --bulletin-accent: #c2410c; }
-.citywide-weather-status.is-yellow,
 .citywide-weather-card.is-yellow { --bulletin-accent: #a16207; }
-.citywide-weather-status.is-advisory,
 .citywide-weather-card.is-advisory { --bulletin-accent: #17469b; }
-.citywide-weather-status.is-clear,
 .citywide-weather-card.is-clear { --bulletin-accent: #2563a6; }
-.citywide-weather-status.is-unavailable,
 .citywide-weather-card.is-unavailable { --bulletin-accent: #64748b; }
 .citywide-weather-card { border-top-color: var(--bulletin-accent, #17469b); }
-.citywide-weather-status.is-red { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
-.citywide-weather-status.is-orange { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
-.citywide-weather-status.is-yellow { border-color: #f5d777; background: #fff9df; color: #755400; }
-.citywide-weather-status.is-advisory { border-color: #bfd2eb; background: #eef5ff; color: #17469b; }
-.citywide-weather-status.is-clear { border-color: #bfdbfe; background: #eff6ff; color: #17469b; }
-.citywide-weather-status.is-unavailable { border-color: #cbd5e1; background: #f8fafc; color: #475569; }
 
 .citywide-weather-card-content { padding: 17px 20px 18px; }
 .citywide-weather-synopsis { margin: 0; color: #263b58; font-size: .94rem; line-height: 1.55; }
@@ -28029,12 +27999,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .dm-pagasa-card .dm-card-header { align-items: flex-start; gap: 10px; }
 .dm-pagasa-card-kicker { display: block; margin-bottom: 5px; color: #35618f; font-size: .66rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .dm-pagasa-card.is-synopsis .dm-pagasa-card-kicker { color: #17469b; }
-.dm-pagasa-status { flex: 0 1 auto; max-width: 240px; padding: 7px 10px; border: 1px solid #bfd2eb; border-radius: 8px; background: #eef5ff; color: #17469b; font-size: .75rem; font-weight: 750; line-height: 1.35; text-align: center; }
-.dm-pagasa-status.is-red { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
-.dm-pagasa-status.is-orange { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
-.dm-pagasa-status.is-yellow { border-color: #f5d777; background: #fff9df; color: #755400; }
-.dm-pagasa-status.is-advisory { border-color: #bfd2eb; background: #eef5ff; color: #17469b; }
-.dm-pagasa-status.is-clear { border-color: #bfdbfe; background: #eff6ff; color: #17469b; }
 .dm-pagasa-card .dm-card-body { display: grid; gap: 11px; margin-top: 7px; }
 .dm-local-weather-summary { display: grid; gap: 5px; padding: 13px 15px; border: 1px solid #d4e2f3; border-left: 4px solid #17469b; border-radius: 9px; background: #f1f6fd; }
 .dm-local-weather-summary > span,
@@ -28067,7 +28031,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   .citywide-weather-bulletin { padding-bottom: 18px; }
   .citywide-weather-card-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 15px 15px 13px; }
   .citywide-weather-card h2 { font-size: 1.15rem; }
-  .citywide-weather-status { max-width: 100%; min-height: 32px; font-size: .73rem; text-align: left; }
   .citywide-weather-card-content { padding: 13px 14px 14px; }
   .citywide-weather-content-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .citywide-weather-local-summary { padding: 13px 14px; }
@@ -28077,7 +28040,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   .citywide-weather-card-footer a { min-width: 0; overflow-wrap: anywhere; }
   .citywide-weather-card-meta button { margin-left: 0; }
   .dm-pagasa-card .dm-card-header { flex-wrap: wrap; }
-  .dm-pagasa-status { max-width: 100%; text-align: left; }
   .dm-pagasa-card .dm-card-body { gap: 9px; }
 }
 

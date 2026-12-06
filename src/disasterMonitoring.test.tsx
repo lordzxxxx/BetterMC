@@ -91,7 +91,6 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
       matchedTerms: ["#Bukidnon"],
       regionalActiveWarning: true,
     });
-    expect(provinceOnly.statusLabel).toBe("Advisory · Bukidnon named");
     expect(provinceOnly.headline).toBe("Bukidnon is named in a PAGASA regional advisory");
     expect(provinceOnly.detail).toContain("no separate Malaybalay City impact details");
 
@@ -100,7 +99,6 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
       matchedTerms: ["Bukidnon (CityOfMalaybalay, Impasugong)"],
       regionalActiveWarning: true,
     });
-    expect(cityNamed.statusLabel).toBe("Orange warning · Malaybalay");
     expect(cityNamed.headline).toBe("Orange rainfall warning names Malaybalay City");
     expect(cityNamed.tone).toBe("orange");
 
@@ -109,7 +107,7 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
       matchedTerms: [],
       regionalActiveWarning: true,
     });
-    expect(otherAreasOnly.statusLabel).toBe("Regional bulletin · no Malaybalay match");
+    expect(otherAreasOnly.headline).toBe("No Malaybalay City warning match");
     expect(otherAreasOnly.detail).not.toContain("no Bukidnon match");
   });
 
@@ -133,6 +131,7 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
 
     expect(await screen.findByText("Bukidnon is named in a PAGASA regional advisory")).toBeInTheDocument();
     expect(screen.getByText("Rainfall Advisory No. 5 #MINPRSD")).toBeInTheDocument();
+    expect(screen.queryByText("Advisory · Bukidnon named")).not.toBeInTheDocument();
     expect(screen.getByText("LPA affecting parts of Mindanao.")).toBeInTheDocument();
     expect(screen.queryByText(/#MisamisOriental|#SurigaoDelNorte/)).not.toBeInTheDocument();
     expect(screen.queryByText(provinceList)).not.toBeInTheDocument();
