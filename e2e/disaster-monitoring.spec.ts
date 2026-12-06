@@ -135,6 +135,36 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     ).toBeVisible();
     await expect(page.getByText(/Weather model by date/i)).toHaveCount(0);
     await expect(page.locator(".noah-clean-gis.is-expanded")).toBeVisible();
+
+    const gisControls = page.locator(".noah-clean-gis");
+    await expect(
+      gisControls.getByRole("combobox", { name: "Select active barangay in Malaybalay GIS" }),
+    ).toHaveValue("ALL");
+    await expect(gisControls.getByRole("button", { name: "Street" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await gisControls.getByRole("button", { name: "Satellite" }).click();
+    await expect(gisControls.getByRole("button", { name: "Satellite" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(gisControls.locator(".noah-imagery-note")).toBeVisible();
+    await gisControls.locator(".noah-advanced-controls > summary").click();
+    await expect(gisControls.locator(".noah-advanced-controls")).toHaveJSProperty(
+      "open",
+      true,
+    );
+    const floodToggle = gisControls.getByRole("button", { name: /Flood Hazard/ });
+    await floodToggle.click();
+    await expect(floodToggle).toHaveAttribute("aria-pressed", "false");
+    const scenarioSelect = gisControls.getByRole("combobox", {
+      name: "Select NOAH flood hazard return period",
+    });
+    await scenarioSelect.selectOption("5yr");
+    await expect(scenarioSelect).toHaveValue("5yr");
+    await expect(floodToggle).toHaveAttribute("aria-pressed", "true");
+
     await expect(page.getByRole("heading", { name: "Local emergency contacts" })).toBeVisible();
     await page.getByText("View guidance for 1 barangay").click();
     await expect(page.getByRole("link", { name: /Brgy. Busdi/i })).toBeVisible();

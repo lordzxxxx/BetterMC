@@ -929,7 +929,7 @@ export default function MalaybalayGisMap({
                   if (code === "ALL") setSelectedEntity(null);
                 }}
               >
-                <option value="ALL">All 46 Barangays (Malaybalay City)</option>
+                <option value="ALL">All 46 Barangays</option>
                 {barangayMicrosites.map((b) => (
                   <option key={b.code} value={b.code}>
                     Brgy. {b.name} ({b.classification})
@@ -973,6 +973,7 @@ export default function MalaybalayGisMap({
                 <button
                   type="button"
                   className={basemapStyle === "topo" ? "is-active" : ""}
+                  aria-pressed={basemapStyle === "topo"}
                   onClick={() => setBasemapStyle("topo")}
                   title="Terrain elevation contours and shaded relief"
                 >
@@ -981,6 +982,7 @@ export default function MalaybalayGisMap({
                 <button
                   type="button"
                   className={basemapStyle === "satellite" ? "is-active" : ""}
+                  aria-pressed={basemapStyle === "satellite"}
                   onClick={() => setBasemapStyle("satellite")}
                   title="Satellite basemap for geographic context; imagery date varies by tile"
                 >
@@ -989,6 +991,7 @@ export default function MalaybalayGisMap({
                 <button
                   type="button"
                   className={basemapStyle === "street" ? "is-active" : ""}
+                  aria-pressed={basemapStyle === "street"}
                   onClick={() => setBasemapStyle("street")}
                   title="Detailed street map and road networks"
                 >
@@ -1026,7 +1029,7 @@ export default function MalaybalayGisMap({
                   <span>Flood Hazard</span>
                 </button>
                 <select
-                  aria-label="Select NOAH flood return period"
+                  aria-label="Select NOAH flood hazard return period"
                   value={noahScenario}
                   onChange={(e) => {
                     setNoahScenario(e.target.value as NoahHazardScenario);
@@ -1034,8 +1037,8 @@ export default function MalaybalayGisMap({
                   }}
                   className="noah-scenario-select"
                 >
-                  <option value="100yr">100-Yr Return</option>
-                  <option value="5yr">5-Yr Return</option>
+                  <option value="100yr">100-Year</option>
+                  <option value="5yr">5-Year</option>
                 </select>
               </div>
 
