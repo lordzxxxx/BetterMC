@@ -30,6 +30,7 @@ import {
   MGB_LANDSLIDE_GUIDANCE_BARANGAYS,
   PAGASA_FLOOD_URL,
   PAGASA_MINPRSD_URL,
+  getPagasaLocalWeatherContext,
   type DisasterMonitoringPayload,
 } from "../disasterMonitoring";
 import {
@@ -242,27 +243,16 @@ export default function DisasterMonitoringPage() {
   const visibleGovLogs = showAllGovLogs
     ? govSync?.sourceLogs ?? []
     : (govSync?.sourceLogs ?? []).slice(0, 6);
+  const pagasaLocalContext = monitoring?.pagasa.available
+    ? getPagasaLocalWeatherContext(monitoring.pagasa)
+    : null;
   const pagasaCheckStatus = !monitoring
     ? { label: monitoringLoading ? "Checking official feed" : "Status unavailable", tone: monitoringLoading ? "checking" : "unavailable" }
     : !monitoring.pagasa.available || monitoring.warning.level === "Unavailable"
       ? { label: "Current status needs verification", tone: "unavailable" }
-      : monitoring.warning.isOfficialEmergencyWarning && monitoring.warning.basis === "official-pagasa-advisory"
-        ? {
-            label: monitoring.pagasa.bukidnonSeverity === "red"
-              ? "Red warning"
-              : monitoring.pagasa.bukidnonSeverity === "orange"
-                ? "Orange warning"
-                : monitoring.pagasa.bukidnonSeverity === "yellow"
-                  ? "Yellow warning"
-                  : "Official advisory",
-            tone: monitoring.pagasa.bukidnonSeverity === "none" ? "advisory" : monitoring.pagasa.bukidnonSeverity,
-          }
-        : {
-            label: monitoring.pagasa.regionalActiveWarning
-              ? "Regional bulletin · no local match"
-              : "No active local warning matched",
-            tone: "clear",
-          };
+      : pagasaLocalContext
+        ? { label: pagasaLocalContext.statusLabel, tone: pagasaLocalContext.tone }
+        : { label: "Current status needs verification", tone: "unavailable" };
 
   return (
     <div className="disaster-monitor-page">
@@ -464,7 +454,7 @@ export default function DisasterMonitoringPage() {
           <article className={`dm-card dm-pagasa-card is-warning-check is-${pagasaCheckStatus.tone}`}>
             <header className="dm-card-header">
               <div>
-                <span className="dm-pagasa-card-kicker">Official location check · DOST-PAGASA Mindanao PRSD</span>
+                <span className="dm-pagasa-card-kicker">Malaybalay City location check · DOST-PAGASA</span>
                 <h3>Malaybalay City Warning Check</h3>
               </div>
               <span className={`dm-pagasa-status is-${pagasaCheckStatus.tone}`} role="status">
@@ -473,26 +463,20 @@ export default function DisasterMonitoringPage() {
             </header>
             {monitoring?.pagasa.available ? (
               <div className="dm-card-body">
-                <p className="dm-metric-highlight">
-                  {monitoring.pagasa.bukidnonSeverity === "none"
-                    ? "No active PAGASA warning naming Malaybalay City"
-                    : `PAGASA ${monitoring.pagasa.bukidnonSeverity.toUpperCase()} notice referencing Malaybalay (${monitoring.pagasa.matchedTerms.join(", ")})`}
-                </p>
-                {monitoring.pagasa.rainfallWarningTitle && (
-                  <p className="dm-detail-text">
-                    <strong>Latest regional bulletin:</strong>{" "}
-                    {monitoring.pagasa.rainfallWarningTitle}
-                    {monitoring.pagasa.rainfallWarningIssuedAt
-                      ? ` · Issued ${monitoring.pagasa.rainfallWarningIssuedAt}`
-                      : ""}
-                  </p>
-                )}
-                {monitoring.pagasa.thunderstormAdvisoryText && (
-                  <p className="dm-sub-box">
-                    <strong>Thunderstorm Advisory:</strong>{" "}
-                    {monitoring.pagasa.thunderstormAdvisoryText.slice(0, 220)}
-                  </p>
-                )}
+                {pagasaLocalContext ? (
+                  <div className={`dm-local-weather-summary is-${pagasaLocalContext.tone}`}>
+                    <span>Malaybalay City</span>
+                    <strong>{pagasaLocalContext.headline}</strong>
+                    <p>{pagasaLocalContext.detail}</p>
+                  </div>
+                ) : null}
+                <div className="dm-regional-bulletin-reference">
+                  <span>Regional source bulletin · Mindanao PRSD</span>
+                  <strong>{monitoring.pagasa.rainfallWarningTitle ?? "No active rainfall warning in the current feed"}</strong>
+                  {monitoring.pagasa.rainfallWarningIssuedAt ? (
+                    <time>Issued {monitoring.pagasa.rainfallWarningIssuedAt}</time>
+                  ) : null}
+                </div>
               </div>
             ) : (
               <div className="dm-card-body">
@@ -514,7 +498,7 @@ export default function DisasterMonitoringPage() {
           <article className="dm-card dm-pagasa-card is-synopsis">
             <header className="dm-card-header">
               <div>
-                <span className="dm-pagasa-card-kicker">Regional outlook · official bulletin</span>
+                <span className="dm-pagasa-card-kicker">Regional context · official PAGASA bulletin</span>
                 <h3>Daily Regional Weather Synopsis</h3>
               </div>
               <CloudRain aria-hidden="true" />

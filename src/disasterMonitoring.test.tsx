@@ -3,9 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import disasterMonitoringHandler from "../api/disaster-monitoring";
 import weatherHandler from "../api/weather";
+import CitywideWeatherBulletin from "./components/CitywideWeatherBulletin";
 import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
 import {
   classifyDisasterWarning,
+  getPagasaLocalWeatherContext,
   parsePagasaMinprsdHtml,
   parsePagasaWeatherSynopsisHtml,
   type GlofasRiverDischargeSnapshot,
@@ -81,6 +83,78 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     cleanup();
+  });
+
+  it("keeps PAGASA relevance specific to Malaybalay when only Bukidnon is matched", () => {
+    const provinceOnly = getPagasaLocalWeatherContext({
+      bukidnonSeverity: "advisory",
+      matchedTerms: ["#Bukidnon"],
+      regionalActiveWarning: true,
+    });
+    expect(provinceOnly.statusLabel).toBe("Advisory · Bukidnon named");
+    expect(provinceOnly.headline).toBe("Bukidnon is named in a PAGASA regional advisory");
+    expect(provinceOnly.detail).toContain("no separate Malaybalay City impact details");
+
+    const cityNamed = getPagasaLocalWeatherContext({
+      bukidnonSeverity: "orange",
+      matchedTerms: ["Bukidnon (CityOfMalaybalay, Impasugong)"],
+      regionalActiveWarning: true,
+    });
+    expect(cityNamed.statusLabel).toBe("Orange warning · Malaybalay");
+    expect(cityNamed.headline).toBe("Orange rainfall warning names Malaybalay City");
+    expect(cityNamed.tone).toBe("orange");
+
+    const otherAreasOnly = getPagasaLocalWeatherContext({
+      bukidnonSeverity: "none",
+      matchedTerms: [],
+      regionalActiveWarning: true,
+    });
+    expect(otherAreasOnly.statusLabel).toBe("Regional bulletin · no Malaybalay match");
+    expect(otherAreasOnly.detail).not.toContain("no Bukidnon match");
+  });
+
+  it("shows a short city-first PAGASA summary instead of the full regional province list", async () => {
+    const provinceList = "Rainfall Advisory #MINPRSD. #MisamisOriental, #Bukidnon, #SurigaoDelNorte and many other locations.";
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      ok: true,
+      checkedAt: "2026-12-06T03:08:21.268Z",
+      pagasa: {
+        ...basePagasa,
+        rainfallWarningTitle: "Rainfall Advisory No. 5 #MINPRSD",
+        rainfallWarningIssuedAt: "11:00 AM 06 December 2026",
+        rainfallWarningText: provinceList,
+        matchedTerms: ["#Bukidnon"],
+        bukidnonSeverity: "advisory",
+        regionalActiveWarning: true,
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    render(<CitywideWeatherBulletin />);
+
+    expect(await screen.findByText("Bukidnon is named in a PAGASA regional advisory")).toBeInTheDocument();
+    expect(screen.getByText("Rainfall Advisory No. 5 #MINPRSD")).toBeInTheDocument();
+    expect(screen.getByText("LPA affecting parts of Mindanao.")).toBeInTheDocument();
+    expect(screen.queryByText(/#MisamisOriental|#SurigaoDelNorte/)).not.toBeInTheDocument();
+    expect(screen.queryByText(provinceList)).not.toBeInTheDocument();
+  });
+
+  it("does not present cached bulletin content as current when the PAGASA feed is unavailable", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      ok: true,
+      checkedAt: "2026-12-06T03:08:21.268Z",
+      pagasa: {
+        ...basePagasa,
+        available: false,
+        rainfallWarningTitle: "Previously cached warning title",
+        rainfallWarningText: "Previously cached regional text",
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+
+    render(<CitywideWeatherBulletin />);
+
+    expect(await screen.findByText("Current PAGASA status is unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Previously cached warning title")).not.toBeInTheDocument();
+    expect(screen.getByText(/no current synopsis is shown/i)).toBeInTheDocument();
   });
 
   it("parses PAGASA MINPRSD HTML and detects Bukidnon/Malaybalay warning severity accurately", () => {
@@ -388,7 +462,7 @@ describe("Disaster Monitoring, PAGASA Parser, Warning Engine & Sync Enhancements
 
     await waitFor(() => {
       expect(
-        screen.getByText(/No active PAGASA warning naming Malaybalay City/i),
+        screen.getByText(/No active warning matched to Malaybalay City/i),
       ).toBeInTheDocument();
     });
 

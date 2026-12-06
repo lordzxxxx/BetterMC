@@ -25,6 +25,63 @@ export type PagasaAdvisorySnapshot = {
   error?: string;
 };
 
+export type PagasaLocalContextTone = Exclude<PagasaBukidnonSeverity, "none"> | "clear";
+
+export type PagasaLocalWeatherContext = {
+  statusLabel: string;
+  headline: string;
+  detail: string;
+  tone: PagasaLocalContextTone;
+};
+
+/** Summarize a regional PAGASA bulletin without implying province-wide text is city-specific. */
+export function getPagasaLocalWeatherContext(
+  pagasa: Pick<PagasaAdvisorySnapshot, "bukidnonSeverity" | "matchedTerms" | "regionalActiveWarning">,
+): PagasaLocalWeatherContext {
+  const namesMalaybalay = pagasa.matchedTerms.some((term) => /malaybalay/i.test(term));
+  const severity = pagasa.bukidnonSeverity;
+
+  if (severity === "red" || severity === "orange" || severity === "yellow") {
+    const tier = `${severity[0].toUpperCase()}${severity.slice(1)}`;
+    const area = namesMalaybalay ? "Malaybalay City" : "Bukidnon";
+    return {
+      statusLabel: `${tier} warning · ${namesMalaybalay ? "Malaybalay" : "Bukidnon"}`,
+      headline: `${tier} rainfall warning names ${area}`,
+      detail: namesMalaybalay
+        ? "Malaybalay City is listed among the affected locations in the current regional bulletin. Follow PAGASA and local CDRRMO instructions."
+        : "The bulletin names Bukidnon at province level; it does not provide a separate Malaybalay City impact statement. Follow PAGASA and local CDRRMO instructions.",
+      tone: severity,
+    };
+  }
+
+  if (severity === "advisory") {
+    return {
+      statusLabel: namesMalaybalay ? "Advisory · Malaybalay named" : "Advisory · Bukidnon named",
+      headline: namesMalaybalay
+        ? "Malaybalay City is named in an official PAGASA advisory"
+        : "Bukidnon is named in a PAGASA regional advisory",
+      detail: namesMalaybalay
+        ? "The current regional advisory includes Malaybalay City. Check the linked source for the full affected-area details."
+        : "The current bulletin names Bukidnon, but provides no separate Malaybalay City impact details.",
+      tone: "advisory",
+    };
+  }
+
+  return pagasa.regionalActiveWarning
+    ? {
+        statusLabel: "Regional bulletin · no Malaybalay match",
+        headline: "No Malaybalay City warning match",
+        detail: "The active Mindanao bulletin does not name Malaybalay City among its matched locations. Review the linked source for the locations it does name.",
+        tone: "clear",
+      }
+    : {
+        statusLabel: "No active local warning",
+        headline: "No active warning matched to Malaybalay City",
+        detail: "The latest checked PAGASA feed does not identify an active rainfall or thunderstorm warning for Malaybalay City.",
+        tone: "clear",
+      };
+}
+
 export type OpenMeteoRainfallSnapshot = {
   available: boolean;
   fetchedAt: string;

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, Clock3, CloudRain, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, Clock3, RefreshCw, ShieldAlert } from "lucide-react";
 import {
   PAGASA_MINPRSD_URL,
   PAGASA_WEATHER_URL,
   type DisasterMonitoringPayload,
-  type WarningLevel,
+  getPagasaLocalWeatherContext,
 } from "../disasterMonitoring";
 
 type BulletinState =
@@ -13,34 +13,30 @@ type BulletinState =
   | { status: "ready"; data: CitywideWeatherBulletinPayload; refreshing: boolean; refreshFailed: boolean };
 
 type CitywideWeatherBulletinPayload = Pick<DisasterMonitoringPayload, "ok" | "checkedAt"> & {
-  warning: Pick<DisasterMonitoringPayload["warning"], "level" | "headline" | "rationale" | "basis" | "isOfficialEmergencyWarning">;
   pagasa: Pick<DisasterMonitoringPayload["pagasa"],
     | "available"
     | "rainfallWarningTitle"
     | "rainfallWarningIssuedAt"
-    | "rainfallWarningText"
     | "dailySynopsisIssuedAt"
     | "dailySynopsisText"
     | "bukidnonSeverity"
+    | "matchedTerms"
     | "regionalActiveWarning"
     | "sourceLabel"
     | "sourceUrl"
   >;
 };
 
-const WARNING_LEVELS: WarningLevel[] = ["Normal", "Advisory", "Alert", "Critical", "Unavailable"];
 const PAGASA_SEVERITIES = ["red", "orange", "yellow", "advisory", "none"] as const;
 
 function isMonitoringPayload(value: unknown): value is CitywideWeatherBulletinPayload {
   if (!value || typeof value !== "object") return false;
   const payload = value as Partial<CitywideWeatherBulletinPayload>;
-  const warning = payload.warning;
   const pagasa = payload.pagasa;
   return (
     payload.ok === true &&
     typeof payload.checkedAt === "string" &&
-    Boolean(warning && WARNING_LEVELS.includes(warning.level) && typeof warning.headline === "string" && typeof warning.rationale === "string" && typeof warning.isOfficialEmergencyWarning === "boolean") &&
-    Boolean(pagasa && typeof pagasa.available === "boolean" && typeof pagasa.sourceLabel === "string" && typeof pagasa.sourceUrl === "string" && typeof pagasa.regionalActiveWarning === "boolean" && PAGASA_SEVERITIES.includes(pagasa.bukidnonSeverity) && (typeof pagasa.dailySynopsisText === "string" || pagasa.dailySynopsisText === null) && (typeof pagasa.dailySynopsisIssuedAt === "string" || pagasa.dailySynopsisIssuedAt === null) && (typeof pagasa.rainfallWarningTitle === "string" || pagasa.rainfallWarningTitle === null) && (typeof pagasa.rainfallWarningIssuedAt === "string" || pagasa.rainfallWarningIssuedAt === null) && (typeof pagasa.rainfallWarningText === "string" || pagasa.rainfallWarningText === null))
+    Boolean(pagasa && typeof pagasa.available === "boolean" && typeof pagasa.sourceLabel === "string" && typeof pagasa.sourceUrl === "string" && typeof pagasa.regionalActiveWarning === "boolean" && PAGASA_SEVERITIES.includes(pagasa.bukidnonSeverity) && Array.isArray(pagasa.matchedTerms) && pagasa.matchedTerms.every((term) => typeof term === "string") && (typeof pagasa.dailySynopsisText === "string" || pagasa.dailySynopsisText === null) && (typeof pagasa.dailySynopsisIssuedAt === "string" || pagasa.dailySynopsisIssuedAt === null) && (typeof pagasa.rainfallWarningTitle === "string" || pagasa.rainfallWarningTitle === null) && (typeof pagasa.rainfallWarningIssuedAt === "string" || pagasa.rainfallWarningIssuedAt === null))
   );
 }
 
@@ -56,32 +52,12 @@ function formatManilaTimestamp(value?: string | null): string {
 }
 
 function getStatus(data: CitywideWeatherBulletinPayload) {
-  const { warning, pagasa } = data;
-  const officialLocalWarning =
-    warning.basis === "official-pagasa-advisory" &&
-    warning.isOfficialEmergencyWarning &&
-    ["Advisory", "Alert", "Critical"].includes(warning.level);
-
-  if (!pagasa.available || warning.level === "Unavailable") {
+  const { pagasa } = data;
+  if (!pagasa.available) {
     return { label: "PAGASA check unavailable", tone: "unavailable" };
   }
-  if (!officialLocalWarning) {
-    return {
-      label: pagasa.regionalActiveWarning
-        ? "Regional bulletin · no warning matched to Malaybalay"
-        : "No active warning matched to Malaybalay",
-      tone: "clear",
-    };
-  }
-  const severity = pagasa.bukidnonSeverity;
-  const label = severity === "red"
-    ? "Red rainfall warning"
-    : severity === "orange"
-      ? "Orange rainfall warning"
-      : severity === "yellow"
-        ? "Yellow rainfall warning"
-        : "Weather advisory";
-  return { label, tone: severity === "none" ? "advisory" : severity };
+  const localContext = getPagasaLocalWeatherContext(pagasa);
+  return { label: localContext.statusLabel, tone: localContext.tone };
 }
 
 export default function CitywideWeatherBulletin({ compact = false }: { compact?: boolean }) {
@@ -126,6 +102,7 @@ export default function CitywideWeatherBulletin({ compact = false }: { compact?:
   const readyState = state.status === "ready" ? state : null;
   const ready = readyState?.data ?? null;
   const status = ready ? getStatus(ready) : null;
+  const localContext = ready?.pagasa.available ? getPagasaLocalWeatherContext(ready.pagasa) : null;
 
   return (
     <section
@@ -134,10 +111,9 @@ export default function CitywideWeatherBulletin({ compact = false }: { compact?:
     >
       <article className={`citywide-weather-card${status ? ` is-${status.tone}` : ""}`}>
         <header className="citywide-weather-card-header">
-          <span className="citywide-weather-icon" aria-hidden="true"><CloudRain /></span>
           <div>
-            <span className="citywide-weather-kicker">Malaybalay City · Official weather update</span>
-            <h2 id="citywide-weather-bulletin-title">DOST-PAGASA Mindanao Advisories &amp; Synopsis</h2>
+            <span className="citywide-weather-kicker">Malaybalay City · Official DOST-PAGASA update</span>
+            <h2 id="citywide-weather-bulletin-title">Weather update for Malaybalay City</h2>
           </div>
           <span className={`citywide-weather-status${status ? ` is-${status.tone}` : ""}`} role="status">
             {status?.label ?? (state.status === "loading" ? "Checking official sources" : "Source unavailable")}
@@ -146,27 +122,34 @@ export default function CitywideWeatherBulletin({ compact = false }: { compact?:
 
         {ready && readyState ? (
           <div className="citywide-weather-card-content" aria-live="polite">
-            {ready.pagasa.rainfallWarningTitle && ready.pagasa.regionalActiveWarning ? (
-              <div className="citywide-weather-regional-note">
-                <strong>{ready.pagasa.rainfallWarningTitle}</strong>
-                {ready.pagasa.rainfallWarningIssuedAt ? <span>Issued {ready.pagasa.rainfallWarningIssuedAt}</span> : null}
-                {ready.pagasa.rainfallWarningText ? <p>{ready.pagasa.rainfallWarningText}</p> : null}
-              </div>
-            ) : null}
-            {ready.warning.isOfficialEmergencyWarning && ready.warning.basis === "official-pagasa-advisory" ? (
-              <div className="citywide-weather-warning-summary">
-                <strong>{ready.warning.headline}</strong>
-                <p>{ready.warning.rationale}</p>
-              </div>
-            ) : null}
-            <p className="citywide-weather-synopsis">
-              {ready.pagasa.dailySynopsisText ?? "The latest PAGASA daily synopsis is not available in the current feed."}
-            </p>
+            <div className="citywide-weather-content-grid">
+              <section className={`citywide-weather-local-summary is-${localContext?.tone ?? "unavailable"}`} aria-label="Malaybalay City warning status">
+                <span className="citywide-weather-local-label">Malaybalay City status</span>
+                <h3>{localContext?.headline ?? "Current PAGASA status is unavailable"}</h3>
+                <p>{localContext?.detail ?? "The official feed could not be verified. No active or clear status is inferred; check PAGASA directly."}</p>
+              </section>
+              <section className="citywide-weather-regional-context" aria-label="Regional PAGASA source context">
+                <div className="citywide-weather-regional-heading">
+                  <span className="citywide-weather-local-label">Regional bulletin · Mindanao PRSD</span>
+                  {ready.pagasa.available && ready.pagasa.rainfallWarningIssuedAt ? <time>{ready.pagasa.rainfallWarningIssuedAt}</time> : null}
+                </div>
+                <strong className="citywide-weather-bulletin-title">
+                  {!ready.pagasa.available
+                    ? "Current regional bulletin unavailable"
+                    : ready.pagasa.rainfallWarningTitle ?? "No active rainfall warning in the current feed"}
+                </strong>
+                <div className="citywide-weather-synopsis-block">
+                  <span>Daily regional synopsis</span>
+                  <p>{ready.pagasa.available
+                    ? ready.pagasa.dailySynopsisText ?? "The latest PAGASA daily synopsis is not available in the current feed."
+                    : "The official feed could not be checked; no current synopsis is shown."}</p>
+                  {ready.pagasa.available && ready.pagasa.dailySynopsisIssuedAt ? <time>Issued {ready.pagasa.dailySynopsisIssuedAt}</time> : null}
+                </div>
+              </section>
+            </div>
             <div className="citywide-weather-card-meta">
               <span><Clock3 aria-hidden="true" />
-                {ready.pagasa.dailySynopsisIssuedAt
-                  ? `Synopsis issued ${ready.pagasa.dailySynopsisIssuedAt} · checked ${formatManilaTimestamp(ready.checkedAt)} PHT`
-                  : `Source checked ${formatManilaTimestamp(ready.checkedAt)} PHT`}
+                {`Source checked ${formatManilaTimestamp(ready.checkedAt)} PHT`}
               </span>
               {readyState.refreshFailed ? <span className="citywide-weather-refresh-note">Refresh failed; showing the last retrieved update.</span> : null}
               <button type="button" onClick={requestRefresh} disabled={readyState.refreshing}>
@@ -191,8 +174,8 @@ export default function CitywideWeatherBulletin({ compact = false }: { compact?:
         )}
 
         <footer className="citywide-weather-card-footer">
-          <span><ShieldAlert aria-hidden="true" /> Official information from DOST-PAGASA. Model forecasts are shown separately.</span>
-          <a href={PAGASA_MINPRSD_URL} target="_blank" rel="noreferrer">Mindanao advisories <ArrowUpRight aria-hidden="true" /></a>
+          <span><ShieldAlert aria-hidden="true" /> Regional source context is shown separately from Malaybalay-specific matches.</span>
+          <a href={PAGASA_MINPRSD_URL} target="_blank" rel="noreferrer">Open regional bulletin <ArrowUpRight aria-hidden="true" /></a>
           <a href={PAGASA_WEATHER_URL} target="_blank" rel="noreferrer">Daily synopsis <ArrowUpRight aria-hidden="true" /></a>
         </footer>
       </article>

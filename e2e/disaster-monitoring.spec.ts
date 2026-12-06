@@ -1,6 +1,45 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
+  test("shared weather bulletin prioritizes Malaybalay and keeps regional text concise", async ({ page }) => {
+    await page.route("**/api/disaster-monitoring", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          checkedAt: "2026-12-06T03:08:21.268Z",
+          pagasa: {
+            available: true,
+            rainfallWarningTitle: "Rainfall Advisory No. 5 #MINPRSD",
+            rainfallWarningIssuedAt: "11:00 AM 06 December 2026",
+            rainfallWarningText: "#MisamisOriental, #Bukidnon, #SurigaoDelNorte and many other Mindanao locations.",
+            dailySynopsisIssuedAt: "4:00 AM, 06 December 2026",
+            dailySynopsisText: "Easterlies affecting the country.",
+            bukidnonSeverity: "advisory",
+            matchedTerms: ["#Bukidnon"],
+            regionalActiveWarning: true,
+            sourceLabel: "DOST-PAGASA Mindanao PRSD",
+            sourceUrl: "https://www.pagasa.dost.gov.ph/regional-forecast/minprsd",
+          },
+        }),
+      });
+    });
+
+    await page.goto("/");
+    const weatherCard = page.locator(".citywide-weather-card");
+    await expect(page.getByRole("heading", { name: /Weather update for Malaybalay City/i })).toBeVisible();
+    await expect(weatherCard.locator(".citywide-weather-local-summary")).toContainText("Bukidnon is named in a PAGASA regional advisory");
+    await expect(weatherCard.locator(".citywide-weather-local-summary")).toContainText("no separate Malaybalay City impact details");
+    await expect(weatherCard.locator(".citywide-weather-regional-context")).toContainText("Rainfall Advisory No. 5 #MINPRSD");
+    await expect(weatherCard).not.toContainText(/#MisamisOriental|#SurigaoDelNorte/);
+    const cardMetrics = await weatherCard.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    expect(cardMetrics.scrollWidth).toBeLessThanOrEqual(cardMetrics.clientWidth + 1);
+  });
+
   test("renders /disaster-monitoring with expanded Project NOAH map, Sawaga River honesty, and barangay links", async ({
     page,
   }) => {
@@ -131,8 +170,10 @@ test.describe("Disaster Monitoring & Project NOAH Citywide Integration", () => {
     await expect(page.locator(".dm-location-select-wrap")).toHaveCount(0);
     await expect(page.locator(".dm-tier-tag")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i }),
+      page.getByRole("heading", { name: /Malaybalay City Warning Check/i }),
     ).toBeVisible();
+    await expect(page.locator(".dm-regional-bulletin-reference")).toContainText("Heavy Rainfall Warning No. 8 #MINPRSD");
+    await expect(page.locator(".dm-pagasa-card.is-warning-check")).not.toContainText("Orange Warning: #SurigaoDelSur");
     await expect(page.getByText(/Weather model by date/i)).toHaveCount(0);
     await expect(page.locator(".noah-clean-gis.is-expanded")).toBeVisible();
 

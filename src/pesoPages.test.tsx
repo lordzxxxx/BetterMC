@@ -33,7 +33,7 @@ describe("Malaybalay Offices, PESO Hub & Job Details UI", () => {
     );
 
     expect(screen.getByRole("heading", { name: "City Health Office" })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Weather update for Malaybalay City/i })).toBeInTheDocument();
     const profileEmergency = screen.getByRole("complementary", { name: "Verified city emergency contact" });
     expect(
       within(profileEmergency).getByRole("link", {

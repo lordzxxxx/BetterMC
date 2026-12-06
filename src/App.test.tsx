@@ -414,7 +414,7 @@ describe("BetterMC public portal", () => {
     expect(
       await screen.findByText(/The official bulletin feed could not be checked/i),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Weather update for Malaybalay City/i })).toBeInTheDocument();
     expect(
       within(servicesSection!).queryByRole("heading", { name: /Emergency hotlines/i }),
     ).not.toBeInTheDocument();

@@ -222,7 +222,7 @@ test("homepage exposes local and national service pathways", async ({ page }) =>
     );
   });
   expect(isAfterWeatherBulletin).toBe(true);
-  await expect(page.getByRole("heading", { name: /DOST-PAGASA Mindanao Advisories & Synopsis/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Weather update for Malaybalay City/i })).toBeVisible();
 
   await expect(
     hotlinesSection.getByRole("heading", { name: "Emergency hotlines" }),
