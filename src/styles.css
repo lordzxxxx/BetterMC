@@ -14395,8 +14395,8 @@ body {
 /* 5. Mobile-Optimized Weather UI (@media max-width: 768px) */
 @media (max-width: 768px) {
   .weather-section {
-    padding-top: 16px !important;
-    padding-bottom: 16px !important;
+    padding-top: 24px;
+    padding-bottom: 16px;
   }
 
   .weather-card {
@@ -27326,8 +27326,8 @@ body.is-microsite [id] {
 }
 
 .weather-section.is-compact {
-  padding-top: 0;
-  padding-bottom: 1.25rem;
+  padding-top: clamp(24px, 3vw, 34px);
+  padding-bottom: 16px;
 }
 
 .weather-section.is-compact .weather-card {
@@ -28070,4 +28070,82 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   .citywide-weather-card-footer > span { grid-column: auto; }
   .citywide-weather-card-meta { align-items: flex-start; flex-direction: column; }
   .citywide-weather-card-meta button { min-height: 40px; }
+}
+
+/* Consistent weather spacing across homepage, internal pages, and standalone microsites */
+.home-page .weather-section {
+  padding-top: clamp(28px, 3.2vw, 36px);
+  padding-bottom: 16px;
+}
+
+.home-page .citywide-weather-bulletin {
+  padding-top: 0;
+  padding-bottom: 28px;
+}
+
+.office-landing-page .weather-section.is-compact {
+  padding-top: clamp(26px, 3vw, 36px);
+  padding-bottom: 16px;
+}
+
+.office-landing-page .citywide-weather-bulletin.is-compact {
+  padding-top: 0;
+  padding-bottom: 12px;
+}
+
+:where(.barangay-profile-main, .school-content-sections) > :is(.weather-section, .citywide-weather-bulletin).container {
+  width: 100%;
+  max-width: none;
+}
+
+.barangay-profile-main > .weather-section.is-compact {
+  padding-top: 28px;
+  padding-bottom: 16px;
+}
+
+.barangay-profile-main > .citywide-weather-bulletin.is-compact {
+  padding-top: 0;
+  padding-bottom: 14px;
+}
+
+.school-content-sections > .weather-section.is-compact {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+@media (max-width: 768px) {
+  .home-page .section.container.weather-section {
+    padding-top: 24px;
+    padding-bottom: 14px;
+  }
+
+  .home-page .section + .section.container.citywide-weather-bulletin {
+    padding-top: 0;
+    padding-bottom: 20px;
+  }
+
+  .office-landing-page .section.container.weather-section.is-compact {
+    padding-top: 24px;
+    padding-bottom: 14px;
+  }
+
+  .office-landing-page .section.container.citywide-weather-bulletin.is-compact {
+    padding-top: 0;
+    padding-bottom: 12px;
+  }
+
+  .barangay-profile-main > .section.container.weather-section.is-compact {
+    padding-top: 22px;
+    padding-bottom: 14px;
+  }
+
+  .barangay-profile-main > .section.container.citywide-weather-bulletin.is-compact {
+    padding-top: 0;
+    padding-bottom: 12px;
+  }
+
+  .school-content-sections > .section.container.weather-section.is-compact {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
 }

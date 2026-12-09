@@ -84,10 +84,16 @@ function WeatherIcon({ code }: { code: number }) {
   return <CloudRain className="weather-icon-rain" aria-hidden="true" />;
 }
 
-function WeatherSkeleton({ locationLabel }: { locationLabel: string }) {
+function WeatherSkeleton({
+  locationLabel,
+  compact = false,
+}: {
+  locationLabel: string;
+  compact?: boolean;
+}) {
   return (
     <section
-      className="section container weather-section"
+      className={`section container weather-section${compact ? " is-compact" : ""}`}
       aria-label={`Loading ${locationLabel} weather`}
     >
       <div className="weather-skeleton" role="status">
@@ -179,7 +185,9 @@ export default function WeatherPanel({
     };
   }, [state]);
 
-  if (state.status === "loading") return <WeatherSkeleton locationLabel={locationName} />;
+  if (state.status === "loading") {
+    return <WeatherSkeleton locationLabel={locationName} compact={compact} />;
+  }
 
   if (state.status === "error") {
     return (

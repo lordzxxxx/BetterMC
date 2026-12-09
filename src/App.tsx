@@ -4932,7 +4932,13 @@ function EducationProfilePage({ slugOverride }: { slugOverride?: string } = {}) 
           const centroid = matchedBrgy ? MALAYBALAY_CENTROIDS[matchedBrgy.code] : undefined;
           return (
             <WeatherPanel
-              locationName={item.barangay ? `Barangay ${item.barangay}` : item.name}
+              locationName={
+                item.barangay
+                  ? /^barangay\b/i.test(item.barangay)
+                    ? item.barangay
+                    : `Barangay ${item.barangay}`
+                  : item.name
+              }
               latitude={centroid ? centroid[1] : undefined}
               longitude={centroid ? centroid[0] : undefined}
               compact
