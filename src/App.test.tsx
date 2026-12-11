@@ -397,7 +397,7 @@ describe("BetterMC public portal", () => {
           `https://${barangay.subdomainHost}/#map?ref=fb`,
         );
         expect(redirectMap.get(legacyHost)).toBe(
-          `https://${barangay.subdomainHost}/:path*`,
+          `https://${barangay.subdomainHost}/$1`,
         );
       }
       expect(canonicalSubdomainRedirectUrl(barangay.subdomainHost)).toBeNull();

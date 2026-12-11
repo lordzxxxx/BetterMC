@@ -5,1158 +5,1158 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "can-ayan.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://canayan.bettermalaybalay.cloud/:path*",
+      "destination": "https://canayan.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "capitan-angel.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://capitanangel.bettermalaybalay.cloud/:path*",
+      "destination": "https://capitanangel.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "capt-angel.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://capitanangel.bettermalaybalay.cloud/:path*",
+      "destination": "https://capitanangel.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "captangel.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://capitanangel.bettermalaybalay.cloud/:path*",
+      "destination": "https://capitanangel.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "apo-macote.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://apomacote.bettermalaybalay.cloud/:path*",
+      "destination": "https://apomacote.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-1.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy1.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy1.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay1.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy1.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy1.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-1.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy1.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy1.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-2.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy2.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy2.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay2.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy2.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy2.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-2.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy2.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy2.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-3.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy3.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy3.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay3.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy3.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy3.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-3.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy3.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy3.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-4.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy4.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy4.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay4.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy4.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy4.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-4.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy4.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy4.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-5.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy5.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy5.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay5.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy5.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy5.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-5.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy5.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy5.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-6.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy6.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy6.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay6.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy6.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy6.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-6.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy6.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy6.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-7.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy7.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy7.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay7.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy7.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy7.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-7.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy7.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy7.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-8.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy8.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy8.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay8.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy8.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy8.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-8.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy8.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy8.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-9.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy9.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy9.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay9.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy9.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy9.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-9.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy9.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy9.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-10.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy10.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy10.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay10.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy10.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy10.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-10.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy10.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy10.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay-11.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy11.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy11.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "barangay11.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy11.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy11.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "brgy-11.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://brgy11.bettermalaybalay.cloud/:path*",
+      "destination": "https://brgy11.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "st-peter.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stpeter.bettermalaybalay.cloud/:path*",
+      "destination": "https://stpeter.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "saint-peter.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stpeter.bettermalaybalay.cloud/:path*",
+      "destination": "https://stpeter.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "saintpeter.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stpeter.bettermalaybalay.cloud/:path*",
+      "destination": "https://stpeter.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "san-jose.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://sanjose.bettermalaybalay.cloud/:path*",
+      "destination": "https://sanjose.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "san-martin.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://sanmartin.bettermalaybalay.cloud/:path*",
+      "destination": "https://sanmartin.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "sto-nino.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stonino.bettermalaybalay.cloud/:path*",
+      "destination": "https://stonino.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "santo-nino.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stonino.bettermalaybalay.cloud/:path*",
+      "destination": "https://stonino.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "santonino.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://stonino.bettermalaybalay.cloud/:path*",
+      "destination": "https://stonino.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "peso-malaybalay.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://peso.bettermalaybalay.cloud/:path*",
+      "destination": "https://peso.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "employment.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://peso.bettermalaybalay.cloud/:path*",
+      "destination": "https://peso.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-mayor.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://mayor.bettermalaybalay.cloud/:path*",
+      "destination": "https://mayor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cmo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://mayor.bettermalaybalay.cloud/:path*",
+      "destination": "https://mayor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-administrator.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://admin.bettermalaybalay.cloud/:path*",
+      "destination": "https://admin.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cado.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://admin.bettermalaybalay.cloud/:path*",
+      "destination": "https://admin.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "sangguniang-panlungsod.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://sp.bettermalaybalay.cloud/:path*",
+      "destination": "https://sp.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "council.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://sp.bettermalaybalay.cloud/:path*",
+      "destination": "https://sp.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cvm.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://vice-mayor.bettermalaybalay.cloud/:path*",
+      "destination": "https://vice-mayor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cvm-office.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://vice-mayor.bettermalaybalay.cloud/:path*",
+      "destination": "https://vice-mayor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "scholarships.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://community-affairs.bettermalaybalay.cloud/:path*",
+      "destination": "https://community-affairs.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cmo-community-affairs.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://community-affairs.bettermalaybalay.cloud/:path*",
+      "destination": "https://community-affairs.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "senior-citizens.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://osca.bettermalaybalay.cloud/:path*",
+      "destination": "https://osca.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cmo-senior.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://osca.bettermalaybalay.cloud/:path*",
+      "destination": "https://osca.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "hrmo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://chrmo.bettermalaybalay.cloud/:path*",
+      "destination": "https://chrmo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-legal.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://legal.bettermalaybalay.cloud/:path*",
+      "destination": "https://legal.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "planning.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cpdo.bettermalaybalay.cloud/:path*",
+      "destination": "https://cpdo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cbo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://budget.bettermalaybalay.cloud/:path*",
+      "destination": "https://budget.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-budget.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://budget.bettermalaybalay.cloud/:path*",
+      "destination": "https://budget.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-accounting.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://accounting.bettermalaybalay.cloud/:path*",
+      "destination": "https://accounting.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cacco.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://accounting.bettermalaybalay.cloud/:path*",
+      "destination": "https://accounting.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-treasurer.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://treasurer.bettermalaybalay.cloud/:path*",
+      "destination": "https://treasurer.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cto.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://treasurer.bettermalaybalay.cloud/:path*",
+      "destination": "https://treasurer.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-assessor.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://assessor.bettermalaybalay.cloud/:path*",
+      "destination": "https://assessor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "casso.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://assessor.bettermalaybalay.cloud/:path*",
+      "destination": "https://assessor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cgso.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://gso.bettermalaybalay.cloud/:path*",
+      "destination": "https://gso.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "civil-registry.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://ccro.bettermalaybalay.cloud/:path*",
+      "destination": "https://ccro.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "social-welfare.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cswdo.bettermalaybalay.cloud/:path*",
+      "destination": "https://cswdo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-health.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cho.bettermalaybalay.cloud/:path*",
+      "destination": "https://cho.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "health.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cho.bettermalaybalay.cloud/:path*",
+      "destination": "https://cho.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cdrrmo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://drrmo.bettermalaybalay.cloud/:path*",
+      "destination": "https://drrmo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "business-permits.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bpld.bettermalaybalay.cloud/:path*",
+      "destination": "https://bpld.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "bplo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bpld.bettermalaybalay.cloud/:path*",
+      "destination": "https://bpld.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "ceo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://engineering.bettermalaybalay.cloud/:path*",
+      "destination": "https://engineering.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-engineering.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://engineering.bettermalaybalay.cloud/:path*",
+      "destination": "https://engineering.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "building-official.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://obo.bettermalaybalay.cloud/:path*",
+      "destination": "https://obo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "environment.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cenro.bettermalaybalay.cloud/:path*",
+      "destination": "https://cenro.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "agri.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://agriculture.bettermalaybalay.cloud/:path*",
+      "destination": "https://agriculture.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-agriculture.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://agriculture.bettermalaybalay.cloud/:path*",
+      "destination": "https://agriculture.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-vet.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://veterinary.bettermalaybalay.cloud/:path*",
+      "destination": "https://veterinary.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "cvo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://veterinary.bettermalaybalay.cloud/:path*",
+      "destination": "https://veterinary.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-tourism.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://tourism.bettermalaybalay.cloud/:path*",
+      "destination": "https://tourism.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "economic-enterprise.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://ceedmo.bettermalaybalay.cloud/:path*",
+      "destination": "https://ceedmo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "market.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://ceedmo.bettermalaybalay.cloud/:path*",
+      "destination": "https://ceedmo.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "housing.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://cudho.bettermalaybalay.cloud/:path*",
+      "destination": "https://cudho.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "traffic.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://tmc.bettermalaybalay.cloud/:path*",
+      "destination": "https://tmc.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "procurement.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bac.bettermalaybalay.cloud/:path*",
+      "destination": "https://bac.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "clgoo.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://dilg.bettermalaybalay.cloud/:path*",
+      "destination": "https://dilg.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "fire-station.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bfp.bettermalaybalay.cloud/:path*",
+      "destination": "https://bfp.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "pnp.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://police.bettermalaybalay.cloud/:path*",
+      "destination": "https://police.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-court.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://mtcc-branch-2.bettermalaybalay.cloud/:path*",
+      "destination": "https://mtcc-branch-2.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "deped-city.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://deped-division.bettermalaybalay.cloud/:path*",
+      "destination": "https://deped-division.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-prosecutor.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://prosecutor.bettermalaybalay.cloud/:path*",
+      "destination": "https://prosecutor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "ocp.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://prosecutor.bettermalaybalay.cloud/:path*",
+      "destination": "https://prosecutor.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "commission-on-audit.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://coa.bettermalaybalay.cloud/:path*",
+      "destination": "https://coa.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "city-jail.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bjmp.bettermalaybalay.cloud/:path*",
+      "destination": "https://bjmp.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "malaybalay-jail.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://bjmp.bettermalaybalay.cloud/:path*",
+      "destination": "https://bjmp.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "ppa.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://parole-probation.bettermalaybalay.cloud/:path*",
+      "destination": "https://parole-probation.bettermalaybalay.cloud/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "probation.bettermalaybalay.cloud"
         }
       ],
-      "destination": "https://parole-probation.bettermalaybalay.cloud/:path*",
+      "destination": "https://parole-probation.bettermalaybalay.cloud/$1",
       "permanent": true
     }
   ],
