@@ -8,6 +8,8 @@ import {
   barangaySlugFromHostname,
   MALAYBALAY_2024_POPULATION,
 } from "./barangayProfiles";
+import { canonicalSubdomainRedirectUrl } from "./micrositeContext";
+import vercelConfig from "../vercel.json";
 import {
   civicRecords,
   officials,
@@ -306,19 +308,37 @@ describe("BetterMC public portal", () => {
         }
       }
       expect(barangay.subdomainHost).toBe(
-        `${barangay.slug}.bettermalaybalay.cloud`,
+        `${barangay.subdomainLabel}.bettermalaybalay.cloud`,
       );
       expect(barangay.subdomainUrl).toBe(
-        `https://${barangay.slug}.bettermalaybalay.cloud`,
+        `https://${barangay.subdomainLabel}.bettermalaybalay.cloud`,
       );
       expect(barangay.mainPortalDomain).toBe("bettermalaybalay.cloud");
     }
     expect(barangaySlugFromHostname("dalwangan.bettermalaybalay.cloud")).toBe(
       "dalwangan",
     );
+    expect(barangaySlugFromHostname("brgy1.bettermalaybalay.cloud")).toBe(
+      "barangay-1",
+    );
+    expect(barangaySlugFromHostname("barangay-1.bettermalaybalay.cloud")).toBe(
+      "barangay-1",
+    );
+    expect(barangaySlugFromHostname("stonino.bettermalaybalay.cloud")).toBe(
+      "sto-nino",
+    );
+    expect(barangaySlugFromHostname("sto-nino.bettermalaybalay.cloud")).toBe(
+      "sto-nino",
+    );
+    expect(barangaySlugFromHostname("canayan.bettermalaybalay.cloud")).toBe(
+      "can-ayan",
+    );
     expect(barangaySlugFromHostname("dalwangan.bettermc.ph")).toBe("dalwangan");
     expect(barangaySlugFromHostname("localhost", "?subdomain=casisang")).toBe(
       "casisang",
+    );
+    expect(barangaySlugFromHostname("localhost", "?subdomain=brgy1")).toBe(
+      "barangay-1",
     );
     expect(
       barangayMicrosites.filter((barangay) =>
@@ -359,6 +379,36 @@ describe("BetterMC public portal", () => {
         barangay.slug,
       );
     }
+
+    // Old and alias subdomains redirect cleanly to canonical subdomains in both app helper & vercel.json
+    const redirectMap = new Map(
+      (vercelConfig.redirects ?? []).map((rule) => [
+        rule.has?.[0]?.value ?? "",
+        rule.destination,
+      ]),
+    );
+    for (const barangay of barangayMicrosites) {
+      const legacyHosts = new Set([barangay.slug, ...barangay.subdomainAliases]);
+      legacyHosts.delete(barangay.subdomainLabel);
+      for (const legacyLabel of legacyHosts) {
+        const legacyHost = `${legacyLabel}.bettermalaybalay.cloud`;
+        expect(barangaySlugFromHostname(legacyHost)).toBe(barangay.slug);
+        expect(canonicalSubdomainRedirectUrl(legacyHost, "/#map", "?ref=fb", "")).toBe(
+          `https://${barangay.subdomainHost}/#map?ref=fb`,
+        );
+        expect(redirectMap.get(legacyHost)).toBe(
+          `https://${barangay.subdomainHost}/:path*`,
+        );
+      }
+      expect(canonicalSubdomainRedirectUrl(barangay.subdomainHost)).toBeNull();
+    }
+
+    // Searching by memorable subdomain or legacy subdomain finds the exact barangay
+    const searchInput = screen.getByPlaceholderText(/Search by barangay, subdomain, or official name/i);
+    fireEvent.change(searchInput, { target: { value: "brgy1" } });
+    expect(screen.getByText("brgy1.bettermalaybalay.cloud")).toBeInTheDocument();
+    fireEvent.change(searchInput, { target: { value: "sto-nino" } });
+    expect(screen.getByText("stonino.bettermalaybalay.cloud")).toBeInTheDocument();
   });
 
   it("renders the independent-platform disclosure and homepage purpose", () => {

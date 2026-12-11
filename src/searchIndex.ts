@@ -177,6 +177,7 @@ export const portalSearchIndex: PortalSearchRecord[] = [
         office.acronym,
         office.parentOffice ?? "",
         office.subdomainHost,
+        ...(office.aliases ?? []),
         office.mandate,
         ...(office.divisions ?? []),
         ...staffNames,
@@ -219,7 +220,16 @@ export const portalSearchIndex: PortalSearchRecord[] = [
     title: barangay.name,
     detail: `${barangay.classification} barangay · Punong Barangay ${barangay.punongBarangay} · ${barangay.population.toLocaleString("en-PH")} residents`,
     href: `/barangays/${barangay.slug}`,
-    keywords: `${barangay.code} barangay hall captain kagawad sk secretary ${barangay.officialRoster.officials.map((o) => o.name).join(" ")} population projects services map`,
+    keywords: [
+      barangay.code,
+      barangay.slug,
+      barangay.subdomainLabel,
+      barangay.subdomainHost,
+      ...barangay.subdomainAliases,
+      "barangay hall captain kagawad sk secretary",
+      ...barangay.officialRoster.officials.map((o) => o.name),
+      "population projects services map",
+    ].join(" "),
   })),
   ...barangayMicrosites.flatMap((barangay) =>
     barangay.officialRoster.officials.map((official) => ({

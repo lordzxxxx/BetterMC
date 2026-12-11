@@ -214,12 +214,65 @@ export type BarangayMicrositeProfile = {
   bids: BidRecord[];
   officialRoster: BarangayOfficialRoster;
   fullDisclosure: BarangayFullDisclosureProfile;
+  subdomainLabel: string;
+  subdomainAliases: readonly string[];
   subdomainHost: string;
   subdomainUrl: string;
   betterGovSubdomainUrl: string;
   mainPortalDomain: string;
   mainPortalUrl: string;
   requestedSubdomain: string;
+};
+
+/**
+ * Short, memorable, hyphen-free canonical subdomains for barangays whose internal slug
+ * contains hyphens or long prefixes (e.g. barangay-1 -> brgy1, sto-nino -> stonino).
+ * Internal slugs stay unchanged so routes, assets, and data joins remain intact.
+ */
+export const BARANGAY_CANONICAL_SUBDOMAIN_LABELS: Readonly<Record<string, string>> = {
+  "barangay-1": "brgy1",
+  "barangay-2": "brgy2",
+  "barangay-3": "brgy3",
+  "barangay-4": "brgy4",
+  "barangay-5": "brgy5",
+  "barangay-6": "brgy6",
+  "barangay-7": "brgy7",
+  "barangay-8": "brgy8",
+  "barangay-9": "brgy9",
+  "barangay-10": "brgy10",
+  "barangay-11": "brgy11",
+  "can-ayan": "canayan",
+  "capitan-angel": "capitanangel",
+  "apo-macote": "apomacote",
+  "st-peter": "stpeter",
+  "san-jose": "sanjose",
+  "san-martin": "sanmartin",
+  "sto-nino": "stonino",
+};
+
+/**
+ * Legacy subdomains (from previous social media posts) and common typed variants
+ * that resolve and redirect permanently to each barangay's canonical subdomain.
+ */
+export const BARANGAY_SUBDOMAIN_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  "barangay-1": ["barangay-1", "barangay1", "brgy-1"],
+  "barangay-2": ["barangay-2", "barangay2", "brgy-2"],
+  "barangay-3": ["barangay-3", "barangay3", "brgy-3"],
+  "barangay-4": ["barangay-4", "barangay4", "brgy-4"],
+  "barangay-5": ["barangay-5", "barangay5", "brgy-5"],
+  "barangay-6": ["barangay-6", "barangay6", "brgy-6"],
+  "barangay-7": ["barangay-7", "barangay7", "brgy-7"],
+  "barangay-8": ["barangay-8", "barangay8", "brgy-8"],
+  "barangay-9": ["barangay-9", "barangay9", "brgy-9"],
+  "barangay-10": ["barangay-10", "barangay10", "brgy-10"],
+  "barangay-11": ["barangay-11", "barangay11", "brgy-11"],
+  "can-ayan": ["can-ayan"],
+  "capitan-angel": ["capitan-angel", "capt-angel", "captangel"],
+  "apo-macote": ["apo-macote"],
+  "st-peter": ["st-peter", "saint-peter", "saintpeter"],
+  "san-jose": ["san-jose"],
+  "san-martin": ["san-martin"],
+  "sto-nino": ["sto-nino", "santo-nino", "santonino"],
 };
 
 const sumpongHallSource: Source = {
@@ -352,6 +405,8 @@ export const barangayMicrosites: BarangayMicrositeProfile[] = psgcProfiles.map(
       (psgc.population / MALAYBALAY_2024_POPULATION) * 100;
     const article = psgc.classification === "Urban" ? "an" : "a";
     const formattedPopulation = psgc.population.toLocaleString("en-PH");
+    const subdomainLabel = BARANGAY_CANONICAL_SUBDOMAIN_LABELS[slug] ?? slug;
+    const subdomainAliases = BARANGAY_SUBDOMAIN_ALIASES[slug] ?? [];
     return {
       ...psgc,
       slug,
@@ -380,12 +435,14 @@ export const barangayMicrosites: BarangayMicrositeProfile[] = psgcProfiles.map(
       ),
       officialRoster,
       fullDisclosure,
-      subdomainHost: `${slug}.bettermalaybalay.cloud`,
-      subdomainUrl: `https://${slug}.bettermalaybalay.cloud`,
-      betterGovSubdomainUrl: `https://${slug}.bettergov.org`,
+      subdomainLabel,
+      subdomainAliases,
+      subdomainHost: `${subdomainLabel}.bettermalaybalay.cloud`,
+      subdomainUrl: `https://${subdomainLabel}.bettermalaybalay.cloud`,
+      betterGovSubdomainUrl: `https://${subdomainLabel}.bettergov.org`,
       mainPortalDomain: "bettermalaybalay.cloud",
       mainPortalUrl: "https://www.bettermalaybalay.cloud",
-      requestedSubdomain: `https://${slug}.bettermalaybalay.cloud`,
+      requestedSubdomain: `https://${subdomainLabel}.bettermalaybalay.cloud`,
     };
   },
 );
@@ -393,6 +450,21 @@ export const barangayMicrosites: BarangayMicrositeProfile[] = psgcProfiles.map(
 export const barangayMicrositeBySlug = new Map(
   barangayMicrosites.map((profile) => [profile.slug, profile]),
 );
+
+const barangayAliasToSlug = new Map<string, string>();
+for (const profile of barangayMicrosites) {
+  barangayAliasToSlug.set(profile.slug, profile.slug);
+  barangayAliasToSlug.set(profile.subdomainLabel, profile.slug);
+  for (const alias of profile.subdomainAliases) {
+    barangayAliasToSlug.set(alias, profile.slug);
+  }
+}
+
+export function resolveBarangaySlug(candidate: string): string | null {
+  const clean = candidate.trim().toLowerCase();
+  if (!clean) return null;
+  return barangayAliasToSlug.get(clean) ?? null;
+}
 
 export const MAIN_BETTERMC_PORTAL = {
   name: "BetterMC",
@@ -411,8 +483,9 @@ export function barangaySlugFromHostname(hostname: string, search = "") {
     )
       .trim()
       .toLowerCase();
-    if (paramSlug && barangayMicrositeBySlug.has(paramSlug)) {
-      return paramSlug;
+    const resolvedParam = resolveBarangaySlug(paramSlug);
+    if (resolvedParam) {
+      return resolvedParam;
     }
   }
   const normalized = hostname.toLowerCase().split(":")[0];
@@ -428,8 +501,7 @@ export function barangaySlugFromHostname(hostname: string, search = "") {
     normalized.endsWith(candidate),
   );
   if (!suffix) return null;
-  const slug = normalized.slice(0, -suffix.length);
-  return slug && slug !== "www" && barangayMicrositeBySlug.has(slug)
-    ? slug
-    : null;
+  const sub = normalized.slice(0, -suffix.length);
+  if (!sub || sub === "www") return null;
+  return resolveBarangaySlug(sub);
 }

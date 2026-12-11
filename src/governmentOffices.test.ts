@@ -17,20 +17,27 @@ import {
 
 describe("Malaybalay government offices & sector directory", () => {
   it("keeps office slugs and aliases collision-free with all barangay and school subdomains", () => {
-    const barangaySlugs = new Set(barangayMicrosites.map((b) => b.slug));
+    const barangayTokens = new Set<string>();
+    for (const b of barangayMicrosites) {
+      barangayTokens.add(b.slug);
+      barangayTokens.add(b.subdomainLabel);
+      for (const alias of b.subdomainAliases) {
+        barangayTokens.add(alias);
+      }
+    }
     const schoolSlugs = new Set(educationInstitutions.map((s) => s.slug));
     const seenOfficeTokens = new Set<string>();
 
     for (const office of governmentOffices) {
       expect(seenOfficeTokens.has(office.slug)).toBe(false);
       seenOfficeTokens.add(office.slug);
-      expect(barangaySlugs.has(office.slug)).toBe(false);
+      expect(barangayTokens.has(office.slug)).toBe(false);
       expect(schoolSlugs.has(office.slug)).toBe(false);
 
       for (const alias of office.aliases ?? []) {
         expect(seenOfficeTokens.has(alias)).toBe(false);
         seenOfficeTokens.add(alias);
-        expect(barangaySlugs.has(alias)).toBe(false);
+        expect(barangayTokens.has(alias)).toBe(false);
         expect(schoolSlugs.has(alias)).toBe(false);
       }
     }

@@ -155,6 +155,7 @@ import {
 } from "./requirementTranslations";
 import type { ChecklistPdfPacket } from "./utils/checklistPdf";
 import {
+  canonicalSubdomainRedirectUrl,
   resolveStandaloneMicrosite,
   type MicrositeHeaderContext,
 } from "./micrositeContext";
@@ -6031,7 +6032,7 @@ function BarangaysPage() {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query.toLowerCase());
   const visible = barangayMicrosites.filter((item) =>
-    `${item.name} ${item.subdomainHost} ${item.punongBarangay} ${item.classification} ${item.officialRoster.officials.map((o) => o.name).join(" ")}`
+    `${item.name} ${item.slug} ${item.subdomainLabel} ${item.subdomainHost} ${item.subdomainAliases.join(" ")} ${item.punongBarangay} ${item.classification} ${item.officialRoster.officials.map((o) => o.name).join(" ")}`
       .toLowerCase()
       .includes(deferredQuery),
   );
@@ -6050,7 +6051,7 @@ function BarangaysPage() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by barangay or official name"
+            placeholder="Search by barangay, subdomain, or official name"
           />
         </label><span role="status">{visible.length} of {barangayMicrosites.length} barangays</span></div>
         <div className="data-notice barangay-contact-notice">
@@ -8984,6 +8985,19 @@ export default function App() {
   const officeSubdomainSlug = officeSlugFromHostname(hostname, location.search);
   const subdomainSlug = barangaySlugFromHostname(hostname, location.search);
   const schoolSubdomainSlug = schoolSlugFromHostname(hostname, location.search);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const redirectTarget = canonicalSubdomainRedirectUrl(
+      window.location.hostname,
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    if (redirectTarget) {
+      window.location.replace(redirectTarget);
+    }
+  }, [location.pathname, location.search, location.hash]);
   return (
     <Layout>
       <Routes>

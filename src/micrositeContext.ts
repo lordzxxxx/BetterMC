@@ -46,3 +46,38 @@ export function resolveStandaloneMicrosite(hostname: string): MicrositeHeaderCon
 
   return null;
 }
+
+/**
+ * If a visitor opens an old or alias subdomain under `.bettermalaybalay.cloud`
+ * (e.g. `barangay-1.bettermalaybalay.cloud`, `sto-nino.bettermalaybalay.cloud`,
+ * or `cmo.bettermalaybalay.cloud`), returns the canonical HTTPS destination URL
+ * preserving path, query string, and hash. Never redirects localhost or preview hosts.
+ */
+export function canonicalSubdomainRedirectUrl(
+  hostname: string,
+  pathname = "/",
+  search = "",
+  hash = "",
+): string | null {
+  const normalized = hostname.trim().toLowerCase().split(":")[0];
+  if (!normalized.endsWith(".bettermalaybalay.cloud") || normalized === "www.bettermalaybalay.cloud") {
+    return null;
+  }
+
+  const context = resolveStandaloneMicrosite(normalized);
+  if (!context) return null;
+
+  const canonicalHost =
+    context.kind === "barangay"
+      ? context.barangay.subdomainHost
+      : context.kind === "office"
+        ? context.office.subdomainHost
+        : context.school.subdomainHost;
+
+  if (!canonicalHost || canonicalHost === normalized) {
+    return null;
+  }
+
+  const cleanPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return `https://${canonicalHost}${cleanPath}${search}${hash}`;
+}
