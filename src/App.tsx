@@ -6114,13 +6114,26 @@ function BarangaysPage() {
                   </span>
                 )}
               </div>
-              <Link
-                className="barangay-profile-link"
-                to={`/barangays/${barangay.slug}`}
-              >
-                <span>Open profile</span>
-                <ArrowRight aria-hidden="true" />
-              </Link>
+              <div className="barangay-card-actions">
+                <Link
+                  className="barangay-profile-link"
+                  to={`/barangays/${barangay.slug}`}
+                >
+                  <span>Open profile</span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+                <a
+                  className="office-microsite-link barangay-microsite-link"
+                  href={barangay.subdomainUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Globe aria-hidden="true" />
+                  <span className="office-url-text">
+                    <span>{barangay.subdomainHost}</span>
+                  </span>
+                </a>
+              </div>
             </article>
           ))}
         </div>

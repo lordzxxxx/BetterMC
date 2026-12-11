@@ -22641,11 +22641,16 @@ pre {
 .office-dir-tel:focus-visible,
 .office-dir-email:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .office-dir-muted { color: #64748b; font-weight: 400; }
-.office-dir-actions {
+.office-dir-actions,
+.barangay-card-actions {
   display: grid;
   gap: 8px;
   margin-top: auto;
   padding-top: 14px;
+}
+.barangay-grid .barangay-card-actions .barangay-profile-link {
+  margin-top: 0;
+  width: 100%;
 }
 .office-profile-link {
   width: 100%;

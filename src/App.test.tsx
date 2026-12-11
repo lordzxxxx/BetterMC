@@ -335,6 +335,32 @@ describe("BetterMC public portal", () => {
     expect(disclosureIds.size).toBeGreaterThanOrEqual(46);
   });
 
+  it("displays accurate microsite subdomain links for all 46 barangays on /barangays", () => {
+    render(
+      <MemoryRouter initialEntries={["/barangays"]}>
+        <App />
+      </MemoryRouter>,
+    );
+    const subdomainLinks = document.querySelectorAll<HTMLAnchorElement>(
+      ".barangay-grid .barangay-microsite-link",
+    );
+    expect(subdomainLinks).toHaveLength(46);
+
+    const byHost = new Map(
+      Array.from(subdomainLinks).map((anchor) => [
+        anchor.textContent?.trim() ?? "",
+        anchor.getAttribute("href"),
+      ]),
+    );
+
+    for (const barangay of barangayMicrosites) {
+      expect(byHost.get(barangay.subdomainHost)).toBe(barangay.subdomainUrl);
+      expect(barangaySlugFromHostname(barangay.subdomainHost)).toBe(
+        barangay.slug,
+      );
+    }
+  });
+
   it("renders the independent-platform disclosure and homepage purpose", () => {
     render(
       <MemoryRouter>
