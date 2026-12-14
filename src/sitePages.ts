@@ -110,6 +110,12 @@ export const sitePages: SitePageLink[] = [
     group: "Hearings, Safety & Info",
   },
   {
+    label: "Barangay Evaluation",
+    description: "Rate SK & Barangay offices anonymously",
+    to: "/evaluations",
+    group: "Hearings, Safety & Info",
+  },
+  {
     label: "Participate",
     description: "Corrections, documents, and feedback",
     to: "/participate",

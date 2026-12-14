@@ -1,0 +1,49 @@
+name: PR Quality & Lighthouse Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint, Type-check, Unit/Integration Tests, Build & E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit & Integration Tests
+        run: npm test
+
+      - name: Production Build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Run Evaluation E2E & Accessibility Tests
+        run: npx playwright test e2e/barangay-evaluation.spec.ts --project=desktop --project=tablet --project=mobile
+
+      - name: Run Lighthouse Audit
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            http://127.0.0.1:4173/evaluations
+          temporaryPublicStorage: true
+          runs: 1
+          budgetPath: ""
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}

@@ -1,0 +1,299 @@
+import { barangayMicrositeBySlug, barangayMicrosites } from "../../src/barangayProfiles.js";
+import { barangayRosterBySlug } from "../../src/barangayOfficials.js";
+import {
+  aggregateOfficePerformance,
+  getFlaggedOffices,
+  getLeaderboard,
+} from "../../src/evaluation/aggregation.js";
+import {
+  formatAnonymousLabel,
+  hashIdentifier,
+  screenEvaluationComment,
+} from "../../src/evaluation/screening.js";
+import {
+  DATA_PRIVACY_ACT_NOTICE,
+  getCurrentPeriodKey,
+  getOfficeTypeForUnit,
+  submitEvaluationSchema,
+  type PublicEvaluationComment,
+  type PublicRightOfReply,
+  type StoredEvaluationRecord,
+} from "../../src/evaluation/types.js";
+import { isAutoApproveSafeEnabled, screenWithClaude } from "../_evaluation/aiModeration.js";
+import {
+  BodyTooLargeError,
+  getClientIp,
+  getHashSalt,
+  ipSubmissionLimiter,
+  isAllowedEvaluationOrigin,
+  jsonResponse,
+  readBoundedJson,
+  userSubmissionLimiter,
+  verifyResidentVerificationToken,
+} from "../_evaluation/security.js";
+import { evaluationStore } from "../_evaluation/store.js";
+
+export const config = {
+  runtime: "edge",
+};
+
+function toPublicComment(record: StoredEvaluationRecord): PublicEvaluationComment {
+  return {
+    id: record.id,
+    barangaySlug: record.barangaySlug,
+    officeType: record.officeType,
+    officeUnit: record.officeUnit,
+    rating: record.rating,
+    comment: record.comment,
+    anonymousLabel: record.anonymousLabel,
+    periodKey: record.periodKey,
+    createdAt: record.createdAt,
+  };
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const barangayFilter = url.searchParams.get("barangay")?.trim().toLowerCase() || "";
+  const officeTypeFilter = url.searchParams.get("officeType")?.trim().toLowerCase() || "";
+  const sort = url.searchParams.get("sort")?.trim().toLowerCase() || "newest";
+
+  const allEvaluations = evaluationStore.listEvaluations();
+  const directoryRefs = barangayMicrosites.map((b) => ({ slug: b.slug, name: b.name }));
+  const summaries = aggregateOfficePerformance(directoryRefs, allEvaluations);
+
+  const approvedComments = allEvaluations
+    .filter((e) => {
+      if (e.status !== "approved") return false;
+      if (barangayFilter && e.barangaySlug !== barangayFilter) return false;
+      if (
+        (officeTypeFilter === "sk" || officeTypeFilter === "barangay_government") &&
+        e.officeType !== officeTypeFilter
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .map(toPublicComment)
+    .sort((a, b) => {
+      if (sort === "highest") return b.rating - a.rating;
+      if (sort === "lowest") return a.rating - b.rating;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  const approvedReplies: PublicRightOfReply[] = evaluationStore
+    .listReplies({ status: "approved", barangaySlug: barangayFilter || undefined })
+    .filter(
+      (r) =>
+        !(officeTypeFilter === "sk" || officeTypeFilter === "barangay_government") ||
+        r.officeType === officeTypeFilter,
+    )
+    .map((r) => ({
+      id: r.id,
+      barangaySlug: r.barangaySlug,
+      officeType: r.officeType,
+      periodKey: r.periodKey,
+      explanation: r.explanation,
+      improvementPlan: r.improvementPlan,
+      createdAt: r.createdAt,
+      moderatedAt: r.moderatedAt,
+    }));
+
+  const validOfficeType =
+    officeTypeFilter === "sk" || officeTypeFilter === "barangay_government"
+      ? officeTypeFilter
+      : undefined;
+
+  return jsonResponse({
+    ok: true,
+    periodKey: getCurrentPeriodKey(),
+    privacyNotice: DATA_PRIVACY_ACT_NOTICE,
+    summaries: barangayFilter
+      ? summaries.filter((s) => s.barangaySlug === barangayFilter)
+      : summaries,
+    leaderboard: {
+      barangay_government: getLeaderboard(summaries, "barangay_government", 6),
+      sk: getLeaderboard(summaries, "sk", 6),
+    },
+    flaggedOffices: getFlaggedOffices(summaries, validOfficeType),
+    comments: approvedComments,
+    replies: approvedReplies,
+  });
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!isAllowedEvaluationOrigin(request)) {
+    return jsonResponse({ message: "Origin not permitted." }, 403);
+  }
+
+  let body: unknown;
+  try {
+    body = await readBoundedJson(request);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return jsonResponse({ message: "Request body is too large." }, 413);
+    }
+    return jsonResponse({ message: "Invalid JSON payload." }, 400);
+  }
+
+  const parsed = submitEvaluationSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonResponse(
+      {
+        message: parsed.error.issues[0]?.message ?? "Check your rating and comment.",
+        issues: parsed.error.issues,
+      },
+      400,
+    );
+  }
+
+  const data = parsed.data;
+  if (data.website) {
+    return jsonResponse({ message: "Submission rejected." }, 400);
+  }
+
+  const barangay = barangayMicrositeBySlug.get(data.barangaySlug);
+  if (!barangay) {
+    return jsonResponse({ message: "Unknown barangay selected." }, 404);
+  }
+
+  const claims = await verifyResidentVerificationToken(data.verificationToken);
+  if (!claims || claims.barangaySlug !== barangay.slug) {
+    return jsonResponse(
+      { message: "Resident verification is missing, expired, or for a different barangay." },
+      401,
+    );
+  }
+
+  const ip = getClientIp(request);
+  const salt = getHashSalt();
+  const ipHash = await hashIdentifier(ip, salt);
+
+  if (!ipSubmissionLimiter.allow(ipHash)) {
+    return jsonResponse(
+      { message: "Too many submissions from this network. Please wait a minute and try again." },
+      429,
+    );
+  }
+  if (!userSubmissionLimiter.allow(claims.residentHash)) {
+    return jsonResponse(
+      { message: "Rate limit reached for this verified resident. Please try again later." },
+      429,
+    );
+  }
+
+  const officeType = getOfficeTypeForUnit(data.officeUnit);
+  const periodKey = getCurrentPeriodKey();
+
+  if (
+    evaluationStore.hasResidentRatedInPeriod(
+      claims.residentHash,
+      barangay.slug,
+      officeType,
+      periodKey,
+    )
+  ) {
+    return jsonResponse(
+      {
+        message: `You have already submitted an evaluation for ${barangay.name} (${officeType === "sk" ? "SK" : "Barangay Government"}) in ${periodKey}.`,
+      },
+      409,
+    );
+  }
+
+  const roster = barangayRosterBySlug.get(barangay.slug);
+  const knownOfficialNames = roster ? roster.officials.map((o) => o.name) : [];
+  const recentComments = evaluationStore.getRecentCommentsForBarangay(barangay.slug);
+
+  const screening = screenEvaluationComment({
+    comment: data.comment,
+    knownOfficialNames,
+    recentApprovedOrPendingComments: recentComments,
+  });
+
+  if (screening.blocked) {
+    return jsonResponse(
+      {
+        message:
+          screening.flags.find((f) => f.severity === "block")?.message ??
+          "Your comment was blocked by automated safety and privacy screening.",
+        flags: screening.flags,
+      },
+      422,
+    );
+  }
+
+  const aiDecision = await screenWithClaude({
+    barangayName: barangay.name,
+    officeUnit: data.officeUnit,
+    rating: data.rating,
+    comment: screening.normalizedComment,
+    automatedFlags: screening.flags,
+  });
+
+  const autoApprove =
+    isAutoApproveSafeEnabled() &&
+    aiDecision.label === "approve" &&
+    screening.flags.length === 0;
+
+  const status = autoApprove ? "approved" : "pending";
+  const nowIso = new Date().toISOString();
+  const id = `eval-${globalThis.crypto.randomUUID()}`;
+
+  const record: StoredEvaluationRecord = {
+    id,
+    barangaySlug: barangay.slug,
+    officeType,
+    officeUnit: data.officeUnit,
+    rating: data.rating,
+    comment: screening.normalizedComment,
+    status,
+    anonymousLabel: formatAnonymousLabel(claims.residentHash),
+    residentHash: claims.residentHash,
+    ipHash,
+    periodKey,
+    screeningFlags: screening.flags,
+    aiLabel: aiDecision.label,
+    aiReason: aiDecision.reason,
+    moderatedBy: autoApprove ? "auto-screen" : null,
+    moderatedAt: autoApprove ? nowIso : null,
+    createdAt: nowIso,
+  };
+
+  evaluationStore.addEvaluation(record);
+  evaluationStore.logAudit({
+    id: `audit-${globalThis.crypto.randomUUID()}`,
+    actorHash: claims.residentHash,
+    actorRole: "resident",
+    action: "submit_evaluation",
+    targetType: "evaluation",
+    targetId: record.id,
+    detail: {
+      barangaySlug: record.barangaySlug,
+      officeType: record.officeType,
+      aiLabel: record.aiLabel,
+      status: record.status,
+    },
+    createdAt: nowIso,
+  });
+
+  return jsonResponse(
+    {
+      ok: true,
+      id: record.id,
+      status: record.status,
+      anonymousLabel: record.anonymousLabel,
+      aiLabel: record.aiLabel,
+      message:
+        record.status === "approved"
+          ? "Thank you! Your anonymous evaluation has been published."
+          : "Thank you! Your anonymous evaluation is pending moderator review before publishing.",
+    },
+    201,
+  );
+}
+
+export default async function handler(request: Request): Promise<Response> {
+  if (request.method === "GET") return GET(request);
+  if (request.method === "POST") return POST(request);
+  return jsonResponse({ message: "Method not allowed." }, 405);
+}

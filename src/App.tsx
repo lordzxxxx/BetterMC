@@ -145,6 +145,8 @@ import {
 } from "./components/OfficeAndPesoPages";
 import { MicrositeHeader } from "./components/MicrositeHeader";
 import { ProfileEmergencyBar } from "./components/ProfileEmergencyBar";
+import { BarangayEvaluationPage } from "./components/BarangayEvaluationPage";
+import { EvaluationAdminPage } from "./components/EvaluationAdminPage";
 import { DownloadAllChecklistsButton, InteractiveChecklist } from "./components/InteractiveChecklist";
 import {
   buildBarangayChecklistSections,
@@ -6509,6 +6511,14 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                 <span>{profile.recordScope}</span>
               </div>
             </div>
+            <div className="barangay-eval-cta-strip">
+              <Link
+                className="button primary eval-cta-btn"
+                to={`/evaluations?barangay=${profile.slug}`}
+              >
+                Rate {profile.name} SK &amp; Barangay Offices <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <aside className="barangay-source-card">
             <span className="barangay-icon-tile">
@@ -9063,6 +9073,8 @@ export default function App() {
         <Route path="/jobs/:slug" element={<JobDetailPage />} />
         <Route path="/barangays" element={<BarangaysPage />} />
         <Route path="/barangays/:slug" element={<BarangayProfilePage />} />
+        <Route path="/evaluations" element={<BarangayEvaluationPage />} />
+        <Route path="/evaluations/admin" element={<EvaluationAdminPage />} />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/services/:category" element={<ServiceCategoryPage />} />
         <Route path="/participate" element={<ParticipatePage />} />

@@ -112,6 +112,65 @@ function devSubmissionsApiPlugin(env: Record<string, string>): Plugin {
   }
 }
 
+function devEvaluationsApiPlugin(env: Record<string, string>): Plugin {
+  const routes: Record<string, string> = {
+    '/api/evaluations/verify': '/api/evaluations/verify.ts',
+    '/api/evaluations/reply': '/api/evaluations/reply.ts',
+    '/api/evaluations/admin': '/api/evaluations/admin.ts',
+    '/api/evaluations': '/api/evaluations/index.ts',
+  }
+
+  return {
+    name: 'dev-evaluations-api',
+    configureServer(server) {
+      for (const [key, val] of Object.entries(env)) {
+        if (val && !process.env[key]) process.env[key] = val
+      }
+      server.middlewares.use((req, res, next) => {
+        const reqPath = (req.url || '').split('?')[0]
+        const target = routes[reqPath]
+        if (!target) return next()
+
+        const chunks: Buffer[] = []
+        req.on('data', (chunk) => chunks.push(Buffer.from(chunk)))
+        req.on('end', async () => {
+          try {
+            const mod = (await server.ssrLoadModule(target)) as {
+              default: (request: Request) => Promise<Response>
+            }
+            const host = req.headers.host || '127.0.0.1:5173'
+            const url = `http://${host}${req.url || reqPath}`
+            const headers = new Headers()
+            for (const [k, v] of Object.entries(req.headers)) {
+              if (typeof v === 'string') headers.set(k, v)
+              else if (Array.isArray(v)) headers.set(k, v.join(', '))
+            }
+            const bodyBuf = Buffer.concat(chunks)
+            const webReq = new Request(url, {
+              method: req.method || 'GET',
+              headers,
+              body:
+                req.method === 'GET' || req.method === 'HEAD' || bodyBuf.length === 0
+                  ? undefined
+                  : bodyBuf,
+            })
+            const webRes = await mod.default(webReq)
+            res.statusCode = webRes.status
+            webRes.headers.forEach((value, key) => res.setHeader(key, value))
+            const text = await webRes.text()
+            res.end(text)
+          } catch (err) {
+            console.error('[dev-evaluations-api] Error:', err)
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ message: 'Internal dev server error.' }))
+          }
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
@@ -123,7 +182,7 @@ export default defineConfig(({ mode }) => {
         usePolling: true
       }
     },
-    plugins: [react(), devSubmissionsApiPlugin(env)],
+    plugins: [react(), devSubmissionsApiPlugin(env), devEvaluationsApiPlugin(env)],
     build: {
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
