@@ -14,6 +14,7 @@ export type VerificationChallenge = {
   method: "otp_code" | "barangay_id_check";
   expiresAt: number;
   usedAt: number | null;
+  attempts: number;
 };
 
 export type AuditLogEntry = {
@@ -272,6 +273,14 @@ class InMemoryEvaluationStore {
       existing.usedAt = Date.now();
       this.verifications.set(id, existing);
     }
+  }
+
+  incrementChallengeAttempts(id: string): number {
+    const existing = this.verifications.get(id);
+    if (!existing) return 0;
+    existing.attempts += 1;
+    this.verifications.set(id, existing);
+    return existing.attempts;
   }
 
   logAudit(entry: AuditLogEntry): void {

@@ -68,47 +68,116 @@ export function getCurrentPeriodKey(date: Date = new Date()): string {
   return `${year}-Q${quarter}`;
 }
 
-export const verificationRequestSchema = z.object({
-  barangaySlug: z.string().trim().min(1).max(80),
-  method: z.enum(["otp_code", "barangay_id_check"]),
-  residentIdentifier: z.string().trim().min(4, "Enter at least 4 characters for residency check.").max(120),
-  barangayIdLast4: z.string().trim().max(16).optional().default(""),
-  website: z.string().max(0).optional().default(""),
-});
+export const verificationRequestSchema = z
+  .object({
+    barangaySlug: z
+      .string()
+      .trim()
+      .min(1, "Select a barangay.")
+      .max(80)
+      .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
+    method: z.enum(["otp_code", "barangay_id_check"]),
+    residentIdentifier: z
+      .string()
+      .trim()
+      .min(4, "Enter at least 4 characters for residency check.")
+      .max(120, "Identifier must be 120 characters or fewer.")
+      .refine(
+        (val) => !/[<>]/.test(val),
+        "Identifier cannot contain < or > characters.",
+      ),
+    barangayIdLast4: z.string().trim().max(16).optional().default(""),
+    website: z.string().max(0, "Invalid submission.").optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.method === "barangay_id_check") {
+      if (!/^[a-z0-9]{4,16}$/i.test(data.barangayIdLast4)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["barangayIdLast4"],
+          message:
+            "Enter 4 to 16 alphanumeric characters from your Barangay ID or Voter Stub.",
+        });
+      }
+    } else if (data.method === "otp_code") {
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.residentIdentifier);
+      const isPhMobile = /^(?:\+?63|0)9\d{9}$/.test(
+        data.residentIdentifier.replace(/[\s.-]/g, ""),
+      );
+      if (!isEmail && !isPhMobile) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["residentIdentifier"],
+          message:
+            "Enter a valid email address or Philippine mobile number (e.g. 09171234567).",
+        });
+      }
+    }
+  });
 
 export const verificationConfirmSchema = z.object({
-  barangaySlug: z.string().trim().min(1).max(80),
-  verificationId: z.string().trim().min(4).max(120),
-  code: z.string().trim().min(4).max(16),
+  step: z.literal("confirm").optional(),
+  barangaySlug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
+  verificationId: z
+    .string()
+    .trim()
+    .min(4)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/i, "Invalid verification session ID."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit numeric verification code."),
 });
 
 export const submitEvaluationSchema = z.object({
-  barangaySlug: z.string().trim().min(1, "Select a barangay.").max(80),
+  barangaySlug: z
+    .string()
+    .trim()
+    .min(1, "Select a barangay.")
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
   officeUnit: officeUnitSchema,
   rating: z.number().int().min(1, "Select a rating from 1 to 5.").max(5),
   comment: z
     .string()
     .trim()
     .min(10, "Please share at least 10 characters about the office's service.")
-    .max(800, "Comments are limited to 800 characters."),
+    .max(800, "Comments are limited to 800 characters.")
+    .refine(
+      (val) => val.replace(/[^a-z0-9]/gi, "").length >= 6,
+      "Please enter meaningful words describing the office's service.",
+    ),
   verificationToken: z.string().trim().min(8, "Complete private resident verification first."),
-  website: z.string().max(0).optional().default(""),
+  website: z.string().max(0, "Invalid submission.").optional().default(""),
 });
 
 export const submitRightOfReplySchema = z.object({
-  barangaySlug: z.string().trim().min(1).max(80),
+  barangaySlug: z
+    .string()
+    .trim()
+    .min(1, "Select a barangay.")
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
   officeType: officeTypeSchema,
   explanation: z
     .string()
     .trim()
     .min(20, "Explanation must be at least 20 characters.")
-    .max(1000, "Explanation must be under 1000 characters."),
+    .max(1000, "Explanation must be under 1000 characters.")
+    .refine((val) => !/<[^>]+>/.test(val), "HTML tags are not permitted."),
   improvementPlan: z
     .string()
     .trim()
     .min(20, "Improvement plan must be at least 20 characters.")
-    .max(1000, "Improvement plan must be under 1000 characters."),
-  website: z.string().max(0).optional().default(""),
+    .max(1000, "Improvement plan must be under 1000 characters.")
+    .refine((val) => !/<[^>]+>/.test(val), "HTML tags are not permitted."),
+  website: z.string().max(0, "Invalid submission.").optional().default(""),
 });
 
 export const adminModerationActionSchema = z.object({

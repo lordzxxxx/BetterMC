@@ -9,11 +9,13 @@ import {
 import {
   BodyTooLargeError,
   getClientIp,
+  getExpectedOfficeToken,
   getHashSalt,
   isAllowedEvaluationOrigin,
   isAuthorizedOfficeReply,
   jsonResponse,
   readBoundedJson,
+  replySubmissionLimiter,
 } from "../_evaluation/security.js";
 import { evaluationStore } from "../_evaluation/store.js";
 
@@ -26,10 +28,22 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ message: "Origin not permitted." }, 403);
   }
 
+  if (!getExpectedOfficeToken()) {
+    return jsonResponse({ message: "Office reply service is not configured." }, 503);
+  }
+
   if (!isAuthorizedOfficeReply(request)) {
     return jsonResponse(
       { message: "Office reply authorization token is required." },
       401,
+    );
+  }
+
+  const ipHash = await hashIdentifier(getClientIp(request), getHashSalt());
+  if (!replySubmissionLimiter.allow(ipHash)) {
+    return jsonResponse(
+      { message: "Too many reply submissions. Please wait a minute." },
+      429,
     );
   }
 
@@ -94,7 +108,6 @@ export async function POST(request: Request): Promise<Response> {
   };
 
   evaluationStore.addReply(reply);
-  const ipHash = await hashIdentifier(getClientIp(request), getHashSalt());
   evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash: ipHash,

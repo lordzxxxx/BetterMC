@@ -64,6 +64,10 @@ export function EvaluationAdminPage() {
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
+    if (!adminToken.trim()) {
+      setError("Enter the admin bearer token.");
+      return;
+    }
     await fetchQueue();
   }
 
@@ -74,6 +78,13 @@ export function EvaluationAdminPage() {
   ) {
     setError(null);
     setStatusMessage(null);
+    if (action === "edit" && targetType === "evaluation") {
+      const trimmed = editedText.trim();
+      if (trimmed.length < 10 || trimmed.length > 800) {
+        setError("Edited comment must be between 10 and 800 characters.");
+        return;
+      }
+    }
     try {
       const res = await fetch("/api/evaluations/admin", {
         method: "PATCH",
@@ -137,7 +148,7 @@ export function EvaluationAdminPage() {
               Enter the server-configured admin bearer token to review pending comments, AI
               moderation labels, and office replies.
             </p>
-            <form onSubmit={handleLogin} className="eval-form-grid">
+            <form onSubmit={handleLogin} className="eval-form-grid" noValidate>
               <label>
                 <span>Admin Bearer Token</span>
                 <input

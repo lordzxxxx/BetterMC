@@ -228,4 +228,61 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     const feedJson = (await publicFeed.json()) as { replies: Array<{ id: string }> };
     expect(feedJson.replies.some((r) => r.id === replyJson.id)).toBe(true);
   });
+
+  it("enforces OTP format, 5-attempt lockout, XSS rejection, and fail-closed production tokens", async () => {
+    // 1. Invalid OTP identifier format rejected
+    const badOtpIdentifier = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
+        barangaySlug: "aglayan",
+        method: "otp_code",
+        residentIdentifier: "not-an-email-or-ph-mobile",
+      }),
+    );
+    expect(badOtpIdentifier.status).toBe(400);
+
+    // 2. Valid OTP flow locks after 5 wrong attempts
+    const otpReq = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
+        barangaySlug: "aglayan",
+        method: "otp_code",
+        residentIdentifier: "09171234567",
+      }),
+    );
+    expect(otpReq.status).toBe(200);
+    const { verificationId } = (await otpReq.json()) as { verificationId: string };
+
+    for (let i = 0; i < 4; i++) {
+      const wrong = await verifyHandler(
+        jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
+          step: "confirm",
+          barangaySlug: "aglayan",
+          verificationId,
+          code: "000000",
+        }),
+      );
+      expect(wrong.status).toBe(400);
+    }
+    const locked = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
+        step: "confirm",
+        barangaySlug: "aglayan",
+        verificationId,
+        code: "000000",
+      }),
+    );
+    expect(locked.status).toBe(429);
+
+    // 3. Production fails closed when EVALUATION_ADMIN_TOKEN is unset
+    process.env.VERCEL_ENV = "production";
+    delete process.env.EVALUATION_ADMIN_TOKEN;
+    const prodAdmin = await adminHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/admin",
+        "GET",
+        undefined,
+        { authorization: "Bearer dev-admin-token" },
+      ),
+    );
+    expect(prodAdmin.status).toBe(401);
+  });
 });

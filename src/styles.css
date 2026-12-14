@@ -28163,6 +28163,15 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   margin-top: 14px;
 }
 
+.eval-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .eval-page {
   padding-bottom: 72px;
 }
@@ -28897,7 +28906,16 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 @media (max-width: 640px) {
-  .eval-page {
+  .eval-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eval-page {
     padding-bottom: 148px;
   }
 

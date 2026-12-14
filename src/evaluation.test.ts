@@ -89,6 +89,18 @@ describe("SK & Barangay Evaluation unit tests", () => {
     });
     expect(clean.blocked).toBe(false);
     expect(clean.flags).toHaveLength(0);
+
+    const xss = screenEvaluationComment({
+      comment: "Office service <script>alert(1)</script> javascript:void(0)",
+    });
+    expect(xss.blocked).toBe(true);
+    expect(xss.flags.some((f) => f.category === "spam")).toBe(true);
+
+    const spacedPhone = screenEvaluationComment({
+      comment: "Reach me on 0 9 1 7 1 2 3 4 5 6 7 for details.",
+    });
+    expect(spacedPhone.blocked).toBe(true);
+    expect(spacedPhone.flags.some((f) => f.category === "contact_detail")).toBe(true);
   });
 
   it("aggregates ratings separately for SK and Barangay Government, builds leaderboard and flags", () => {

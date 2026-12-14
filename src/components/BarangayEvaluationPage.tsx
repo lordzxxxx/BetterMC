@@ -21,6 +21,10 @@ import {
   DATA_PRIVACY_ACT_NOTICE,
   OFFICE_TYPE_LABELS,
   OFFICE_UNIT_META,
+  submitEvaluationSchema,
+  submitRightOfReplySchema,
+  verificationConfirmSchema,
+  verificationRequestSchema,
   type OfficePerformanceSummary,
   type OfficeType,
   type OfficeUnit,
@@ -100,6 +104,8 @@ export function BarangayEvaluationPage() {
   const [otpCode, setOtpCode] = useState("");
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState("");
 
   // Rating & comment form state
   const [officeUnit, setOfficeUnit] = useState<OfficeUnit>("barangay_captain");
@@ -114,6 +120,7 @@ export function BarangayEvaluationPage() {
   const [replyToken, setReplyToken] = useState("");
   const [replyExplanation, setReplyExplanation] = useState("");
   const [replyPlan, setReplyPlan] = useState("");
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [submittingReply, setSubmittingReply] = useState(false);
 
   const formSectionRef = useRef<HTMLElement | null>(null);
@@ -230,19 +237,27 @@ export function BarangayEvaluationPage() {
 
   async function handleRequestVerification(event: React.FormEvent) {
     event.preventDefault();
+    setVerifyError(null);
     setFormError(null);
+    const clientCheck = verificationRequestSchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      method: verifyMethod,
+      residentIdentifier,
+      barangayIdLast4,
+      website: honeypot,
+    });
+    if (!clientCheck.success) {
+      const msg = clientCheck.error.issues[0]?.message ?? "Check your verification details.";
+      setVerifyError(msg);
+      pushToast("error", msg);
+      return;
+    }
     setVerifying(true);
     try {
       const response = await fetch("/api/evaluations/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          barangaySlug: selectedBarangay.slug,
-          method: verifyMethod,
-          residentIdentifier,
-          barangayIdLast4,
-          website: "",
-        }),
+        body: JSON.stringify(clientCheck.data),
       });
       const json = (await response.json()) as {
         message?: string;
@@ -252,7 +267,7 @@ export function BarangayEvaluationPage() {
         previewCode?: string;
       };
       if (!response.ok) {
-        setFormError(json.message ?? "Verification failed.");
+        setVerifyError(json.message ?? "Verification failed.");
         pushToast("error", json.message ?? "Verification failed.");
         return;
       }
@@ -273,24 +288,33 @@ export function BarangayEvaluationPage() {
 
   async function handleConfirmOtp(event: React.FormEvent) {
     event.preventDefault();
+    setVerifyError(null);
     if (!otpVerificationId) return;
+    const confirmCheck = verificationConfirmSchema.safeParse({
+      step: "confirm",
+      barangaySlug: selectedBarangay.slug,
+      verificationId: otpVerificationId,
+      code: otpCode,
+    });
+    if (!confirmCheck.success) {
+      const msg = confirmCheck.error.issues[0]?.message ?? "Enter the 6-digit numeric code.";
+      setVerifyError(msg);
+      pushToast("error", msg);
+      return;
+    }
     setVerifying(true);
     try {
       const response = await fetch("/api/evaluations/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          step: "confirm",
-          barangaySlug: selectedBarangay.slug,
-          verificationId: otpVerificationId,
-          code: otpCode,
-        }),
+        body: JSON.stringify(confirmCheck.data),
       });
       const json = (await response.json()) as {
         message?: string;
         verificationToken?: string;
       };
       if (!response.ok || !json.verificationToken) {
+        setVerifyError(json.message ?? "Invalid verification code.");
         pushToast("error", json.message ?? "Invalid verification code.");
         return;
       }
@@ -310,8 +334,16 @@ export function BarangayEvaluationPage() {
       setFormError("Complete private resident verification first.");
       return;
     }
-    if (rating < 1 || rating > 5) {
-      setFormError("Select a star rating from 1 to 5.");
+    const evalCheck = submitEvaluationSchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      officeUnit,
+      rating,
+      comment,
+      verificationToken,
+      website: honeypot,
+    });
+    if (!evalCheck.success) {
+      setFormError(evalCheck.error.issues[0]?.message ?? "Check your rating and comment.");
       return;
     }
     setSubmitting(true);
@@ -319,14 +351,7 @@ export function BarangayEvaluationPage() {
       const response = await fetch("/api/evaluations", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          barangaySlug: selectedBarangay.slug,
-          officeUnit,
-          rating,
-          comment,
-          verificationToken,
-          website: "",
-        }),
+        body: JSON.stringify(evalCheck.data),
       });
       const json = (await response.json()) as { message?: string };
       if (!response.ok) {
@@ -347,6 +372,24 @@ export function BarangayEvaluationPage() {
 
   async function handleSubmitReply(event: React.FormEvent) {
     event.preventDefault();
+    setReplyError(null);
+    if (!replyToken.trim()) {
+      setReplyError("Office verification token is required.");
+      return;
+    }
+    const replyCheck = submitRightOfReplySchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      officeType: replyOfficeType,
+      explanation: replyExplanation,
+      improvementPlan: replyPlan,
+      website: honeypot,
+    });
+    if (!replyCheck.success) {
+      const msg = replyCheck.error.issues[0]?.message ?? "Check your explanation and plan.";
+      setReplyError(msg);
+      pushToast("error", msg);
+      return;
+    }
     setSubmittingReply(true);
     try {
       const response = await fetch("/api/evaluations/reply", {
@@ -355,16 +398,11 @@ export function BarangayEvaluationPage() {
           "content-type": "application/json",
           authorization: `Bearer ${replyToken.trim()}`,
         },
-        body: JSON.stringify({
-          barangaySlug: selectedBarangay.slug,
-          officeType: replyOfficeType,
-          explanation: replyExplanation,
-          improvementPlan: replyPlan,
-          website: "",
-        }),
+        body: JSON.stringify(replyCheck.data),
       });
       const json = (await response.json()) as { message?: string };
       if (!response.ok) {
+        setReplyError(json.message ?? "Could not submit official reply.");
         pushToast("error", json.message ?? "Could not submit official reply.");
         return;
       }
@@ -597,7 +635,17 @@ export function BarangayEvaluationPage() {
             <p className="eval-helper-text">
               Official replies are reviewed by moderators before publishing alongside community feedback.
             </p>
-            <form onSubmit={handleSubmitReply} className="eval-form-grid">
+            <form onSubmit={handleSubmitReply} className="eval-form-grid" noValidate>
+              <input
+                type="text"
+                className="eval-honeypot"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
               <label>
                 <span>Office Verification Token</span>
                 <input
@@ -609,7 +657,7 @@ export function BarangayEvaluationPage() {
                 />
               </label>
               <label>
-                <span>Explanation (min 20 characters)</span>
+                <span>Explanation (20–1000 characters)</span>
                 <textarea
                   required
                   minLength={20}
@@ -619,9 +667,10 @@ export function BarangayEvaluationPage() {
                   onChange={(e) => setReplyExplanation(e.target.value)}
                   placeholder="Explain service delays or context factually without blaming residents..."
                 />
+                <span className="eval-char-counter">{replyExplanation.length} / 1000 characters</span>
               </label>
               <label>
-                <span>Concrete Improvement Plan (min 20 characters)</span>
+                <span>Concrete Improvement Plan (20–1000 characters)</span>
                 <textarea
                   required
                   minLength={20}
@@ -631,7 +680,14 @@ export function BarangayEvaluationPage() {
                   onChange={(e) => setReplyPlan(e.target.value)}
                   placeholder="Specify timelines, posted schedules, or actions the office will take..."
                 />
+                <span className="eval-char-counter">{replyPlan.length} / 1000 characters</span>
               </label>
+              {replyError ? (
+                <div className="eval-inline-warning" role="alert">
+                  <AlertTriangle size={16} aria-hidden="true" />
+                  <span>{replyError}</span>
+                </div>
+              ) : null}
               <div className="eval-form-actions">
                 <button type="submit" className="button primary eval-cta-btn" disabled={submittingReply}>
                   {submittingReply ? "Submitting..." : "Submit Official Reply for Approval"}
@@ -771,20 +827,36 @@ export function BarangayEvaluationPage() {
                 </div>
 
                 {!otpVerificationId ? (
-                  <form onSubmit={handleRequestVerification} className="eval-form-grid">
+                  <form onSubmit={handleRequestVerification} className="eval-form-grid" noValidate>
+                    <input
+                      type="text"
+                      className="eval-honeypot"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
                     <label>
                       <span>
                         {verifyMethod === "barangay_id_check"
                           ? "Private Resident Key (e.g. email or voter/household code)"
-                          : "Email or Mobile Identifier (hashed only)"}
+                          : "Email or PH Mobile Number (hashed only)"}
                       </span>
                       <input
                         type="text"
                         required
                         minLength={4}
+                        maxLength={120}
+                        aria-invalid={Boolean(verifyError)}
                         value={residentIdentifier}
                         onChange={(e) => setResidentIdentifier(e.target.value)}
-                        placeholder="Used only for one-way duplicate prevention"
+                        placeholder={
+                          verifyMethod === "barangay_id_check"
+                            ? "Used only for one-way duplicate prevention"
+                            : "e.g. resident@example.com or 09171234567"
+                        }
                       />
                     </label>
                     {verifyMethod === "barangay_id_check" ? (
@@ -794,11 +866,19 @@ export function BarangayEvaluationPage() {
                           type="text"
                           required
                           minLength={4}
+                          maxLength={16}
+                          aria-invalid={Boolean(verifyError)}
                           value={barangayIdLast4}
                           onChange={(e) => setBarangayIdLast4(e.target.value)}
                           placeholder="e.g. 4821"
                         />
                       </label>
+                    ) : null}
+                    {verifyError ? (
+                      <div className="eval-inline-warning" role="alert">
+                        <AlertTriangle size={16} aria-hidden="true" />
+                        <span>{verifyError}</span>
+                      </div>
                     ) : null}
                     <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
                       {verifying
@@ -809,7 +889,7 @@ export function BarangayEvaluationPage() {
                     </button>
                   </form>
                 ) : (
-                  <form onSubmit={handleConfirmOtp} className="eval-form-grid">
+                  <form onSubmit={handleConfirmOtp} className="eval-form-grid" noValidate>
                     {otpPreviewHint ? (
                       <p className="eval-info-banner" role="status">
                         Preview/Dev One-Time Code: <strong>{otpPreviewHint}</strong>
@@ -819,14 +899,23 @@ export function BarangayEvaluationPage() {
                       <span>Enter 6-Digit One-Time Code</span>
                       <input
                         type="text"
+                        inputMode="numeric"
+                        pattern="\d{6}"
                         required
-                        minLength={4}
-                        maxLength={16}
+                        minLength={6}
+                        maxLength={6}
+                        aria-invalid={Boolean(verifyError)}
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="6-digit code"
+                        placeholder="6-digit numeric code"
                       />
                     </label>
+                    {verifyError ? (
+                      <div className="eval-inline-warning" role="alert">
+                        <AlertTriangle size={16} aria-hidden="true" />
+                        <span>{verifyError}</span>
+                      </div>
+                    ) : null}
                     <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
                       {verifying ? "Confirming..." : "Confirm Code"}
                     </button>

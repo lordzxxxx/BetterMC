@@ -36,6 +36,13 @@ const PHONE_PATTERNS = [
   /\b(?:\+?63|0)9\d{2}[\s.-]?\d{3}[\s.-]?\d{4}\b/i,
   /\b(?:\(0\d{2}\)|0\d{2})[\s.-]?\d{3}[\s.-]?\d{4}\b/i,
   /\b\d{3}[\s.-]\d{4}\b/,
+  /(?:\+?63|0)\s*9(?:\s*\d){9}\b/,
+];
+
+const XSS_OR_INJECTION_PATTERNS = [
+  /<\s*\/?\s*(?:script|iframe|object|embed|svg|img|a|style|link|meta)\b/i,
+  /\b(?:javascript|vbscript|data:text\/html)\s*:/i,
+  /\bon(?:error|load|click|mouseover|focus)\s*=/i,
 ];
 
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
@@ -173,6 +180,15 @@ export function screenEvaluationComment(options: ScreenCommentOptions): Screenin
   const normalizedComment = sanitizeCommentText(options.comment);
   const lower = normalizedComment.toLowerCase();
   const flags: ScreeningFlag[] = [];
+
+  // 0. HTML / XSS script injection check -> block
+  if (XSS_OR_INJECTION_PATTERNS.some((pattern) => pattern.test(normalizedComment))) {
+    flags.push({
+      category: "spam",
+      severity: "block",
+      message: "HTML tags, scripts, and unsafe URIs are not permitted.",
+    });
+  }
 
   // 1. Contact details (phone numbers & emails) -> block
   if (PHONE_PATTERNS.some((pattern) => pattern.test(normalizedComment)) || EMAIL_PATTERN.test(normalizedComment)) {

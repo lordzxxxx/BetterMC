@@ -65,7 +65,11 @@ export function isAllowedEvaluationOrigin(request: Request): boolean {
 }
 
 export function getHashSalt(): string {
-  return process.env.EVALUATION_HASH_SALT || DEFAULT_DEV_SALT;
+  if (process.env.EVALUATION_HASH_SALT) return process.env.EVALUATION_HASH_SALT;
+  if (process.env.VERCEL_ENV === "production") {
+    throw new Error("EVALUATION_HASH_SALT must be configured in production.");
+  }
+  return DEFAULT_DEV_SALT;
 }
 
 export function getClientIp(request: Request): string {
@@ -83,6 +87,7 @@ export { SlidingWindowRateLimiter };
 export const ipSubmissionLimiter = new SlidingWindowRateLimiter(60_000, 30);
 export const userSubmissionLimiter = new SlidingWindowRateLimiter(600_000, 4);
 export const verificationLimiter = new SlidingWindowRateLimiter(60_000, 8);
+export const replySubmissionLimiter = new SlidingWindowRateLimiter(60_000, 6);
 
 async function hmacSign(payload: string, secret: string): Promise<string> {
   const key = await globalThis.crypto.subtle.importKey(
@@ -102,7 +107,7 @@ async function hmacSign(payload: string, secret: string): Promise<string> {
     .join("");
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) {
@@ -161,8 +166,10 @@ export async function verifyResidentVerificationToken(
   }
 }
 
-export function getExpectedAdminToken(): string {
-  return process.env.EVALUATION_ADMIN_TOKEN || "dev-admin-token";
+export function getExpectedAdminToken(): string | null {
+  if (process.env.EVALUATION_ADMIN_TOKEN) return process.env.EVALUATION_ADMIN_TOKEN;
+  if (process.env.VERCEL_ENV === "production") return null;
+  return "dev-admin-token";
 }
 
 export function isAuthorizedAdmin(request: Request): {
@@ -180,12 +187,17 @@ export function isAuthorizedAdmin(request: Request): {
   return { authorized: true, role: "admin" };
 }
 
+export function getExpectedOfficeToken(): string | null {
+  if (process.env.EVALUATION_OFFICE_TOKEN) return process.env.EVALUATION_OFFICE_TOKEN;
+  if (process.env.VERCEL_ENV === "production") return null;
+  return "dev-office-token";
+}
+
 export function isAuthorizedOfficeReply(request: Request): boolean {
-  const expected = process.env.EVALUATION_OFFICE_TOKEN || "dev-office-token";
+  const expected = getExpectedOfficeToken();
   const authHeader = request.headers.get("authorization") ?? "";
   const token = authHeader.startsWith("Bearer ")
     ? authHeader.slice("Bearer ".length).trim()
     : "";
-  // In local dev without custom token, allow the dev-office-token or explicit header
   return Boolean(token && expected && timingSafeEqual(token, expected));
 }

@@ -12,6 +12,7 @@ import {
   issueResidentVerificationToken,
   jsonResponse,
   readBoundedJson,
+  timingSafeEqual,
   verificationLimiter,
 } from "../_evaluation/security.js";
 import { evaluationStore } from "../_evaluation/store.js";
@@ -68,13 +69,24 @@ export async function POST(request: Request): Promise<Response> {
       !challenge ||
       challenge.barangaySlug !== barangaySlug ||
       challenge.usedAt !== null ||
-      challenge.expiresAt < Date.now()
+      challenge.expiresAt < Date.now() ||
+      challenge.attempts >= 5
     ) {
-      return jsonResponse({ message: "Verification code expired or invalid." }, 400);
+      return jsonResponse(
+        { message: "Verification code expired, locked, or invalid. Request a new code." },
+        400,
+      );
     }
 
     const codeHash = await hashIdentifier(code, salt);
-    if (codeHash !== challenge.codeHash) {
+    if (!timingSafeEqual(codeHash, challenge.codeHash)) {
+      const attempts = evaluationStore.incrementChallengeAttempts(verificationId);
+      if (attempts >= 5) {
+        return jsonResponse(
+          { message: "Too many incorrect attempts. Please request a new verification code." },
+          429,
+        );
+      }
       return jsonResponse({ message: "Incorrect verification code." }, 400);
     }
 
@@ -149,6 +161,7 @@ export async function POST(request: Request): Promise<Response> {
     method: "otp_code",
     expiresAt: Date.now() + 10 * 60 * 1000,
     usedAt: null,
+    attempts: 0,
   });
 
   // In production with RESEND_API_KEY and email identifier, send OTP via email;

@@ -1,4 +1,8 @@
-import { hashIdentifier, sanitizeCommentText } from "../../src/evaluation/screening.js";
+import {
+  hashIdentifier,
+  sanitizeCommentText,
+  screenEvaluationComment,
+} from "../../src/evaluation/screening.js";
 import { adminModerationActionSchema } from "../../src/evaluation/types.js";
 import { isAutoApproveSafeEnabled } from "../_evaluation/aiModeration.js";
 import {
@@ -65,11 +69,27 @@ export async function PATCH(request: Request): Promise<Response> {
   const actorHash = await hashIdentifier(getClientIp(request), getHashSalt());
 
   if (targetType === "evaluation") {
+    let safeEditedComment: string | undefined;
+    if (editedComment) {
+      const screened = screenEvaluationComment({ comment: editedComment });
+      if (screened.blocked) {
+        return jsonResponse(
+          {
+            message:
+              screened.flags.find((f) => f.severity === "block")?.message ??
+              "Edited comment violates privacy or safety rules.",
+          },
+          422,
+        );
+      }
+      safeEditedComment = screened.normalizedComment;
+    }
+
     const nextStatus =
       action === "approve" ? "approved" : action === "reject" ? "rejected" : undefined;
     const updated = evaluationStore.updateEvaluation(id, {
       ...(nextStatus ? { status: nextStatus, moderatedBy: "admin", moderatedAt: nowIso } : {}),
-      ...(editedComment ? { comment: sanitizeCommentText(editedComment) } : {}),
+      ...(safeEditedComment ? { comment: safeEditedComment } : {}),
       ...(reason ? { aiReason: sanitizeCommentText(reason) } : {}),
     });
     if (!updated) {
