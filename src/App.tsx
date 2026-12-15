@@ -1105,7 +1105,29 @@ function Layout({ children }: { children: ReactNode }) {
     const recording = pathname.startsWith("/recordings/")
       ? civicRecordings.find((item) => pathname === `/recordings/${item.id}`)
       : undefined;
-    const metadata = recording
+    const isEvalRoute =
+      pathname === "/evaluations" ||
+      pathname === "/evaluations/embed" ||
+      (typeof window !== "undefined" &&
+        isEvaluationSubdomain(window.location.hostname, search) &&
+        pathname !== "/admin");
+    const evalBarangayParam = isEvalRoute
+      ? new URLSearchParams(search).get("barangay") || "casisang"
+      : null;
+    const evalBarangay = evalBarangayParam
+      ? barangayMicrositeBySlug.get(evalBarangayParam) ?? barangayMicrosites[0]
+      : undefined;
+    const metadata = isEvalRoute && evalBarangay
+      ? {
+          title: `Barangay ${evalBarangay.name} Office Evaluation · BetterMC`,
+          description: `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${evalBarangay.name}, Malaybalay City.`,
+        }
+      : pathname === "/evaluations/admin"
+        ? {
+            title: "Evaluation Moderation Queue · BetterMC",
+            description: "Moderator review queue for SK & Barangay evaluations and office right-of-reply submissions.",
+          }
+        : recording
       ? { title: `${recording.title} | BetterMC`, description: `${recording.category} video published by ${recording.publisher}. Watch the source recording and check its original Facebook page.` }
       : jobDetailMatch
         ? { title: `${jobDetailMatch.title} | PESO Malaybalay · BetterMC`, description: `${jobDetailMatch.employer} — ${jobDetailMatch.location}` }

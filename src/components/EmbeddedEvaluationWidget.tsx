@@ -5,6 +5,7 @@ import { barangayMicrosites } from "../barangayProfiles";
 import {
   getPerformanceStatusLabel,
   getPerformanceTone,
+  getPerformanceUrgencyText,
 } from "../evaluation/aggregation";
 import { evaluationSubdomainUrlForBarangay } from "../evaluation/subdomain";
 import {
@@ -175,8 +176,8 @@ export function EmbeddedEvaluationWidget({
                     </div>
                     <strong className="eval-spotlight-name">Barangay {item.barangayName}</strong>
                     <span className="eval-spotlight-office">
-                      {OFFICE_TYPE_LABELS[item.officeType]} · {item.reviewCount}{" "}
-                      {item.reviewCount === 1 ? "review" : "reviews"}
+                      {OFFICE_TYPE_LABELS[item.officeType]} ·{" "}
+                      {getPerformanceUrgencyText(item.performanceStatus)}
                     </span>
                   </Link>
                 );
@@ -234,7 +235,7 @@ export function EmbeddedEvaluationWidget({
             <span className="eval-embed-block-label">Latest Community Comment</span>
             <div className="eval-embed-quote">
               <div className="eval-embed-quote-meta">
-                <strong>{latestComment.anonymousLabel}</strong>
+                <code className="eval-code eval-anon-label">{latestComment.anonymousLabel}</code>
                 <span className="eval-unit-chip">
                   {OFFICE_UNIT_META[latestComment.officeUnit].label}
                 </span>
@@ -242,7 +243,7 @@ export function EmbeddedEvaluationWidget({
                   {latestComment.rating.toFixed(1)} ★
                 </span>
               </div>
-              <p>“{latestComment.comment}”</p>
+              <blockquote className="eval-quote-text">“{latestComment.comment}”</blockquote>
             </div>
           </div>
         ) : null}

@@ -28172,10 +28172,18 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   pointer-events: none;
 }
 
+/* Shared BetterMC Design System Hue (218deg) + UI Craft Rules */
 .eval-page,
 .eval-embed-section {
-  --eval-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --eval-font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --eval-hue: 218;
+  --eval-ink: var(--ink, hsl(218 54% 14%));
+  --eval-muted: var(--muted, hsl(218 22% 38%));
+  --eval-line: var(--line, hsl(218 38% 86%));
+  --eval-accent: var(--blue, hsl(218 79% 34%));
+  --eval-accent-hover: hsl(218 81% 28%);
+  --eval-card-pad: clamp(24px, 2.8vw, 32px);
+  --eval-font-display: "Plus Jakarta Sans", var(--font-kapwa-sans);
+  --eval-font-body: "DM Sans", var(--font-kapwa-sans);
   --eval-spring: linear(
     0, 0.006, 0.025 2.1%, 0.101 4.7%, 0.613 11.7%,
     0.852 15.5%, 0.978 19.4%, 1.029 21.6%, 1.054 23.9%,
@@ -28183,18 +28191,44 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
     1.001 50.2%, 1 100%
   );
   font-family: var(--eval-font-body);
+  color: var(--eval-ink);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
+/* Rule 11: Always keep a crisp, unmistakable keyboard focus ring */
+.eval-page :is(button, a, input, select, textarea):focus-visible,
+.eval-embed-section :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--eval-accent);
+  outline-offset: 2px;
+}
+
+.eval-hero :is(button, a):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* Rule 15 (svh) + Rule 6 (eased multi-stop scrim) + Rule 8 (isolation group) + Rule 12 (no horizontal scroll) */
 .eval-page {
   position: relative;
-  min-height: 100vh;
+  isolation: isolate;
+  min-height: 100svh;
   padding-bottom: 92px;
   background:
     linear-gradient(
       180deg,
-      rgba(226, 238, 255, 0.72) 0%,
-      rgba(238, 246, 255, 0.80) 44%,
-      rgba(232, 242, 255, 0.86) 100%
+      hsl(218 92% 95% / 0.72) 0%,
+      hsl(218 92% 95% / 0.74) 19%,
+      hsl(218 92% 96% / 0.77) 34%,
+      hsl(218 92% 96% / 0.80) 47%,
+      hsl(218 92% 96% / 0.82) 56.5%,
+      hsl(218 92% 96% / 0.84) 65%,
+      hsl(218 92% 96% / 0.85) 73%,
+      hsl(218 92% 96% / 0.86) 80.2%,
+      hsl(218 92% 96% / 0.87) 86.1%,
+      hsl(218 92% 96% / 0.88) 91%,
+      hsl(218 92% 96% / 0.89) 95.2%,
+      hsl(218 92% 96% / 0.90) 100%
     ),
     url("/images/malaybalay-city-hall-background.webp") center 34% / cover no-repeat fixed;
 }
@@ -28208,27 +28242,38 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   letter-spacing: -0.028em;
 }
 
+/* Rule 6: Eased multi-stop hero scrim gradient in hue 218deg */
 .eval-hero {
   position: relative;
+  isolation: isolate;
   padding-top: 52px;
   padding-bottom: 52px;
   background:
     linear-gradient(
       128deg,
-      rgba(7, 26, 61, 0.88) 0%,
-      rgba(15, 50, 120, 0.78) 54%,
-      rgba(24, 78, 168, 0.60) 100%
+      hsl(218 79% 13% / 0.90) 0%,
+      hsl(218 78% 15% / 0.87) 19%,
+      hsl(218 77% 18% / 0.83) 34%,
+      hsl(218 76% 21% / 0.78) 47%,
+      hsl(218 75% 24% / 0.73) 56.5%,
+      hsl(218 74% 27% / 0.69) 65%,
+      hsl(218 73% 30% / 0.65) 73%,
+      hsl(218 72% 33% / 0.62) 80.2%,
+      hsl(218 71% 35% / 0.59) 86.1%,
+      hsl(218 70% 37% / 0.57) 91%,
+      hsl(218 70% 38% / 0.56) 95.2%,
+      hsl(218 70% 39% / 0.55) 100%
     ),
     url("/images/malaybalay-city-hall-background.webp") center 42% / cover no-repeat;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 1px solid hsl(218 100% 98% / 0.24);
   color: #ffffff;
 }
 
 .eval-hero .eyebrow {
   font-family: var(--eval-font-display);
-  color: #dbeafe;
+  color: hsl(218 100% 92%);
   letter-spacing: 0.08em;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -28240,14 +28285,15 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-hero p {
-  color: #e6f0ff;
+  color: hsl(218 90% 95%);
   font-size: 1rem;
+  font-weight: 500;
   line-height: 1.62;
   max-width: 58ch;
 }
 
 .eval-hero .eval-back-link {
-  color: #dbeafe;
+  color: hsl(218 100% 92%);
 }
 
 .eval-hero .eval-back-link:hover {
@@ -28268,7 +28314,7 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   margin-top: 26px;
 }
 
-/* Clean, Minimal Matte Liquid Glass Buttons (Zero Jelly Gloss) */
+/* Rule 5 (buttons on one line) + Rule 3 (GPU-only transform/opacity) + Rule 16 (hue-tinted shadows) */
 .eval-cta-btn {
   position: relative;
   min-height: 44px;
@@ -28279,42 +28325,39 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition:
-    transform 260ms var(--ease-out),
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    color 180ms ease;
+  transition: transform 240ms var(--ease-out), opacity 180ms ease;
 }
 
-/* Primary: Refined Matte Translucent Sapphire */
+/* Primary: BetterMC Design System Accent + Hue-Tinted Shadow */
 .eval-page .button.primary.eval-cta-btn,
 .eval-embed-card .button.primary.eval-cta-btn {
-  background: rgba(18, 62, 155, 0.92);
-  border: 1px solid rgba(18, 62, 155, 0.96);
+  background: var(--eval-accent);
+  border: 1px solid var(--eval-accent);
   color: #ffffff;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 2px 10px rgba(15, 42, 82, 0.14);
+  box-shadow: 0 4px 14px hsl(218 79% 28% / 0.24);
 }
 
 .eval-page .button.primary.eval-cta-btn:hover:not(:disabled),
 .eval-embed-card .button.primary.eval-cta-btn:hover:not(:disabled) {
-  background: #0f3585;
-  border-color: #0f3585;
-  box-shadow: 0 6px 18px rgba(15, 42, 82, 0.18);
+  background: var(--eval-accent-hover);
+  border-color: var(--eval-accent-hover);
+  box-shadow: 0 8px 20px hsl(218 82% 24% / 0.30);
 }
 
 .eval-page .button.primary.eval-cta-btn:disabled,
 .eval-embed-card .button.primary.eval-cta-btn:disabled {
-  background: rgba(148, 163, 184, 0.28);
-  border-color: rgba(148, 163, 184, 0.32);
-  color: #64748b;
+  background: hsl(218 24% 84% / 0.55);
+  border-color: hsl(218 24% 76% / 0.55);
+  color: hsl(218 20% 42%);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -28427,18 +28470,19 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .eval-admin-login,
 .eval-admin-toolbar,
 .eval-queue-section {
-  padding: clamp(24px, 3vw, 34px);
+  isolation: isolate;
+  min-width: 0;
+  padding: var(--eval-card-pad);
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(242, 248, 255, 0.68) 100%);
-  backdrop-filter: blur(26px) saturate(175%);
-  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border: 1px solid hsl(218 100% 99% / 0.88);
+  background: linear-gradient(145deg, hsl(218 100% 99% / 0.84) 0%, hsl(218 82% 96% / 0.70) 100%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
-    0 18px 44px rgba(10, 31, 68, 0.09),
-    0 1px 2px rgba(10, 31, 68, 0.05);
-  animation: evalSpringIn 620ms var(--eval-spring) both;
+    inset 0 1px 0 hsl(218 100% 100% / 0.98),
+    0 18px 42px hsl(218 74% 22% / 0.09),
+    0 1px 2px hsl(218 74% 22% / 0.05);
+  animation: evalSpringIn 560ms var(--eval-spring) both;
 }
 
 .eval-main > :nth-child(2) { animation-delay: 55ms; }
@@ -28448,11 +28492,9 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 
 @keyframes evalSpringIn {
   from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.988);
+    transform: translateY(10px) scale(0.992);
   }
   to {
-    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
@@ -28591,10 +28633,9 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .eval-form-grid select:focus,
 .eval-form-grid textarea:focus,
 .eval-embed-picker select:focus {
-  outline: none;
-  border-color: #123e9b;
+  border-color: var(--eval-accent);
   background-color: #ffffff;
-  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 3px rgba(18, 62, 155, 0.14);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 3px hsl(218 79% 34% / 0.16);
 }
 
 .eval-search-field input {
@@ -28605,10 +28646,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   -webkit-backdrop-filter: none;
   padding: 8px 0;
   min-height: 44px;
-}
-
-.eval-search-field input:focus {
-  outline: none;
 }
 
 .eval-office-split {
@@ -28680,24 +28717,75 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .eval-status-badge.is-good {
   background: #15803d;
   color: #ffffff;
+  box-shadow: 0 4px 12px hsl(142 76% 24% / 0.24);
 }
 
 .eval-status-badge.is-tone-moderate,
 .eval-status-badge.is-needs_attention {
   background: #c2410c;
   color: #ffffff;
+  box-shadow: 0 4px 12px hsl(21 88% 30% / 0.24);
 }
 
 .eval-status-badge.is-tone-not_performing,
 .eval-status-badge.is-low_rated {
   background: #b91c1c;
   color: #ffffff;
+  box-shadow: 0 4px 12px hsl(0 76% 32% / 0.24);
 }
 
 .eval-status-badge.is-tone-inactive,
 .eval-status-badge.is-inactive {
-  background: #475569;
+  background: hsl(218 22% 36%);
   color: #ffffff;
+  box-shadow: 0 3px 10px hsl(218 32% 24% / 0.18);
+}
+
+/* Rule 7: Slashed zeros in code/IDs */
+.eval-code,
+.eval-page code,
+.eval-embed-section code {
+  font-family: var(--font-kapwa-mono);
+  font-variant-numeric: slashed-zero tabular-nums;
+  font-feature-settings: "zero" 1, "tnum" 1;
+}
+
+/* Rule 9: Highlights stick out past the text alignment rail */
+.eval-highlight,
+.eval-page mark {
+  display: inline;
+  margin-inline: -0.22em;
+  padding-inline: 0.22em;
+  padding-block: 0.06em;
+  border-radius: 5px;
+  background: hsl(218 92% 92%);
+  color: var(--eval-ink);
+}
+
+/* Rule 17: Hang the quote marks */
+.eval-quote-text {
+  margin: 0;
+  hanging-punctuation: first last;
+  text-indent: -0.42em;
+  padding-left: 0.42em;
+  overflow-wrap: anywhere;
+}
+
+/* Rule 13: No thin small text */
+.eval-review-count,
+.eval-helper-text,
+.eval-comment-foot,
+.eval-char-counter,
+.eval-inbox-hint,
+.eval-spotlight-office,
+.eval-embed-sub {
+  font-weight: 500;
+  color: var(--eval-muted);
+}
+
+.eval-urgency-copy {
+  font-weight: 600;
+  color: var(--eval-ink);
 }
 
 .eval-score-row {
@@ -28954,10 +29042,9 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-verify-fields input:focus {
-  outline: none;
-  border-color: #123e9b;
+  border-color: var(--eval-accent);
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(18, 62, 155, 0.12);
+  box-shadow: 0 0 0 3px hsl(218 79% 34% / 0.16);
 }
 
 .eval-verify-submit-wrap {
@@ -29151,12 +29238,14 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
-  color: #475569;
+  color: var(--eval-muted);
   font-family: var(--eval-font-display);
   font-weight: 600;
   font-size: 0.83rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: transform 180ms var(--ease-out), opacity 160ms ease;
 }
 
 .eval-tab-btn.is-active {
@@ -29387,12 +29476,13 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-toast {
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(15, 29, 53, 0.18);
+  box-shadow: 0 12px 30px hsl(218 65% 18% / 0.22);
   font-size: 0.88rem;
   font-weight: 600;
   animation: evalToastIn 200ms var(--ease-out);
@@ -29572,21 +29662,28 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-embed-card {
-  padding: clamp(22px, 3vw, 30px);
+  isolation: isolate;
+  min-width: 0;
+  padding: var(--eval-card-pad);
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.84);
+  border: 1px solid hsl(218 100% 99% / 0.86);
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(238, 246, 255, 0.74) 100%),
+    linear-gradient(
+      145deg,
+      hsl(218 100% 99% / 0.86) 0%,
+      hsl(218 88% 97% / 0.81) 45%,
+      hsl(218 82% 96% / 0.76) 100%
+    ),
     url("/images/malaybalay-city-hall-background.webp") center 45% / cover no-repeat;
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 18px 42px rgba(10, 31, 68, 0.09),
-    0 1px 2px rgba(10, 31, 68, 0.04);
+    inset 0 1px 0 hsl(218 100% 100% / 0.96),
+    0 18px 42px hsl(218 74% 22% / 0.09),
+    0 1px 2px hsl(218 74% 22% / 0.05);
   display: grid;
-  gap: 18px;
-  animation: evalCardIn 320ms var(--ease-out) both;
+  gap: 20px;
+  animation: evalSpringIn 560ms var(--eval-spring) both;
 }
 
 .eval-embed-block {
@@ -29823,15 +29920,16 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-preset-chip {
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   border: 1px solid #fca5a5;
   background: #ffffff;
   color: #991b1b;
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: transform 160ms var(--ease-out), background-color 140ms ease;
 }
 
 .eval-preset-chip:hover {
@@ -29864,11 +29962,13 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: #b45309;
 }
 
-.eval-embed-quote p {
+.eval-embed-quote p,
+.eval-embed-quote blockquote {
   margin: 0;
-  font-size: 0.9rem;
-  color: #1e293b;
-  line-height: 1.5;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--eval-ink);
+  line-height: 1.55;
 }
 
 .eval-embed-actions {

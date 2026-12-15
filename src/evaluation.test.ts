@@ -5,6 +5,7 @@ import {
   getLeaderboard,
   getPerformanceStatusLabel,
   getPerformanceTone,
+  getPerformanceUrgencyText,
 } from "./evaluation/aggregation";
 import {
   formatAnonymousLabel,
@@ -203,5 +204,9 @@ describe("SK & Barangay Evaluation unit tests", () => {
     expect(getPerformanceStatusLabel("needs_attention")).toBe("Needs attention");
     expect(getPerformanceStatusLabel("low_rated")).toBe("Not performing");
     expect(getPerformanceStatusLabel("inactive")).toBe("No activity yet");
+
+    expect(getPerformanceUrgencyText("top_performing")).toMatch(/strong/i);
+    expect(getPerformanceUrgencyText("needs_attention")).toMatch(/improvement advised/i);
+    expect(getPerformanceUrgencyText("low_rated")).toMatch(/urgent improvement needed/i);
   });
 });

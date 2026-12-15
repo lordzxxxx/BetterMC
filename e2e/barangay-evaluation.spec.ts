@@ -30,7 +30,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     ).toBeVisible();
 
     // Submit valid constructive feedback
-    const uniqueComment = `Aglayan SK youth reading room hours were helpful this quarter (${Date.now()}).`;
+    const uniqueComment = `Aglayan SK youth reading room hours were helpful this quarter (${testInfo.project.name}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}).`;
     await page.getByLabel(/Office to Evaluate/i).selectOption("sk_chairperson");
     await page.getByRole("button", { name: /Rate 5 out of 5 stars/i }).click();
     await page.getByLabel(/Constructive Feedback/i).fill(uniqueComment);
@@ -209,5 +209,50 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await expect(redOfficeBadge).toBeVisible();
     expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
     expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(185, 28, 28)");
+
+    // 4. Verify UI craft rules: meta/OG preview image, single-line buttons, slashed zeros in code,
+    // isolation group, no thin small text, hanging quotes, urgency in words, and no sideways scroll
+    await page.goto("/evaluations?barangay=casisang");
+    expect(await page.title()).toContain("Barangay Casisang Office Evaluation");
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(ogImage).toContain("/images/bettermc-og-preview.png");
+    expect(fs.existsSync(path.join(process.cwd(), "public/images/bettermc-og-preview.png"))).toBe(true);
+    expect(await page.locator('meta[name="twitter:card"]').getAttribute("content")).toBe("summary_large_image");
+
+    const ctaWhiteSpace = await page
+      .locator(".eval-cta-btn")
+      .first()
+      .evaluate((el) => getComputedStyle(el).whiteSpace);
+    expect(ctaWhiteSpace).toBe("nowrap");
+
+    const codeNumeric = await page
+      .locator(".eval-code")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontVariantNumeric);
+    expect(codeNumeric).toContain("slashed-zero");
+
+    const pageIsolation = await page
+      .locator(".eval-page")
+      .evaluate((el) => getComputedStyle(el).isolation);
+    expect(pageIsolation).toBe("isolate");
+
+    const smallTextWeight = await page
+      .locator(".eval-review-count")
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    expect(smallTextWeight).toBeGreaterThanOrEqual(500);
+
+    const quoteIndent = await page
+      .locator(".eval-quote-text")
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).textIndent));
+    expect(quoteIndent).toBeLessThan(0);
+
+    await expect(page.getByText(/Strong community standing/i).first()).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
   });
 });

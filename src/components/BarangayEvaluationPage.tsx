@@ -15,6 +15,7 @@ import { barangayMicrosites } from "../barangayProfiles";
 import {
   getPerformanceStatusLabel,
   getPerformanceTone,
+  getPerformanceUrgencyText,
 } from "../evaluation/aggregation";
 import {
   EVALUATION_SUBDOMAIN_HOST,
@@ -138,6 +139,22 @@ export function BarangayEvaluationPage({
   const [submittingReply, setSubmittingReply] = useState(false);
 
   const formSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (embedded) return;
+    const title = `Barangay ${selectedBarangay.name} Office Evaluation · BetterMC`;
+    const description = `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${selectedBarangay.name}, Malaybalay City.`;
+    document.title = title;
+    const setMeta = (selector: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute("content", value);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+  }, [embedded, selectedBarangay.name]);
 
   const pushToast = useCallback((kind: "success" | "error", text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -618,7 +635,10 @@ export function BarangayEvaluationPage({
                         <StarDisplay rating={summary?.averageRating ?? 0} size={18} />
                         <p className="eval-review-count">
                           {summary?.reviewCount ?? 0} verified{" "}
-                          {summary?.reviewCount === 1 ? "review" : "reviews"}
+                          {summary?.reviewCount === 1 ? "review" : "reviews"} ·{" "}
+                          <span className="eval-urgency-copy">
+                            {getPerformanceUrgencyText(summary?.performanceStatus)}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -818,7 +838,7 @@ export function BarangayEvaluationPage({
                 <li key={item.id} className="eval-comment-card">
                   <div className="eval-comment-meta">
                     <div className="eval-comment-identity">
-                      <span className="eval-anon-label">{item.anonymousLabel}</span>
+                      <code className="eval-anon-label eval-code">{item.anonymousLabel}</code>
                       <span className="eval-unit-chip">
                         {OFFICE_UNIT_META[item.officeUnit].label}
                       </span>
@@ -827,7 +847,9 @@ export function BarangayEvaluationPage({
                       {item.rating.toFixed(1)} ★
                     </span>
                   </div>
-                  <p className="eval-comment-body">{item.comment}</p>
+                  <blockquote className="eval-comment-body eval-quote-text">
+                    “{item.comment}”
+                  </blockquote>
                   <div className="eval-comment-foot">
                     <span>{item.periodKey}</span>
                     <time dateTime={item.createdAt}>
@@ -949,7 +971,9 @@ export function BarangayEvaluationPage({
                   {verifyError ? (
                     <div className="eval-inline-warning" role="alert">
                       <AlertTriangle size={16} aria-hidden="true" />
-                      <span>{verifyError}</span>
+                      <span>
+                        <strong>Action required:</strong> {verifyError}
+                      </span>
                     </div>
                   ) : null}
                 </form>
@@ -985,7 +1009,9 @@ export function BarangayEvaluationPage({
                   {verifyError ? (
                     <div className="eval-inline-warning" role="alert">
                       <AlertTriangle size={16} aria-hidden="true" />
-                      <span>{verifyError}</span>
+                      <span>
+                        <strong>Action required:</strong> {verifyError}
+                      </span>
                     </div>
                   ) : null}
                 </form>
@@ -1086,6 +1112,7 @@ export function BarangayEvaluationPage({
                   <div className="eval-inline-warning" role="alert">
                     <AlertTriangle size={16} aria-hidden="true" />
                     <span>
+                      <strong>Blocked — revise comment:</strong>{" "}
                       {liveClientScreening.flags.find((f) => f.severity === "block")?.message}
                     </span>
                   </div>
@@ -1094,7 +1121,9 @@ export function BarangayEvaluationPage({
                 {formError ? (
                   <div className="eval-inline-warning" role="alert">
                     <AlertTriangle size={16} aria-hidden="true" />
-                    <span>{formError}</span>
+                    <span>
+                      <strong>Action required:</strong> {formError}
+                    </span>
                   </div>
                 ) : null}
 

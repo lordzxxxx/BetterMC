@@ -45,6 +45,23 @@ export function getPerformanceStatusLabel(
   }
 }
 
+export function getPerformanceUrgencyText(
+  status: OfficePerformanceSummary["performanceStatus"] | undefined,
+): string {
+  switch (status) {
+    case "top_performing":
+      return "Strong community standing";
+    case "good":
+      return "Steady public service";
+    case "needs_attention":
+      return "Improvement advised";
+    case "low_rated":
+      return "Urgent improvement needed";
+    default:
+      return "Awaiting resident reviews";
+  }
+}
+
 export function aggregateOfficePerformance(
   barangays: readonly BarangayDirectoryRef[],
   records: readonly StoredEvaluationRecord[],
