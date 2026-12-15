@@ -3,6 +3,8 @@ import {
   aggregateOfficePerformance,
   getFlaggedOffices,
   getLeaderboard,
+  getPerformanceStatusLabel,
+  getPerformanceTone,
 } from "./evaluation/aggregation";
 import {
   formatAnonymousLabel,
@@ -187,5 +189,19 @@ describe("SK & Barangay Evaluation unit tests", () => {
       expect(resolveBarangaySlug(alias)).toBeNull();
       expect(schoolSlugFromHostname(host)).toBeNull();
     }
+  });
+
+  it("maps performance statuses to green (excelling), orange (moderate), red (not performing), and inactive tones", () => {
+    expect(getPerformanceTone("top_performing")).toBe("excelling");
+    expect(getPerformanceTone("good")).toBe("excelling");
+    expect(getPerformanceTone("needs_attention")).toBe("moderate");
+    expect(getPerformanceTone("low_rated")).toBe("not_performing");
+    expect(getPerformanceTone("inactive")).toBe("inactive");
+
+    expect(getPerformanceStatusLabel("top_performing")).toBe("Excelling");
+    expect(getPerformanceStatusLabel("good")).toBe("Good standing");
+    expect(getPerformanceStatusLabel("needs_attention")).toBe("Needs attention");
+    expect(getPerformanceStatusLabel("low_rated")).toBe("Not performing");
+    expect(getPerformanceStatusLabel("inactive")).toBe("No activity yet");
   });
 });

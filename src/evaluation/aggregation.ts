@@ -13,6 +13,38 @@ export type BarangayDirectoryRef = {
 export const LOW_RATING_THRESHOLD = 2.5;
 export const TOP_PERFORMING_THRESHOLD = 4.2;
 
+export type PerformanceTone =
+  | "excelling"
+  | "moderate"
+  | "not_performing"
+  | "inactive";
+
+export function getPerformanceTone(
+  status: OfficePerformanceSummary["performanceStatus"] | undefined,
+): PerformanceTone {
+  if (status === "top_performing" || status === "good") return "excelling";
+  if (status === "needs_attention") return "moderate";
+  if (status === "low_rated") return "not_performing";
+  return "inactive";
+}
+
+export function getPerformanceStatusLabel(
+  status: OfficePerformanceSummary["performanceStatus"] | undefined,
+): string {
+  switch (status) {
+    case "top_performing":
+      return "Excelling";
+    case "good":
+      return "Good standing";
+    case "needs_attention":
+      return "Needs attention";
+    case "low_rated":
+      return "Not performing";
+    default:
+      return "No activity yet";
+  }
+}
+
 export function aggregateOfficePerformance(
   barangays: readonly BarangayDirectoryRef[],
   records: readonly StoredEvaluationRecord[],

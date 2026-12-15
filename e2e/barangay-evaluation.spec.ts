@@ -127,4 +127,85 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
     ).toHaveCount(0);
   });
+
+  test("connects homepage standings with whole green/orange/red cards, white text, no online dot, and aligned geometry", async ({
+    page,
+  }, testInfo) => {
+    // 1. Main BetterMC Homepage shows Excelling (green), Moderate (orange), and Not Performing (red) barangay cards
+    await page.goto("/");
+    const spotlightSection = page.locator(".eval-embed-section").first();
+    await expect(spotlightSection).toBeVisible();
+
+    const excellingCard = spotlightSection.locator(".eval-spotlight-card.is-tone-excelling").first();
+    const moderateCard = spotlightSection.locator(".eval-spotlight-card.is-tone-moderate").first();
+    const redCard = spotlightSection.locator(".eval-spotlight-card.is-tone-not_performing").first();
+
+    await expect(excellingCard).toBeVisible();
+    await expect(moderateCard).toBeVisible();
+    await expect(redCard).toBeVisible();
+
+    // Verify pure white font color on all three colored card tiers
+    for (const card of [excellingCard, moderateCard, redCard]) {
+      const textColor = await card.evaluate((el) => getComputedStyle(el).color);
+      expect(textColor).toBe("rgb(255, 255, 255)");
+    }
+
+    // Verify no green online indicator ::before dot exists on status badges
+    const badgeDotContent = await spotlightSection
+      .locator(".eval-status-badge")
+      .first()
+      .evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(badgeDotContent).toBe("none");
+
+    // Verify homepage evaluation section passes WCAG 2.2 AA contrast & accessibility
+    const homeAxe = await new AxeBuilder({ page })
+      .include(".eval-embed-section")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(homeAxe.violations).toEqual([]);
+
+    // Clicking an excelling barangay card on the homepage connects directly to its evaluation page
+    await excellingCard.click();
+    await expect(page).toHaveURL(/\/evaluations\?barangay=/);
+
+    // 2. Verify whole-card alignment and equal heights on desktop/tablet for Barangay Gov & SK cards
+    await page.goto("/evaluations?barangay=casisang");
+    const cards = page.locator(".eval-office-card");
+    await expect(cards).toHaveCount(2);
+
+    // Green card on Casisang has white text
+    const bgCardColor = await cards.nth(0).evaluate((el) => getComputedStyle(el).color);
+    expect(bgCardColor).toBe("rgb(255, 255, 255)");
+
+    const [boxA, boxB] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
+    expect(boxA).not.toBeNull();
+    expect(boxB).not.toBeNull();
+
+    if (testInfo.project.name === "desktop") {
+      // Desktop: side-by-side equal height & button baseline alignment
+      expect(Math.abs(boxA!.y - boxB!.y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(boxA!.height - boxB!.height)).toBeLessThanOrEqual(2);
+
+      const btnA = await cards.nth(0).locator(".eval-office-card-actions .button").first().boundingBox();
+      const btnB = await cards.nth(1).locator(".eval-office-card-actions .button").first().boundingBox();
+      expect(btnA).not.toBeNull();
+      expect(btnB).not.toBeNull();
+      expect(Math.abs(btnA!.y - btnB!.y)).toBeLessThanOrEqual(2);
+    } else {
+      // Tablet & Mobile: cleanly stacked equal left edge & equal full width
+      expect(Math.abs(boxA!.x - boxB!.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(boxA!.width - boxB!.width)).toBeLessThanOrEqual(2);
+    }
+
+    // 3. Verify orange card (Kalasungay) and red card (Sumpong) render with white text
+    await page.goto("/evaluations?barangay=kalasungay");
+    const orangeOfficeCard = page.locator(".eval-office-card.is-tone-moderate").first();
+    await expect(orangeOfficeCard).toBeVisible();
+    expect(await orangeOfficeCard.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+
+    await page.goto("/evaluations?barangay=sumpong");
+    const redOfficeCard = page.locator(".eval-office-card.is-tone-not_performing").first();
+    await expect(redOfficeCard).toBeVisible();
+    expect(await redOfficeCard.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+  });
 });

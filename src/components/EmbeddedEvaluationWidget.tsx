@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink, Star } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
+import {
+  getPerformanceStatusLabel,
+  getPerformanceTone,
+} from "../evaluation/aggregation";
 import { evaluationSubdomainUrlForBarangay } from "../evaluation/subdomain";
 import {
   OFFICE_TYPE_LABELS,
@@ -32,6 +36,7 @@ export function EmbeddedEvaluationWidget({
   const [payload, setPayload] = useState<EmbeddedPayload | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const isHomepageSpotlight = !barangaySlug;
   const activeSlug = barangaySlug || selectedSlug;
   const activeBarangay = useMemo(
     () =>
@@ -42,7 +47,12 @@ export function EmbeddedEvaluationWidget({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/evaluations?barangay=${encodeURIComponent(activeSlug)}`)
+    // On the main BetterMC homepage, fetch citywide summaries so residents can see
+    // which barangays are excelling (green), moderate (orange), or not performing (red).
+    const endpoint = isHomepageSpotlight
+      ? "/api/evaluations"
+      : `/api/evaluations?barangay=${encodeURIComponent(activeSlug)}`;
+    fetch(endpoint)
       .then((res) => (res.ok ? (res.json() as Promise<EmbeddedPayload>) : null))
       .then((json) => {
         if (!cancelled) {
@@ -56,7 +66,7 @@ export function EmbeddedEvaluationWidget({
     return () => {
       cancelled = true;
     };
-  }, [activeSlug]);
+  }, [activeSlug, isHomepageSpotlight]);
 
   const bgSummary = payload?.summaries.find(
     (s) => s.barangaySlug === activeSlug && s.officeType === "barangay_government",
@@ -64,7 +74,34 @@ export function EmbeddedEvaluationWidget({
   const skSummary = payload?.summaries.find(
     (s) => s.barangaySlug === activeSlug && s.officeType === "sk",
   );
-  const latestComment = payload?.comments[0] ?? null;
+
+  const citywideSpotlight = useMemo(() => {
+    if (!isHomepageSpotlight || !payload?.summaries) return [];
+    const rated = payload.summaries.filter((s) => s.reviewCount > 0 && s.averageRating !== null);
+    const excelling = rated
+      .filter((s) => getPerformanceTone(s.performanceStatus) === "excelling")
+      .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
+      .slice(0, 2);
+    const moderate = rated
+      .filter((s) => getPerformanceTone(s.performanceStatus) === "moderate")
+      .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
+      .slice(0, 1);
+    const notPerforming = rated
+      .filter((s) => getPerformanceTone(s.performanceStatus) === "not_performing")
+      .sort((a, b) => (a.averageRating ?? 0) - (b.averageRating ?? 0))
+      .slice(0, 1);
+    return [...excelling, ...moderate, ...notPerforming];
+  }, [isHomepageSpotlight, payload]);
+
+  const latestComment = useMemo(() => {
+    if (!payload?.comments) return null;
+    return (
+      payload.comments.find((c) => c.barangaySlug === activeSlug) ??
+      payload.comments[0] ??
+      null
+    );
+  }, [payload, activeSlug]);
+
   const standaloneUrl = evaluationSubdomainUrlForBarangay(activeSlug);
 
   return (
@@ -74,9 +111,9 @@ export function EmbeddedEvaluationWidget({
     >
       <div className="eval-embed-card">
         <div className="eval-embed-header">
-          <div>
+          <div className="eval-embed-heading-copy">
             <span className="office-section-eyebrow">
-              Barangay &amp; SK Ratings · {payload?.periodKey ?? "2026-Q4"}
+              Barangay &amp; SK Performance · {payload?.periodKey ?? "2026-Q4"}
             </span>
             <h2 id={`eval-embed-heading-${activeSlug}`}>
               {barangayName
@@ -84,12 +121,13 @@ export function EmbeddedEvaluationWidget({
                 : "Rate Your Barangay & SK Offices"}
             </h2>
             <p className="eval-embed-sub">
-              Rate your Barangay Government and SK offices anonymously. Moderated by BetterMC, no
-              email required.
+              {isHomepageSpotlight
+                ? "Track which Malaybalay barangays are excelling, need attention, or are underperforming based on verified resident evaluations."
+                : "Rate Barangay Government and SK offices anonymously. Moderated by BetterMC, no email required."}
             </p>
           </div>
 
-          {!barangaySlug ? (
+          {isHomepageSpotlight ? (
             <label className="eval-embed-picker">
               <span className="sr-only">Choose barangay to preview ratings</span>
               <select
@@ -107,46 +145,87 @@ export function EmbeddedEvaluationWidget({
           ) : null}
         </div>
 
+        {/* Homepage Citywide Performance Spotlight: Green (Excelling), Orange (Needs Attention), Red (Not Performing) */}
+        {isHomepageSpotlight && citywideSpotlight.length > 0 ? (
+          <div className="eval-embed-block" aria-label="Citywide barangay performance standings">
+            <div className="eval-embed-block-head">
+              <span className="eval-embed-block-label">Citywide Barangay Standings</span>
+              <span className="eval-legend-row" aria-label="Color legend">
+                <span className="eval-legend-tag is-tone-excelling">Excelling</span>
+                <span className="eval-legend-tag is-tone-moderate">Needs attention</span>
+                <span className="eval-legend-tag is-tone-not_performing">Not performing</span>
+              </span>
+            </div>
+            <div className="eval-spotlight-grid">
+              {citywideSpotlight.map((item) => {
+                const tone = getPerformanceTone(item.performanceStatus);
+                return (
+                  <Link
+                    key={`${item.barangaySlug}-${item.officeType}`}
+                    to={`/evaluations?barangay=${item.barangaySlug}`}
+                    className={`eval-spotlight-card is-tone-${tone}`}
+                  >
+                    <div className="eval-spotlight-top">
+                      <span className="eval-spotlight-status">
+                        {getPerformanceStatusLabel(item.performanceStatus)}
+                      </span>
+                      <span className="eval-spotlight-score">
+                        {item.averageRating?.toFixed(1)} ★
+                      </span>
+                    </div>
+                    <strong className="eval-spotlight-name">Barangay {item.barangayName}</strong>
+                    <span className="eval-spotlight-office">
+                      {OFFICE_TYPE_LABELS[item.officeType]} · {item.reviewCount}{" "}
+                      {item.reviewCount === 1 ? "review" : "reviews"}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
         <div className="eval-embed-block">
-          <span className="eval-embed-block-label">Office Star Ratings</span>
+          <span className="eval-embed-block-label">
+            {isHomepageSpotlight
+              ? `Barangay ${activeBarangay.name} Office Ratings`
+              : "Office Star Ratings"}
+          </span>
           <div className="eval-embed-grid">
             {([
               { key: "barangay_government", summary: bgSummary },
               { key: "sk", summary: skSummary },
-            ] as const).map(({ key, summary }) => (
-              <article key={key} className="eval-embed-stat">
-                <div className="eval-embed-stat-top">
-                  <strong>{OFFICE_TYPE_LABELS[key]}</strong>
-                  <span className={`eval-status-badge is-${summary?.performanceStatus ?? "inactive"}`}>
-                    {summary?.performanceStatus === "top_performing"
-                      ? "Top performing"
-                      : summary?.performanceStatus === "low_rated"
-                        ? "Low rated"
-                        : summary?.reviewCount
-                          ? "Active"
-                          : "No activity yet"}
-                  </span>
-                </div>
-                {loading ? (
-                  <div className="eval-skeleton" aria-hidden="true">
-                    <span />
-                  </div>
-                ) : (
-                  <div className="eval-embed-score-line">
-                    <Star size={17} className="eval-embed-star-icon" aria-hidden="true" />
-                    <strong className="eval-embed-score-num">
-                      {summary?.averageRating !== null && summary?.averageRating !== undefined
-                        ? summary.averageRating.toFixed(1)
-                        : "—"}
-                    </strong>
-                    <span>
-                      ({summary?.reviewCount ?? 0}{" "}
-                      {summary?.reviewCount === 1 ? "review" : "reviews"})
+            ] as const).map(({ key, summary }) => {
+              const tone = getPerformanceTone(summary?.performanceStatus);
+              return (
+                <article key={key} className={`eval-embed-stat is-tone-${tone}`}>
+                  <div className="eval-embed-stat-top">
+                    <strong>{OFFICE_TYPE_LABELS[key]}</strong>
+                    <span className={`eval-status-badge is-tone-${tone}`}>
+                      {getPerformanceStatusLabel(summary?.performanceStatus)}
                     </span>
                   </div>
-                )}
-              </article>
-            ))}
+                  {loading ? (
+                    <div className="eval-skeleton" aria-hidden="true">
+                      <span />
+                    </div>
+                  ) : (
+                    <div className="eval-embed-score-line">
+                      <Star size={17} className="eval-embed-star-icon" aria-hidden="true" />
+                      <strong className="eval-embed-score-num">
+                        {summary?.averageRating !== null && summary?.averageRating !== undefined
+                          ? summary.averageRating.toFixed(1)
+                          : "—"}
+                      </strong>
+                      <span>
+                        ({summary?.reviewCount ?? 0}{" "}
+                        {summary?.reviewCount === 1 ? "review" : "reviews"})
+                      </span>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </div>
 
@@ -160,7 +239,7 @@ export function EmbeddedEvaluationWidget({
                   {OFFICE_UNIT_META[latestComment.officeUnit].label}
                 </span>
                 <span className="eval-comment-rating-pill">
-                  {latestComment.rating}.0 ★
+                  {latestComment.rating.toFixed(1)} ★
                 </span>
               </div>
               <p>“{latestComment.comment}”</p>

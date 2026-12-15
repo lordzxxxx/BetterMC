@@ -13,6 +13,10 @@ import {
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
+  getPerformanceStatusLabel,
+  getPerformanceTone,
+} from "../evaluation/aggregation";
+import {
   EVALUATION_SUBDOMAIN_HOST,
   evaluationSubdomainUrlForBarangay,
 } from "../evaluation/subdomain";
@@ -68,14 +72,12 @@ function StarDisplay({ rating, size = 16 }: { rating: number; size?: number }) {
 }
 
 function StatusBadge({ status }: { status: OfficePerformanceSummary["performanceStatus"] }) {
-  const labels: Record<OfficePerformanceSummary["performanceStatus"], string> = {
-    top_performing: "Top performing",
-    good: "Good standing",
-    needs_attention: "Needs attention",
-    low_rated: "Low rated",
-    inactive: "No activity yet",
-  };
-  return <span className={`eval-status-badge is-${status}`}>{labels[status]}</span>;
+  const tone = getPerformanceTone(status);
+  return (
+    <span className={`eval-status-badge is-${status} is-tone-${tone}`}>
+      {getPerformanceStatusLabel(status)}
+    </span>
+  );
 }
 
 export function BarangayEvaluationPage({
@@ -579,6 +581,7 @@ export function BarangayEvaluationPage({
           {(["barangay_government", "sk"] as const).map((type) => {
             const summary = selectedSummaries[type];
             const isActive = activeOfficeTab === type;
+            const tone = getPerformanceTone(summary?.performanceStatus);
             const units: OfficeUnit[] =
               type === "sk"
                 ? ["sk_chairperson", "sk_kagawads"]
@@ -586,7 +589,7 @@ export function BarangayEvaluationPage({
             return (
               <article
                 key={type}
-                className={`eval-office-card bettermc-surface-card${isActive ? " is-selected" : ""}`}
+                className={`eval-office-card bettermc-surface-card is-tone-${tone}${isActive ? " is-selected" : ""}`}
               >
                 <div className="eval-office-card-top">
                   <div>
