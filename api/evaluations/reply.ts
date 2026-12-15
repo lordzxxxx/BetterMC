@@ -17,6 +17,7 @@ import {
   readBoundedJson,
   replySubmissionLimiter,
 } from "../_evaluation/security.js";
+import { sendReplyToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import { evaluationStore } from "../_evaluation/store.js";
 
 export const config = {
@@ -107,6 +108,12 @@ export async function POST(request: Request): Promise<Response> {
     createdAt: nowIso,
   };
 
+  const emailResult = await sendReplyToBetterMcInbox({
+    reply,
+    barangayName: barangay.name,
+    originUrl: new URL(request.url).origin,
+  });
+
   evaluationStore.addReply(reply);
   evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
@@ -115,7 +122,11 @@ export async function POST(request: Request): Promise<Response> {
     action: "submit_right_of_reply",
     targetType: "reply",
     targetId: reply.id,
-    detail: { barangaySlug: reply.barangaySlug, officeType: reply.officeType },
+    detail: {
+      barangaySlug: reply.barangaySlug,
+      officeType: reply.officeType,
+      emailDispatched: emailResult.dispatched,
+    },
     createdAt: nowIso,
   });
 
@@ -124,7 +135,8 @@ export async function POST(request: Request): Promise<Response> {
       ok: true,
       id: reply.id,
       status: reply.status,
-      message: "Official explanation and improvement plan queued for admin approval.",
+      emailDispatched: emailResult.dispatched,
+      message: "Official explanation and improvement plan sent to BetterMC for admin approval.",
     },
     201,
   );

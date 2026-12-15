@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Check,
@@ -25,6 +25,8 @@ type AdminQueuePayload = {
 };
 
 export function EvaluationAdminPage() {
+  const [searchParams] = useSearchParams();
+  const highlightedId = searchParams.get("highlight");
   const [adminToken, setAdminToken] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -242,7 +244,10 @@ export function EvaluationAdminPage() {
               ) : (
                 <ul className="eval-admin-list">
                   {visibleEvaluations.map((item) => (
-                    <li key={item.id} className="eval-admin-card">
+                    <li
+                      key={item.id}
+                      className={`eval-admin-card${highlightedId === item.id ? " is-highlighted" : ""}`}
+                    >
                       <div className="eval-admin-card-head">
                         <div>
                           <strong>
@@ -385,7 +390,10 @@ export function EvaluationAdminPage() {
               ) : (
                 <ul className="eval-admin-list">
                   {visibleReplies.map((reply) => (
-                    <li key={reply.id} className="eval-admin-card">
+                    <li
+                      key={reply.id}
+                      className={`eval-admin-card${highlightedId === reply.id ? " is-highlighted" : ""}`}
+                    >
                       <div className="eval-admin-card-head">
                         <strong>
                           {reply.barangaySlug} · {OFFICE_TYPE_LABELS[reply.officeType]}

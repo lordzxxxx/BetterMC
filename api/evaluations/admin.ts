@@ -5,6 +5,7 @@ import {
 } from "../../src/evaluation/screening.js";
 import { adminModerationActionSchema } from "../../src/evaluation/types.js";
 import { isAutoApproveSafeEnabled } from "../_evaluation/aiModeration.js";
+import { sendModerationDecisionToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
   getClientIp,
@@ -110,6 +111,17 @@ export async function PATCH(request: Request): Promise<Response> {
       createdAt: nowIso,
     });
 
+    if (nextStatus === "approved" || nextStatus === "rejected") {
+      await sendModerationDecisionToBetterMcInbox({
+        targetType: "evaluation",
+        id: updated.id,
+        barangaySlug: updated.barangaySlug,
+        decision: nextStatus,
+        rejectionReason: updated.rejectionReason ?? null,
+        summaryText: updated.comment,
+      });
+    }
+
     return jsonResponse({
       ok: true,
       record: updated,
@@ -147,6 +159,17 @@ export async function PATCH(request: Request): Promise<Response> {
     detail: { status: updatedReply.status },
     createdAt: nowIso,
   });
+
+  if (nextReplyStatus === "approved" || nextReplyStatus === "rejected") {
+    await sendModerationDecisionToBetterMcInbox({
+      targetType: "reply",
+      id: updatedReply.id,
+      barangaySlug: updatedReply.barangaySlug,
+      decision: nextReplyStatus,
+      rejectionReason: updatedReply.rejectionReason ?? null,
+      summaryText: `${updatedReply.explanation} | Plan: ${updatedReply.improvementPlan}`,
+    });
+  }
 
   return jsonResponse({
     ok: true,
