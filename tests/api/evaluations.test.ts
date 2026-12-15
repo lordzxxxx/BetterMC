@@ -36,6 +36,8 @@ describe("SK & Barangay Evaluation API integration flow", () => {
       EVALUATION_OFFICE_TOKEN: "test-office-secret",
       EVALUATION_AUTO_APPROVE_SAFE: "false",
     };
+    delete process.env.RESEND_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
   });
 
   afterEach(() => {
