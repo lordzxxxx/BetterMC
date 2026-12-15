@@ -37,6 +37,20 @@ jobs:
       - name: Run Evaluation E2E & Accessibility Tests
         run: npx playwright test e2e/barangay-evaluation.spec.ts --project=desktop --project=tablet --project=mobile
 
+      - name: Start Preview Server for Lighthouse
+        run: |
+          nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite-preview.log 2>&1 &
+          echo $! > /tmp/vite-preview.pid
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173/evaluations > /dev/null; then
+              echo "Preview server ready on http://127.0.0.1:4173"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/vite-preview.log
+          exit 1
+
       - name: Run Lighthouse Audit
         uses: treosh/lighthouse-ci-action@v12
         with:
@@ -44,6 +58,12 @@ jobs:
             http://127.0.0.1:4173/evaluations
           temporaryPublicStorage: true
           runs: 1
-          budgetPath: ""
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+      - name: Stop Preview Server
+        if: always()
+        run: |
+          if [ -f /tmp/vite-preview.pid ]; then
+            kill "$(cat /tmp/vite-preview.pid)" 2>/dev/null || true
+          fi

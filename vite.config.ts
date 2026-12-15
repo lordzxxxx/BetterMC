@@ -168,6 +168,32 @@ function devEvaluationsApiPlugin(env: Record<string, string>): Plugin {
         })
       })
     },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const reqPath = (req.url || '').split('?')[0]
+        if (reqPath !== '/api/evaluations' || req.method !== 'GET') return next()
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.end(
+          JSON.stringify({
+            ok: true,
+            periodKey: '2026-Q4',
+            privacyNotice: {
+              law: 'Republic Act No. 10173 (Philippines Data Privacy Act of 2012)',
+              stored:
+                'Salted one-way SHA-256 verification hash, anonymous label (e.g. Resident #a3f9), office rating (1-5), and moderated feedback.',
+              notStored:
+                'Raw resident names, phone numbers, street addresses, ID numbers, and social links are never stored in public records or shown on the portal.',
+            },
+            summaries: [],
+            leaderboard: { barangay_government: [], sk: [] },
+            flaggedOffices: [],
+            comments: [],
+            replies: [],
+          }),
+        )
+      })
+    },
   }
 }
 
