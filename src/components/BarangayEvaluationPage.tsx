@@ -539,7 +539,7 @@ export function BarangayEvaluationPage({
                 Barangay {selectedBarangay.name}
               </h2>
             </div>
-            <span className="eval-period-pill">
+            <span className="eval-meta-text">
               {selectedBarangay.classification} · {data?.periodKey ?? "2026-Q4"}
             </span>
           </div>
@@ -853,15 +853,13 @@ export function BarangayEvaluationPage({
               <span className="office-section-eyebrow">Submit Evaluation</span>
               <h2 id="eval-form-heading">Rate {selectedBarangay.name} Office</h2>
             </div>
-            <span className="eval-period-pill">Moderated by BetterMC</span>
           </div>
 
-          {/* Step 01: Clean Flat Residency Bar */}
+          {/* Residency Check */}
           {!verificationToken ? (
             <div className="eval-step-band">
               <div className="eval-step-band-head">
                 <div className="eval-verify-head">
-                  <span className="eval-step-tag">01</span>
                   <strong>Residency Check</strong>
                 </div>
                 <div className="eval-method-tabs" role="group" aria-label="Verification method">
@@ -1010,11 +1008,10 @@ export function BarangayEvaluationPage({
 
           <hr className="eval-hairline" />
 
-          {/* Clean 2-Column Split: 02 Star Rating (Left) | 03 Community Comment (Right) */}
+          {/* Clean 2-Column Split: Star Rating (Left) | Community Comment (Right) */}
           <form onSubmit={handleSubmitEvaluation} className="eval-submit-split" noValidate>
             <div className="eval-submit-col">
               <div className="eval-verify-head">
-                <span className="eval-step-tag">02</span>
                 <strong>Star Rating</strong>
               </div>
 
@@ -1059,7 +1056,6 @@ export function BarangayEvaluationPage({
 
             <div className="eval-submit-col eval-submit-col-comment">
               <div className="eval-verify-head">
-                <span className="eval-step-tag">03</span>
                 <strong>Community Comment</strong>
               </div>
 
