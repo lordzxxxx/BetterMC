@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   Award,
+  Building2,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
@@ -13,8 +14,10 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   Star,
   UserCheck,
+  Users,
   X,
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
@@ -528,7 +531,8 @@ export function BarangayEvaluationPage({
               </h2>
             </div>
             <span className="eval-period-pill">
-              Period: {data?.periodKey ?? "2026-Q4"}
+              <Sparkles size={13} aria-hidden="true" />
+              {selectedBarangay.classification} · {data?.periodKey ?? "2026-Q4"}
             </span>
           </div>
 
@@ -577,11 +581,16 @@ export function BarangayEvaluationPage({
                 className={`eval-office-card bettermc-surface-card${isActive ? " is-selected" : ""}`}
               >
                 <div className="eval-office-card-top">
-                  <div>
-                    <span className="office-section-eyebrow">
-                      {type === "sk" ? "Youth Council" : "Barangay Council"}
+                  <div className="eval-office-title-wrap">
+                    <span className={`eval-office-icon-badge${type === "sk" ? " is-sk" : ""}`} aria-hidden="true">
+                      {type === "sk" ? <Users size={20} /> : <Building2 size={20} />}
                     </span>
-                    <h3>{OFFICE_TYPE_LABELS[type]}</h3>
+                    <div>
+                      <span className="office-section-eyebrow">
+                        {type === "sk" ? "Youth Council" : "Barangay Council"}
+                      </span>
+                      <h3>{OFFICE_TYPE_LABELS[type]}</h3>
+                    </div>
                   </div>
                   {summary ? <StatusBadge status={summary.performanceStatus} /> : null}
                 </div>
@@ -842,11 +851,11 @@ export function BarangayEvaluationPage({
               <div className="eval-verify-box">
                 <div className="eval-verify-head">
                   <UserCheck size={18} aria-hidden="true" />
-                  <strong>Step 1: Private Residency Check</strong>
+                  <strong>Step 1: Quick Residency Check (No email needed)</strong>
                 </div>
                 <p className="eval-helper-text">
-                  Confirm you are a resident of Barangay {selectedBarangay.name}. Your identifier is
-                  salted &amp; hashed — never stored in plain text or shown publicly.
+                  Confirm you live in Barangay {selectedBarangay.name}. No email is required — your
+                  code is salted &amp; hashed one-way to prevent duplicate ratings.
                 </p>
 
                 <div className="eval-method-tabs" role="group" aria-label="Verification method">
@@ -855,14 +864,14 @@ export function BarangayEvaluationPage({
                     className={`eval-tab-btn${verifyMethod === "barangay_id_check" ? " is-active" : ""}`}
                     onClick={() => setVerifyMethod("barangay_id_check")}
                   >
-                    Barangay ID Check
+                    Barangay ID / Stub
                   </button>
                   <button
                     type="button"
                     className={`eval-tab-btn${verifyMethod === "otp_code" ? " is-active" : ""}`}
                     onClick={() => setVerifyMethod("otp_code")}
                   >
-                    One-Time Code
+                    Mobile One-Time Code
                   </button>
                 </div>
 
@@ -881,8 +890,8 @@ export function BarangayEvaluationPage({
                     <label>
                       <span>
                         {verifyMethod === "barangay_id_check"
-                          ? "Private Resident Key (e.g. email or voter/household code)"
-                          : "Email or PH Mobile Number (hashed only)"}
+                          ? "Household or Voter Stub Code (No email needed)"
+                          : "Philippine Mobile Number (No email needed)"}
                       </span>
                       <input
                         type="text"
@@ -894,8 +903,8 @@ export function BarangayEvaluationPage({
                         onChange={(e) => setResidentIdentifier(e.target.value)}
                         placeholder={
                           verifyMethod === "barangay_id_check"
-                            ? "Used only for one-way duplicate prevention"
-                            : "e.g. resident@example.com or 09171234567"
+                            ? "e.g. Purok 3 / Household code (hashed only)"
+                            : "e.g. 09171234567"
                         }
                       />
                     </label>

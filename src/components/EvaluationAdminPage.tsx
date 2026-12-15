@@ -33,7 +33,19 @@ export function EvaluationAdminPage() {
   const [queue, setQueue] = useState<AdminQueuePayload | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editedText, setEditedText] = useState("");
+  const [rejectingTarget, setRejectingTarget] = useState<{
+    targetType: "evaluation" | "reply";
+    id: string;
+  } | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const REJECT_PRESETS = [
+    "Contains personal name / name-dropping",
+    "Contains phone, email, or social link",
+    "Spam, trolling, or off-topic",
+    "Threatening or abusive language",
+  ];
 
   const fetchQueue = useCallback(
     async (tokenOverride?: string) => {
@@ -75,9 +87,15 @@ export function EvaluationAdminPage() {
     targetType: "evaluation" | "reply",
     id: string,
     action: "approve" | "reject" | "edit",
+    reasonOverride?: string,
   ) {
     setError(null);
     setStatusMessage(null);
+    const trimmedReason = (reasonOverride ?? rejectReason).trim();
+    if (action === "reject" && trimmedReason.length < 5) {
+      setError("Please enter a clear reason for rejection (at least 5 characters).");
+      return;
+    }
     if (action === "edit" && targetType === "evaluation") {
       const trimmed = editedText.trim();
       if (trimmed.length < 10 || trimmed.length > 800) {
@@ -99,6 +117,7 @@ export function EvaluationAdminPage() {
           ...(action === "edit" && targetType === "evaluation"
             ? { editedComment: editedText }
             : {}),
+          ...(action === "reject" ? { reason: trimmedReason } : {}),
         }),
       });
       const json = (await res.json()) as { message?: string };
@@ -108,6 +127,8 @@ export function EvaluationAdminPage() {
       }
       setEditingId(null);
       setEditedText("");
+      setRejectingTarget(null);
+      setRejectReason("");
       setStatusMessage(json.message ?? "Updated.");
       await fetchQueue();
     } catch {
@@ -237,8 +258,14 @@ export function EvaluationAdminPage() {
                       </div>
 
                       <p className="eval-ai-reason">
-                        <strong>AI Screening Reason:</strong> {item.aiReason}
+                        <strong>System Check:</strong> {item.aiReason}
+                        {item.emailDispatched ? " · Sent to BetterMC inbox" : ""}
                       </p>
+                      {item.rejectionReason ? (
+                        <p className="eval-rejection-note">
+                          <strong>Reason for Rejection:</strong> {item.rejectionReason}
+                        </p>
+                      ) : null}
 
                       {editingId === item.id ? (
                         <div className="eval-form-grid">
@@ -290,11 +317,61 @@ export function EvaluationAdminPage() {
                         <button
                           type="button"
                           className="button secondary eval-reject-btn eval-cta-btn"
-                          onClick={() => void handleModerate("evaluation", item.id, "reject")}
+                          onClick={() => {
+                            setRejectingTarget({ targetType: "evaluation", id: item.id });
+                            setRejectReason(item.rejectionReason ?? "");
+                          }}
                         >
                           <X size={15} aria-hidden="true" /> Reject
                         </button>
                       </div>
+                      {rejectingTarget?.targetType === "evaluation" &&
+                      rejectingTarget.id === item.id ? (
+                        <div className="eval-reject-box">
+                          <label className="eval-form-grid">
+                            <span>Reason for Rejection (required)</span>
+                            <input
+                              type="text"
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              placeholder="Explain why this feedback was rejected..."
+                            />
+                          </label>
+                          <div className="eval-preset-chips">
+                            {REJECT_PRESETS.map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                className="eval-preset-chip"
+                                onClick={() => setRejectReason(preset)}
+                              >
+                                {preset}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="eval-admin-actions">
+                            <button
+                              type="button"
+                              className="button secondary eval-reject-btn eval-cta-btn"
+                              onClick={() =>
+                                void handleModerate("evaluation", item.id, "reject", rejectReason)
+                              }
+                            >
+                              Confirm Rejection
+                            </button>
+                            <button
+                              type="button"
+                              className="button secondary eval-cta-btn"
+                              onClick={() => {
+                                setRejectingTarget(null);
+                                setRejectReason("");
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -321,6 +398,11 @@ export function EvaluationAdminPage() {
                       <p>
                         <strong>Improvement Plan:</strong> {reply.improvementPlan}
                       </p>
+                      {reply.rejectionReason ? (
+                        <p className="eval-rejection-note">
+                          <strong>Reason for Rejection:</strong> {reply.rejectionReason}
+                        </p>
+                      ) : null}
                       <div className="eval-admin-actions">
                         <button
                           type="button"
@@ -332,11 +414,49 @@ export function EvaluationAdminPage() {
                         <button
                           type="button"
                           className="button secondary eval-reject-btn eval-cta-btn"
-                          onClick={() => void handleModerate("reply", reply.id, "reject")}
+                          onClick={() => {
+                            setRejectingTarget({ targetType: "reply", id: reply.id });
+                            setRejectReason(reply.rejectionReason ?? "");
+                          }}
                         >
                           <X size={15} aria-hidden="true" /> Reject Reply
                         </button>
                       </div>
+                      {rejectingTarget?.targetType === "reply" &&
+                      rejectingTarget.id === reply.id ? (
+                        <div className="eval-reject-box">
+                          <label className="eval-form-grid">
+                            <span>Reason for Rejection (required)</span>
+                            <input
+                              type="text"
+                              value={rejectReason}
+                              onChange={(e) => setRejectReason(e.target.value)}
+                              placeholder="Explain why this office reply was rejected..."
+                            />
+                          </label>
+                          <div className="eval-admin-actions">
+                            <button
+                              type="button"
+                              className="button secondary eval-reject-btn eval-cta-btn"
+                              onClick={() =>
+                                void handleModerate("reply", reply.id, "reject", rejectReason)
+                              }
+                            >
+                              Confirm Rejection
+                            </button>
+                            <button
+                              type="button"
+                              className="button secondary eval-cta-btn"
+                              onClick={() => {
+                                setRejectingTarget(null);
+                                setRejectReason("");
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

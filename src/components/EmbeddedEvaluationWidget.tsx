@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Award,
+  Building2,
   ExternalLink,
   MessageSquarePlus,
   ShieldCheck,
   Star,
+  Users,
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
 import { evaluationSubdomainUrlForBarangay } from "../evaluation/subdomain";
@@ -92,8 +94,8 @@ export function EmbeddedEvaluationWidget({
                 : "Rate Your Barangay & SK Offices"}
             </h2>
             <p className="eval-embed-sub">
-              Private residency check, office-level ratings (no name-dropping), and moderated
-              community feedback.
+              No email required — private residency check, office-level ratings (no name-dropping),
+              and moderated community feedback.
             </p>
           </div>
 
@@ -122,7 +124,12 @@ export function EmbeddedEvaluationWidget({
           ] as const).map(({ key, summary }) => (
             <article key={key} className="eval-embed-stat">
               <div className="eval-embed-stat-top">
-                <strong>{OFFICE_TYPE_LABELS[key]}</strong>
+                <span className="eval-embed-stat-title">
+                  <span className={`eval-office-icon-badge is-sm${key === "sk" ? " is-sk" : ""}`} aria-hidden="true">
+                    {key === "sk" ? <Users size={15} /> : <Building2 size={15} />}
+                  </span>
+                  <strong>{OFFICE_TYPE_LABELS[key]}</strong>
+                </span>
                 <span className={`eval-status-badge is-${summary?.performanceStatus ?? "inactive"}`}>
                   {summary?.performanceStatus === "top_performing"
                     ? "Top performing"

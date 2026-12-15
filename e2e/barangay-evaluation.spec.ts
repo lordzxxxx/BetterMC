@@ -12,9 +12,9 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
     ).toBeVisible();
 
-    // Verify residency privately using Barangay ID check
+    // Verify residency privately using Barangay ID check (no email needed)
     const uniqueKey = `e2e-${testInfo.project.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    await page.getByLabel(/Private Resident Key/i).fill(uniqueKey);
+    await page.getByLabel(/Household or Voter Stub Code/i).fill(uniqueKey);
     await page.getByLabel(/Barangay ID \/ Voter Stub/i).fill("4821");
     await page.getByRole("button", { name: /Verify Residency Privately/i }).click();
     await expect(page.getByText(/Residency verified privately for Aglayan/i)).toBeVisible();
@@ -35,7 +35,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await page.getByRole("button", { name: /Rate 5 out of 5 stars/i }).click();
     await page.getByLabel(/Constructive Feedback/i).fill(uniqueComment);
     await page.getByRole("button", { name: /Submit Anonymous Rating/i }).click();
-    await expect(page.getByText(/pending moderator review/i).first()).toBeVisible();
+    await expect(page.getByText(/sent to BetterMC for moderator review/i).first()).toBeVisible();
 
     // Admin moderates and approves the comment
     await page.goto("/evaluations/admin");

@@ -109,7 +109,7 @@ export const verificationRequestSchema = z
           code: "custom",
           path: ["residentIdentifier"],
           message:
-            "Enter a valid email address or Philippine mobile number (e.g. 09171234567).",
+            "Enter a valid Philippine mobile number (e.g. 09171234567).",
         });
       }
     }
@@ -180,15 +180,25 @@ export const submitRightOfReplySchema = z.object({
   website: z.string().max(0, "Invalid submission.").optional().default(""),
 });
 
-export const adminModerationActionSchema = z.object({
-  targetType: z.enum(["evaluation", "reply"]),
-  id: z.string().trim().min(1).max(120),
-  action: z.enum(["approve", "reject", "edit"]),
-  editedComment: z.string().trim().min(10).max(800).optional(),
-  editedExplanation: z.string().trim().min(20).max(1000).optional(),
-  editedImprovementPlan: z.string().trim().min(20).max(1000).optional(),
-  reason: z.string().trim().max(300).optional(),
-});
+export const adminModerationActionSchema = z
+  .object({
+    targetType: z.enum(["evaluation", "reply"]),
+    id: z.string().trim().min(1).max(120),
+    action: z.enum(["approve", "reject", "edit"]),
+    editedComment: z.string().trim().min(10).max(800).optional(),
+    editedExplanation: z.string().trim().min(20).max(1000).optional(),
+    editedImprovementPlan: z.string().trim().min(20).max(1000).optional(),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === "reject" && (!data.reason || data.reason.trim().length < 5)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "Provide a clear reason for rejection (at least 5 characters).",
+      });
+    }
+  });
 
 export type ScreeningFlagCategory =
   | "personal_name"
@@ -239,12 +249,15 @@ export type StoredEvaluationRecord = PublicEvaluationComment & {
   aiReason: string;
   moderatedBy: string | null;
   moderatedAt: string | null;
+  rejectionReason?: string | null;
+  emailDispatched?: boolean;
 };
 
 export type StoredRightOfReply = PublicRightOfReply & {
   status: EvaluationStatus;
   submittedByRole: string;
   moderatedBy: string | null;
+  rejectionReason?: string | null;
 };
 
 export type OfficePerformanceSummary = {

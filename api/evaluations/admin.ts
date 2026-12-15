@@ -87,10 +87,13 @@ export async function PATCH(request: Request): Promise<Response> {
 
     const nextStatus =
       action === "approve" ? "approved" : action === "reject" ? "rejected" : undefined;
+    const sanitizedReason = reason ? sanitizeCommentText(reason) : undefined;
     const updated = evaluationStore.updateEvaluation(id, {
       ...(nextStatus ? { status: nextStatus, moderatedBy: "admin", moderatedAt: nowIso } : {}),
+      ...(action === "reject" && sanitizedReason ? { rejectionReason: sanitizedReason } : {}),
+      ...(action === "approve" ? { rejectionReason: null } : {}),
       ...(safeEditedComment ? { comment: safeEditedComment } : {}),
-      ...(reason ? { aiReason: sanitizeCommentText(reason) } : {}),
+      ...(sanitizedReason ? { aiReason: sanitizedReason } : {}),
     });
     if (!updated) {
       return jsonResponse({ message: "Evaluation record not found." }, 404);
@@ -116,10 +119,15 @@ export async function PATCH(request: Request): Promise<Response> {
 
   const nextReplyStatus =
     action === "approve" ? "approved" : action === "reject" ? "rejected" : undefined;
+  const sanitizedReplyReason = reason ? sanitizeCommentText(reason) : undefined;
   const updatedReply = evaluationStore.updateReply(id, {
     ...(nextReplyStatus
       ? { status: nextReplyStatus, moderatedBy: "admin", moderatedAt: nowIso }
       : {}),
+    ...(action === "reject" && sanitizedReplyReason
+      ? { rejectionReason: sanitizedReplyReason }
+      : {}),
+    ...(action === "approve" ? { rejectionReason: null } : {}),
     ...(editedExplanation ? { explanation: sanitizeCommentText(editedExplanation) } : {}),
     ...(editedImprovementPlan
       ? { improvementPlan: sanitizeCommentText(editedImprovementPlan) }

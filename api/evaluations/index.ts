@@ -20,6 +20,7 @@ import {
   type StoredEvaluationRecord,
 } from "../../src/evaluation/types.js";
 import { isAutoApproveSafeEnabled, screenWithClaude } from "../_evaluation/aiModeration.js";
+import { sendEvaluationToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
   getClientIp,
@@ -256,8 +257,17 @@ export async function POST(request: Request): Promise<Response> {
     aiReason: aiDecision.reason,
     moderatedBy: autoApprove ? "auto-screen" : null,
     moderatedAt: autoApprove ? nowIso : null,
+    rejectionReason: null,
+    emailDispatched: false,
     createdAt: nowIso,
   };
+
+  const emailResult = await sendEvaluationToBetterMcInbox({
+    record,
+    barangayName: barangay.name,
+    originUrl: new URL(request.url).origin,
+  });
+  record.emailDispatched = emailResult.dispatched;
 
   evaluationStore.addEvaluation(record);
   evaluationStore.logAudit({
@@ -272,6 +282,7 @@ export async function POST(request: Request): Promise<Response> {
       officeType: record.officeType,
       aiLabel: record.aiLabel,
       status: record.status,
+      emailDispatched: emailResult.dispatched,
     },
     createdAt: nowIso,
   });
@@ -283,10 +294,11 @@ export async function POST(request: Request): Promise<Response> {
       status: record.status,
       anonymousLabel: record.anonymousLabel,
       aiLabel: record.aiLabel,
+      emailDispatched: emailResult.dispatched,
       message:
         record.status === "approved"
           ? "Thank you! Your anonymous evaluation has been published."
-          : "Thank you! Your anonymous evaluation is pending moderator review before publishing.",
+          : "Thank you! Your anonymous feedback was checked by the system and sent to BetterMC for moderator review.",
     },
     201,
   );

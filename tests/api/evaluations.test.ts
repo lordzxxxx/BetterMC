@@ -285,4 +285,81 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     );
     expect(prodAdmin.status).toBe(401);
   });
+
+  it("dispatches BetterMC inbox email on submission and requires a rejection reason when rejecting", async () => {
+    process.env.RESEND_API_KEY = "re_test_key";
+    process.env.CONTACT_EMAIL = "bettermc.org@gmail.com";
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "email-123" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const verifyRes = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
+        barangaySlug: "casisang",
+        method: "barangay_id_check",
+        residentIdentifier: "purok-4-household-88",
+        barangayIdLast4: "4821",
+      }),
+    );
+    expect(verifyRes.status).toBe(200);
+    const { verificationToken } = (await verifyRes.json()) as { verificationToken: string };
+
+    const submitRes = await evaluationsHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations", "POST", {
+        barangaySlug: "casisang",
+        officeUnit: "barangay_kagawads",
+        rating: 3,
+        comment: "Streetlight repair requests took two weeks to process.",
+        verificationToken,
+      }),
+    );
+    expect(submitRes.status).toBe(201);
+    const submitJson = (await submitRes.json()) as { id: string; emailDispatched: boolean };
+    expect(submitJson.emailDispatched).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.resend.com/emails",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    // Reject without reason fails 400
+    const missingReasonRes = await adminHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/admin",
+        "PATCH",
+        {
+          targetType: "evaluation",
+          id: submitJson.id,
+          action: "reject",
+        },
+        { authorization: "Bearer test-admin-secret" },
+      ),
+    );
+    expect(missingReasonRes.status).toBe(400);
+
+    // Reject with reason succeeds 200 and stores rejectionReason
+    const rejectRes = await adminHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/admin",
+        "PATCH",
+        {
+          targetType: "evaluation",
+          id: submitJson.id,
+          action: "reject",
+          reason: "Duplicate report already logged for this streetlamp ticket.",
+        },
+        { authorization: "Bearer test-admin-secret" },
+      ),
+    );
+    expect(rejectRes.status).toBe(200);
+    const rejectJson = (await rejectRes.json()) as {
+      record: { status: string; rejectionReason: string };
+    };
+    expect(rejectJson.record.status).toBe("rejected");
+    expect(rejectJson.record.rejectionReason).toBe(
+      "Duplicate report already logged for this streetlamp ticket.",
+    );
+  });
 });
