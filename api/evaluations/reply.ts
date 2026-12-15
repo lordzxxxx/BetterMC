@@ -136,7 +136,7 @@ export async function POST(request: Request): Promise<Response> {
       id: reply.id,
       status: reply.status,
       emailDispatched: emailResult.dispatched,
-      message: "Official explanation and improvement plan sent to BetterMC for admin approval.",
+      message: "Official explanation and improvement plan queued for BetterMC admin approval.",
     },
     201,
   );

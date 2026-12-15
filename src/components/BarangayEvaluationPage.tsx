@@ -1130,7 +1130,7 @@ export function BarangayEvaluationPage({
                   <div className="eval-comment-meta-bar">
                     <span className="eval-char-counter">{comment.length} / 800</span>
                     <span className="eval-inbox-hint">
-                      Sent to bettermc.org@gmail.com for review
+                      Queued in BetterMC Moderation Desk
                     </span>
                   </div>
                 </label>

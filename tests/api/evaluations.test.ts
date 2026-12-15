@@ -38,6 +38,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     };
     delete process.env.RESEND_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.EVALUATION_EMAIL_NOTIFICATIONS_ENABLED;
   });
 
   afterEach(() => {
@@ -288,7 +289,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     expect(prodAdmin.status).toBe(401);
   });
 
-  it("dispatches BetterMC inbox email on submission and requires a rejection reason when rejecting", async () => {
+  it("skips outgoing Resend emails by default to preserve quota and requires a rejection reason when rejecting", async () => {
     process.env.RESEND_API_KEY = "re_test_key";
     process.env.CONTACT_EMAIL = "bettermc.org@gmail.com";
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -320,10 +321,10 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     );
     expect(submitRes.status).toBe(201);
     const submitJson = (await submitRes.json()) as { id: string; emailDispatched: boolean };
-    expect(submitJson.emailDispatched).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(submitJson.emailDispatched).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalledWith(
       "https://api.resend.com/emails",
-      expect.objectContaining({ method: "POST" }),
+      expect.anything(),
     );
 
     // Reject without reason fails 400

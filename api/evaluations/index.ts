@@ -298,7 +298,7 @@ export async function POST(request: Request): Promise<Response> {
       message:
         record.status === "approved"
           ? "Thank you! Your anonymous evaluation has been published."
-          : "Thank you! Your anonymous feedback was checked by the system and sent to BetterMC for moderator review.",
+          : "Thank you! Your anonymous feedback was checked by the system and queued in the BetterMC Moderation Desk.",
     },
     201,
   );

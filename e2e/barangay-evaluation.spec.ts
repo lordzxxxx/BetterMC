@@ -35,7 +35,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await page.getByRole("button", { name: /Rate 5 out of 5 stars/i }).click();
     await page.getByLabel(/Constructive Feedback/i).fill(uniqueComment);
     await page.getByRole("button", { name: /Submit Anonymous Rating/i }).click();
-    await expect(page.getByText(/sent to BetterMC for moderator review/i).first()).toBeVisible();
+    await expect(page.getByText(/queued in the BetterMC Moderation Desk/i).first()).toBeVisible();
 
     // Admin moderates and approves the comment
     await page.goto("/evaluations/admin");

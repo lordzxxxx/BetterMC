@@ -34,12 +34,28 @@ export type EmailDispatchResult = {
   reason?: string;
 };
 
+/**
+ * Outgoing evaluation email alerts are skipped by default to avoid exhausting
+ * Resend quota. Moderators review directly in the BetterMC Moderation Queue
+ * (/evaluations/admin). Set EVALUATION_EMAIL_NOTIFICATIONS_ENABLED=true to opt in.
+ */
+export function isEvaluationEmailEnabled(): boolean {
+  return process.env.EVALUATION_EMAIL_NOTIFICATIONS_ENABLED === "true";
+}
+
 async function dispatchResend(params: {
   subject: string;
   html: string;
   text: string;
 }): Promise<EmailDispatchResult> {
   const recipient = process.env.CONTACT_EMAIL || DEFAULT_BETTERMC_EMAIL;
+  if (!isEvaluationEmailEnabled()) {
+    return {
+      dispatched: false,
+      recipient,
+      reason: "Email notifications skipped (EVALUATION_EMAIL_NOTIFICATIONS_ENABLED is off)",
+    };
+  }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     return {
