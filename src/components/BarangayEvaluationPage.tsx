@@ -2,22 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
-  Award,
-  Building2,
   CheckCircle2,
-  ClipboardCheck,
   ExternalLink,
-  Filter,
   Globe,
   Lock,
-  MessageSquarePlus,
   Search,
-  Send,
   ShieldCheck,
-  Sparkles,
   Star,
-  UserCheck,
-  Users,
   X,
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
@@ -474,35 +465,34 @@ export function BarangayEvaluationPage({
               <div className="eval-hero-actions">
                 <button
                   type="button"
-                  className="button primary eval-cta-btn"
+                  className="button primary eval-cta-btn eval-hero-primary-btn"
                   onClick={scrollToRatingForm}
                 >
-                  <MessageSquarePlus size={18} aria-hidden="true" />
                   Rate your barangay
                 </button>
                 <Link
-                  className="button secondary eval-cta-btn"
+                  className="button secondary eval-cta-btn eval-hero-glass-btn"
                   to={standalone ? "/admin" : "/evaluations/admin"}
                 >
-                  <ShieldCheck size={18} aria-hidden="true" />
+                  <ShieldCheck size={16} aria-hidden="true" />
                   Moderation Queue
                 </Link>
                 {standalone ? (
                   <a
-                    className="button secondary eval-cta-btn"
+                    className="button secondary eval-cta-btn eval-hero-glass-btn"
                     href="https://www.bettermalaybalay.cloud"
                   >
-                    <Globe size={17} aria-hidden="true" />
+                    <Globe size={16} aria-hidden="true" />
                     Main BetterMC Portal
                   </a>
                 ) : (
                   <a
-                    className="button secondary eval-cta-btn"
+                    className="button secondary eval-cta-btn eval-hero-glass-btn"
                     href={evaluationSubdomainUrlForBarangay(selectedBarangay.slug)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <ExternalLink size={17} aria-hidden="true" />
+                    <ExternalLink size={16} aria-hidden="true" />
                     {EVALUATION_SUBDOMAIN_HOST}
                   </a>
                 )}
@@ -531,7 +521,6 @@ export function BarangayEvaluationPage({
               </h2>
             </div>
             <span className="eval-period-pill">
-              <Sparkles size={13} aria-hidden="true" />
               {selectedBarangay.classification} · {data?.periodKey ?? "2026-Q4"}
             </span>
           </div>
@@ -581,16 +570,11 @@ export function BarangayEvaluationPage({
                 className={`eval-office-card bettermc-surface-card${isActive ? " is-selected" : ""}`}
               >
                 <div className="eval-office-card-top">
-                  <div className="eval-office-title-wrap">
-                    <span className={`eval-office-icon-badge${type === "sk" ? " is-sk" : ""}`} aria-hidden="true">
-                      {type === "sk" ? <Users size={20} /> : <Building2 size={20} />}
+                  <div>
+                    <span className="office-section-eyebrow">
+                      {type === "sk" ? "Youth Council" : "Barangay Council"}
                     </span>
-                    <div>
-                      <span className="office-section-eyebrow">
-                        {type === "sk" ? "Youth Council" : "Barangay Council"}
-                      </span>
-                      <h3>{OFFICE_TYPE_LABELS[type]}</h3>
-                    </div>
+                    <h3>{OFFICE_TYPE_LABELS[type]}</h3>
                   </div>
                   {summary ? <StatusBadge status={summary.performanceStatus} /> : null}
                 </div>
@@ -759,7 +743,6 @@ export function BarangayEvaluationPage({
 
               <div className="eval-feed-filters">
                 <label className="eval-sort-label">
-                  <Filter size={15} aria-hidden="true" />
                   <span className="sr-only">Sort feedback</span>
                   <select
                     aria-label="Sort feedback"
@@ -779,8 +762,7 @@ export function BarangayEvaluationPage({
                 {visibleReplies.map((reply) => (
                   <article key={reply.id} className="eval-reply-card">
                     <div className="eval-reply-badge">
-                      <ClipboardCheck size={16} aria-hidden="true" />
-                      <strong>Official Office Right of Reply ({reply.periodKey})</strong>
+                      <strong>Official Office Right of Reply · {reply.periodKey}</strong>
                     </div>
                     <p>
                       <strong>Explanation:</strong> {reply.explanation}
@@ -814,15 +796,19 @@ export function BarangayEvaluationPage({
                 {visibleComments.map((item) => (
                   <li key={item.id} className="eval-comment-card">
                     <div className="eval-comment-meta">
-                      <span className="eval-anon-label">{item.anonymousLabel}</span>
-                      <span className="eval-unit-chip">
-                        {OFFICE_UNIT_META[item.officeUnit].label}
+                      <div className="eval-comment-identity">
+                        <span className="eval-anon-label">{item.anonymousLabel}</span>
+                        <span className="eval-unit-chip">
+                          {OFFICE_UNIT_META[item.officeUnit].label}
+                        </span>
+                      </div>
+                      <span className="eval-comment-rating-pill" aria-label={`${item.rating} out of 5 stars`}>
+                        {item.rating.toFixed(1)} ★
                       </span>
-                      <StarDisplay rating={item.rating} size={15} />
                     </div>
                     <p className="eval-comment-body">{item.comment}</p>
                     <div className="eval-comment-foot">
-                      <span>Period: {item.periodKey}</span>
+                      <span>{item.periodKey}</span>
                       <time dateTime={item.createdAt}>
                         {new Date(item.createdAt).toLocaleDateString("en-PH", {
                           month: "short",
@@ -848,10 +834,10 @@ export function BarangayEvaluationPage({
             <h2 id="eval-form-heading">Rate {selectedBarangay.name} Office</h2>
 
             {!verificationToken ? (
-              <div className="eval-verify-box">
+              <div className="eval-verify-box eval-subcard">
                 <div className="eval-verify-head">
-                  <UserCheck size={18} aria-hidden="true" />
-                  <strong>Step 1: Quick Residency Check (No email needed)</strong>
+                  <span className="eval-step-tag">01</span>
+                  <strong>Quick Residency Check (No email needed)</strong>
                 </div>
                 <p className="eval-helper-text">
                   Confirm you live in Barangay {selectedBarangay.name}. No email is required — your
@@ -978,79 +964,100 @@ export function BarangayEvaluationPage({
               </div>
             )}
 
-            <form onSubmit={handleSubmitEvaluation} className="eval-form-grid" noValidate>
-              <label>
-                <span>Office to Evaluate</span>
-                <select
-                  value={officeUnit}
-                  onChange={(e) => setOfficeUnit(e.target.value as OfficeUnit)}
-                >
-                  <option value="barangay_captain">Barangay Government — Barangay Captain</option>
-                  <option value="barangay_kagawads">Barangay Government — Barangay Kagawads</option>
-                  <option value="sk_chairperson">SK — SK Chairperson</option>
-                  <option value="sk_kagawads">SK — SK Kagawads</option>
-                </select>
-              </label>
+            <form onSubmit={handleSubmitEvaluation} className="eval-form-sections" noValidate>
+              {/* Separate Star Rating Card */}
+              <div className="eval-subcard eval-rating-subcard">
+                <div className="eval-verify-head">
+                  <span className="eval-step-tag">02</span>
+                  <strong>Star Rating</strong>
+                </div>
 
-              <fieldset className="eval-star-fieldset">
-                <legend>Star Rating (1 to 5)</legend>
-                <div className="eval-star-picker">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`eval-star-btn${rating >= value ? " is-active" : ""}`}
-                      aria-label={`Rate ${value} out of 5 stars`}
-                      aria-pressed={rating === value}
-                      onClick={() => setRating(value)}
+                <div className="eval-form-grid">
+                  <label>
+                    <span>Office to Evaluate</span>
+                    <select
+                      value={officeUnit}
+                      onChange={(e) => setOfficeUnit(e.target.value as OfficeUnit)}
                     >
-                      <Star size={22} aria-hidden="true" />
-                    </button>
-                  ))}
-                  <span className="eval-star-text">
-                    {rating > 0 ? `${rating} / 5` : "Select rating"}
-                  </span>
+                      <option value="barangay_captain">Barangay Government — Barangay Captain</option>
+                      <option value="barangay_kagawads">Barangay Government — Barangay Kagawads</option>
+                      <option value="sk_chairperson">SK — SK Chairperson</option>
+                      <option value="sk_kagawads">SK — SK Kagawads</option>
+                    </select>
+                  </label>
+
+                  <fieldset className="eval-star-fieldset">
+                    <legend>Star Rating (1 to 5)</legend>
+                    <div className="eval-star-picker">
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className={`eval-star-btn${rating >= value ? " is-active" : ""}`}
+                          aria-label={`Rate ${value} out of 5 stars`}
+                          aria-pressed={rating === value}
+                          onClick={() => setRating(value)}
+                        >
+                          <Star size={22} aria-hidden="true" />
+                        </button>
+                      ))}
+                      <span className="eval-star-text">
+                        {rating > 0
+                          ? `${rating} / 5 · ${["Needs urgent work", "Below expectations", "Satisfactory", "Good service", "Excellent service"][rating - 1]}`
+                          : "Select rating"}
+                      </span>
+                    </div>
+                  </fieldset>
                 </div>
-              </fieldset>
+              </div>
 
-              <label>
-                <span>Constructive Feedback (targets the office, no personal names or contacts)</span>
-                <textarea
-                  required
-                  minLength={10}
-                  maxLength={800}
-                  rows={4}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Example: Clearance release was fast, or drainage requests need clearer posted schedules..."
-                />
-                <span className="eval-char-counter">{comment.length} / 800 characters</span>
-              </label>
-
-              {liveClientScreening?.blocked ? (
-                <div className="eval-inline-warning" role="alert">
-                  <AlertTriangle size={16} aria-hidden="true" />
-                  <span>
-                    {liveClientScreening.flags.find((f) => f.severity === "block")?.message}
-                  </span>
+              {/* Separate Written Comment Card */}
+              <div className="eval-subcard eval-comment-subcard">
+                <div className="eval-verify-head">
+                  <span className="eval-step-tag">03</span>
+                  <strong>Community Comment</strong>
                 </div>
-              ) : null}
 
-              {formError ? (
-                <div className="eval-inline-warning" role="alert">
-                  <AlertTriangle size={16} aria-hidden="true" />
-                  <span>{formError}</span>
+                <div className="eval-form-grid">
+                  <label>
+                    <span>Constructive Feedback (targets the office, no personal names or contacts)</span>
+                    <textarea
+                      required
+                      minLength={10}
+                      maxLength={800}
+                      rows={4}
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="Example: Clearance release was fast, or drainage requests need clearer posted schedules..."
+                    />
+                    <span className="eval-char-counter">{comment.length} / 800 characters</span>
+                  </label>
+
+                  {liveClientScreening?.blocked ? (
+                    <div className="eval-inline-warning" role="alert">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>
+                        {liveClientScreening.flags.find((f) => f.severity === "block")?.message}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {formError ? (
+                    <div className="eval-inline-warning" role="alert">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>{formError}</span>
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    className="button primary eval-cta-btn"
+                    disabled={submitting || !verificationToken}
+                  >
+                    {submitting ? "Submitting..." : "Submit Anonymous Rating"}
+                  </button>
                 </div>
-              ) : null}
-
-              <button
-                type="submit"
-                className="button primary eval-cta-btn"
-                disabled={submitting || !verificationToken}
-              >
-                <Send size={16} aria-hidden="true" />
-                {submitting ? "Submitting..." : "Submit Anonymous Rating"}
-              </button>
+              </div>
             </form>
           </section>
         </div>
@@ -1060,7 +1067,6 @@ export function BarangayEvaluationPage({
           <section className="eval-insights-grid" aria-label="Citywide performance highlights and flagged offices">
           <article className="bettermc-surface-card eval-insight-card">
             <div className="eval-insight-head">
-              <Award size={20} aria-hidden="true" />
               <div>
                 <span className="office-section-eyebrow">Community Leaderboard</span>
                 <h2>Top-Performing Offices</h2>
@@ -1097,7 +1103,6 @@ export function BarangayEvaluationPage({
 
           <article className="bettermc-surface-card eval-insight-card">
             <div className="eval-insight-head">
-              <AlertTriangle size={20} aria-hidden="true" />
               <div>
                 <span className="office-section-eyebrow">Accountability Watch</span>
                 <h2>Low-Rated &amp; Inactive Offices</h2>
@@ -1135,7 +1140,6 @@ export function BarangayEvaluationPage({
           className="button primary eval-cta-btn"
           onClick={scrollToRatingForm}
         >
-          <MessageSquarePlus size={18} aria-hidden="true" />
           Rate your barangay
         </button>
       </div>

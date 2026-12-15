@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Award,
-  Building2,
-  ExternalLink,
-  MessageSquarePlus,
-  ShieldCheck,
-  Star,
-  Users,
-} from "lucide-react";
+import { ArrowRight, ExternalLink, Star } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
 import { evaluationSubdomainUrlForBarangay } from "../evaluation/subdomain";
 import {
@@ -85,7 +76,6 @@ export function EmbeddedEvaluationWidget({
         <div className="eval-embed-header">
           <div>
             <span className="office-section-eyebrow">
-              <ShieldCheck size={14} aria-hidden="true" />
               Anonymous Community Accountability · {payload?.periodKey ?? "2026-Q4"}
             </span>
             <h2 id={`eval-embed-heading-${activeSlug}`}>
@@ -117,64 +107,64 @@ export function EmbeddedEvaluationWidget({
           ) : null}
         </div>
 
-        <div className="eval-embed-grid">
-          {([
-            { key: "barangay_government", summary: bgSummary },
-            { key: "sk", summary: skSummary },
-          ] as const).map(({ key, summary }) => (
-            <article key={key} className="eval-embed-stat">
-              <div className="eval-embed-stat-top">
-                <span className="eval-embed-stat-title">
-                  <span className={`eval-office-icon-badge is-sm${key === "sk" ? " is-sk" : ""}`} aria-hidden="true">
-                    {key === "sk" ? <Users size={15} /> : <Building2 size={15} />}
-                  </span>
+        <div className="eval-embed-block">
+          <span className="eval-embed-block-label">Office Star Ratings</span>
+          <div className="eval-embed-grid">
+            {([
+              { key: "barangay_government", summary: bgSummary },
+              { key: "sk", summary: skSummary },
+            ] as const).map(({ key, summary }) => (
+              <article key={key} className="eval-embed-stat">
+                <div className="eval-embed-stat-top">
                   <strong>{OFFICE_TYPE_LABELS[key]}</strong>
-                </span>
-                <span className={`eval-status-badge is-${summary?.performanceStatus ?? "inactive"}`}>
-                  {summary?.performanceStatus === "top_performing"
-                    ? "Top performing"
-                    : summary?.performanceStatus === "low_rated"
-                      ? "Low rated"
-                      : summary?.reviewCount
-                        ? "Active"
-                        : "No activity yet"}
-                </span>
-              </div>
-              {loading ? (
-                <div className="eval-skeleton" aria-hidden="true">
-                  <span />
-                </div>
-              ) : (
-                <div className="eval-embed-score-line">
-                  <Star size={18} className="eval-embed-star-icon" aria-hidden="true" />
-                  <strong className="eval-embed-score-num">
-                    {summary?.averageRating !== null && summary?.averageRating !== undefined
-                      ? summary.averageRating.toFixed(1)
-                      : "—"}
-                  </strong>
-                  <span>
-                    ({summary?.reviewCount ?? 0}{" "}
-                    {summary?.reviewCount === 1 ? "review" : "reviews"})
+                  <span className={`eval-status-badge is-${summary?.performanceStatus ?? "inactive"}`}>
+                    {summary?.performanceStatus === "top_performing"
+                      ? "Top performing"
+                      : summary?.performanceStatus === "low_rated"
+                        ? "Low rated"
+                        : summary?.reviewCount
+                          ? "Active"
+                          : "No activity yet"}
                   </span>
                 </div>
-              )}
-            </article>
-          ))}
+                {loading ? (
+                  <div className="eval-skeleton" aria-hidden="true">
+                    <span />
+                  </div>
+                ) : (
+                  <div className="eval-embed-score-line">
+                    <Star size={17} className="eval-embed-star-icon" aria-hidden="true" />
+                    <strong className="eval-embed-score-num">
+                      {summary?.averageRating !== null && summary?.averageRating !== undefined
+                        ? summary.averageRating.toFixed(1)
+                        : "—"}
+                    </strong>
+                    <span>
+                      ({summary?.reviewCount ?? 0}{" "}
+                      {summary?.reviewCount === 1 ? "review" : "reviews"})
+                    </span>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
         </div>
 
         {latestComment ? (
-          <div className="eval-embed-quote">
-            <div className="eval-embed-quote-meta">
-              <Award size={15} aria-hidden="true" />
-              <strong>{latestComment.anonymousLabel}</strong>
-              <span className="eval-unit-chip">
-                {OFFICE_UNIT_META[latestComment.officeUnit].label}
-              </span>
-              <span className="eval-embed-quote-stars">
-                {latestComment.rating}.0 ★
-              </span>
+          <div className="eval-embed-block">
+            <span className="eval-embed-block-label">Latest Community Comment</span>
+            <div className="eval-embed-quote">
+              <div className="eval-embed-quote-meta">
+                <strong>{latestComment.anonymousLabel}</strong>
+                <span className="eval-unit-chip">
+                  {OFFICE_UNIT_META[latestComment.officeUnit].label}
+                </span>
+                <span className="eval-comment-rating-pill">
+                  {latestComment.rating}.0 ★
+                </span>
+              </div>
+              <p>“{latestComment.comment}”</p>
             </div>
-            <p>“{latestComment.comment}”</p>
           </div>
         ) : null}
 
@@ -183,9 +173,8 @@ export function EmbeddedEvaluationWidget({
             className="button primary eval-cta-btn"
             to={`/evaluations?barangay=${activeBarangay.slug}#rate-form`}
           >
-            <MessageSquarePlus size={17} aria-hidden="true" />
             Rate {activeBarangay.name} Offices
-            <ArrowRight size={16} aria-hidden="true" />
+            <ArrowRight size={15} aria-hidden="true" />
           </Link>
           <a
             className="button secondary eval-cta-btn"
@@ -193,8 +182,8 @@ export function EmbeddedEvaluationWidget({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <ExternalLink size={16} aria-hidden="true" />
-            Open evaluate.bettermalaybalay.cloud
+            <ExternalLink size={15} aria-hidden="true" />
+            evaluate.bettermalaybalay.cloud
           </a>
         </div>
       </div>
