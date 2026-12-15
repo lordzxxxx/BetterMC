@@ -96,4 +96,35 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       fullPage: false,
     });
   });
+
+  test("renders standalone subdomain mode, embedded homepage/barangay widgets, and chromeless embed route", async ({
+    page,
+  }) => {
+    // 1. Standalone subdomain preview (?evaluate=1)
+    await page.goto("/?evaluate=1");
+    await expect(
+      page.getByText(/evaluate\.bettermalaybalay\.cloud · Standalone Evaluation Portal/i),
+    ).toBeVisible();
+
+    // 2. Embedded widget on Homepage
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /Rate Your Barangay & SK Offices/i }),
+    ).toBeVisible();
+
+    // 3. Embedded widget on Barangay Profile
+    await page.goto("/barangays/casisang");
+    await expect(
+      page.getByRole("heading", { name: /SK & Barangay Evaluation — Casisang/i }),
+    ).toBeVisible();
+
+    // 4. Chromeless /evaluations/embed route
+    await page.goto("/evaluations/embed?barangay=casisang");
+    await expect(
+      page.getByRole("heading", { name: /Evaluating Barangay Casisang/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
+    ).toHaveCount(0);
+  });
 });

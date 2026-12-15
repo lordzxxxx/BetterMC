@@ -14,6 +14,11 @@ import {
   type GovernmentOffice,
 } from "./governmentOffices";
 
+import {
+  EVALUATION_SUBDOMAIN_HOST,
+  isEvaluationSubdomain,
+} from "./evaluation/subdomain";
+
 export type MicrositeHeaderContext =
   | { kind: "office"; slug: string; office: GovernmentOffice }
   | { kind: "barangay"; slug: string; barangay: BarangayMicrositeProfile }
@@ -64,6 +69,11 @@ export function canonicalSubdomainRedirectUrl(
     return null;
   }
 
+  const cleanPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  if (isEvaluationSubdomain(normalized, "") && normalized !== EVALUATION_SUBDOMAIN_HOST) {
+    return `https://${EVALUATION_SUBDOMAIN_HOST}${cleanPath}${search}${hash}`;
+  }
+
   const context = resolveStandaloneMicrosite(normalized);
   if (!context) return null;
 
@@ -78,6 +88,5 @@ export function canonicalSubdomainRedirectUrl(
     return null;
   }
 
-  const cleanPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
   return `https://${canonicalHost}${cleanPath}${search}${hash}`;
 }

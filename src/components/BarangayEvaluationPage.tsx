@@ -5,7 +5,9 @@ import {
   Award,
   CheckCircle2,
   ClipboardCheck,
+  ExternalLink,
   Filter,
+  Globe,
   Lock,
   MessageSquarePlus,
   Search,
@@ -16,6 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
+import {
+  EVALUATION_SUBDOMAIN_HOST,
+  evaluationSubdomainUrlForBarangay,
+} from "../evaluation/subdomain";
 import { screenEvaluationComment } from "../evaluation/screening";
 import {
   DATA_PRIVACY_ACT_NOTICE,
@@ -78,7 +84,13 @@ function StatusBadge({ status }: { status: OfficePerformanceSummary["performance
   return <span className={`eval-status-badge is-${status}`}>{labels[status]}</span>;
 }
 
-export function BarangayEvaluationPage() {
+export function BarangayEvaluationPage({
+  standalone = false,
+  embedded = false,
+}: {
+  standalone?: boolean;
+  embedded?: boolean;
+} = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialBarangay = searchParams.get("barangay") || "casisang";
   const selectedBarangay = useMemo(
@@ -441,41 +453,69 @@ export function BarangayEvaluationPage() {
         ))}
       </div>
 
-      {/* Hero */}
-      <section className="page-hero page-hero-compact eval-hero">
-        <div className="container eval-hero-inner">
-          <div>
-            <span className="eyebrow">Community accountability · Malaybalay City</span>
-            <h1>SK &amp; Barangay Office Evaluation</h1>
-            <p>
-              Rate Barangay Government and Sangguniang Kabataan (SK) offices anonymously.
-              Feedback targets the office — never named individuals — and is moderated before publishing.
-            </p>
-            <div className="eval-hero-actions">
-              <button
-                type="button"
-                className="button primary eval-cta-btn"
-                onClick={scrollToRatingForm}
-              >
-                <MessageSquarePlus size={18} aria-hidden="true" />
-                Rate your barangay
-              </button>
-              <Link className="button secondary eval-cta-btn" to="/evaluations/admin">
-                <ShieldCheck size={18} aria-hidden="true" />
-                Moderation Queue
-              </Link>
+      {/* Hero (omitted in compact embed mode) */}
+      {!embedded ? (
+        <section className="page-hero page-hero-compact eval-hero">
+          <div className="container eval-hero-inner">
+            <div>
+              <span className="eyebrow">
+                {standalone
+                  ? `${EVALUATION_SUBDOMAIN_HOST} · Standalone Evaluation Portal`
+                  : "Community accountability · Malaybalay City"}
+              </span>
+              <h1>SK &amp; Barangay Office Evaluation</h1>
+              <p>
+                Rate Barangay Government and Sangguniang Kabataan (SK) offices anonymously.
+                Feedback targets the office — never named individuals — and is moderated before publishing.
+              </p>
+              <div className="eval-hero-actions">
+                <button
+                  type="button"
+                  className="button primary eval-cta-btn"
+                  onClick={scrollToRatingForm}
+                >
+                  <MessageSquarePlus size={18} aria-hidden="true" />
+                  Rate your barangay
+                </button>
+                <Link
+                  className="button secondary eval-cta-btn"
+                  to={standalone ? "/admin" : "/evaluations/admin"}
+                >
+                  <ShieldCheck size={18} aria-hidden="true" />
+                  Moderation Queue
+                </Link>
+                {standalone ? (
+                  <a
+                    className="button secondary eval-cta-btn"
+                    href="https://www.bettermalaybalay.cloud"
+                  >
+                    <Globe size={17} aria-hidden="true" />
+                    Main BetterMC Portal
+                  </a>
+                ) : (
+                  <a
+                    className="button secondary eval-cta-btn"
+                    href={evaluationSubdomainUrlForBarangay(selectedBarangay.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink size={17} aria-hidden="true" />
+                    {EVALUATION_SUBDOMAIN_HOST}
+                  </a>
+                )}
+              </div>
             </div>
+            <aside className="eval-privacy-card" aria-label="Philippines Data Privacy Act notice">
+              <div className="eval-privacy-head">
+                <Lock size={16} aria-hidden="true" />
+                <strong>Privacy-First ({DATA_PRIVACY_ACT_NOTICE.law})</strong>
+              </div>
+              <p>{DATA_PRIVACY_ACT_NOTICE.whatWeStore}</p>
+              <p>{DATA_PRIVACY_ACT_NOTICE.neverStoredOrShown}</p>
+            </aside>
           </div>
-          <aside className="eval-privacy-card" aria-label="Philippines Data Privacy Act notice">
-            <div className="eval-privacy-head">
-              <Lock size={16} aria-hidden="true" />
-              <strong>Privacy-First ({DATA_PRIVACY_ACT_NOTICE.law})</strong>
-            </div>
-            <p>{DATA_PRIVACY_ACT_NOTICE.whatWeStore}</p>
-            <p>{DATA_PRIVACY_ACT_NOTICE.neverStoredOrShown}</p>
-          </aside>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <main className="section container eval-main">
         {/* Barangay Selector with Search */}
@@ -1007,7 +1047,8 @@ export function BarangayEvaluationPage() {
         </div>
 
         {/* Citywide Leaderboard & Flagged Offices */}
-        <section className="eval-insights-grid" aria-label="Citywide performance highlights and flagged offices">
+        {!embedded ? (
+          <section className="eval-insights-grid" aria-label="Citywide performance highlights and flagged offices">
           <article className="bettermc-surface-card eval-insight-card">
             <div className="eval-insight-head">
               <Award size={20} aria-hidden="true" />
@@ -1075,6 +1116,7 @@ export function BarangayEvaluationPage() {
             </ul>
           </article>
         </section>
+        ) : null}
       </main>
 
       {/* Sticky mobile CTA */}

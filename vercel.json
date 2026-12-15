@@ -1158,6 +1158,39 @@
       ],
       "destination": "https://parole-probation.bettermalaybalay.cloud/$1",
       "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "evaluation.bettermalaybalay.cloud"
+        }
+      ],
+      "destination": "https://evaluate.bettermalaybalay.cloud/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "rate.bettermalaybalay.cloud"
+        }
+      ],
+      "destination": "https://evaluate.bettermalaybalay.cloud/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "feedback.bettermalaybalay.cloud"
+        }
+      ],
+      "destination": "https://evaluate.bettermalaybalay.cloud/$1",
+      "permanent": true
     }
   ],
   "rewrites": [

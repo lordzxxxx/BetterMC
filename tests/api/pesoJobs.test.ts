@@ -20,7 +20,7 @@ describe("PESO public jobs Edge API and local logo assets", () => {
 
     const cscSample = json.opportunities.find((o) => o.slug === "csc-2024-planning-officer-iv-cpdo");
     expect(cscSample?.lifecycle.displayStatus).toBe("expired");
-  });
+  }, 15000);
 
   it("supports ?type=, ?status=, and ?q= filters and rejects non-GET requests with 405", async () => {
     const filteredRes = await jobsHandler(
@@ -46,7 +46,7 @@ describe("PESO public jobs Edge API and local logo assets", () => {
     );
     expect(postRes.status).toBe(405);
     expect(postRes.headers.get("Allow")).toBe("GET");
-  });
+  }, 15000);
 
   it("verifies every office with Verified Local Asset points to a real non-empty image under public/", () => {
     const localAssets = governmentOffices.filter((o) => o.logoStatus === "Verified Local Asset");

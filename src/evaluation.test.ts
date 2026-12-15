@@ -10,6 +10,16 @@ import {
   screenEvaluationComment,
 } from "./evaluation/screening";
 import { SlidingWindowRateLimiter } from "./evaluation/rateLimiter";
+import {
+  EVALUATION_SUBDOMAIN_ALIASES,
+  EVALUATION_SUBDOMAIN_HOST,
+  evaluationSubdomainUrlForBarangay,
+  isEvaluationSubdomain,
+} from "./evaluation/subdomain";
+import { canonicalSubdomainRedirectUrl } from "./micrositeContext";
+import { resolveOfficeSlug } from "./governmentOffices";
+import { resolveBarangaySlug } from "./barangayProfiles";
+import { schoolSlugFromHostname } from "./civicDirectories";
 import type { StoredEvaluationRecord } from "./evaluation/types";
 
 describe("SK & Barangay Evaluation unit tests", () => {
@@ -155,5 +165,27 @@ describe("SK & Barangay Evaluation unit tests", () => {
     expect(limiter.allow("user-1", 2_000)).toBe(true);
     expect(limiter.allow("user-1", 3_000)).toBe(false);
     expect(limiter.allow("user-1", 65_000)).toBe(true);
+  });
+
+  it("resolves evaluate.bettermalaybalay.cloud subdomain, redirects aliases, and avoids collisions", () => {
+    expect(isEvaluationSubdomain(EVALUATION_SUBDOMAIN_HOST)).toBe(true);
+    expect(isEvaluationSubdomain("evaluate.localhost:5173")).toBe(true);
+    expect(isEvaluationSubdomain("localhost:5173", "?evaluate=1")).toBe(true);
+    expect(isEvaluationSubdomain("www.bettermalaybalay.cloud")).toBe(false);
+    expect(evaluationSubdomainUrlForBarangay("casisang")).toBe(
+      "https://evaluate.bettermalaybalay.cloud/?barangay=casisang",
+    );
+    expect(canonicalSubdomainRedirectUrl(EVALUATION_SUBDOMAIN_HOST)).toBeNull();
+
+    for (const alias of EVALUATION_SUBDOMAIN_ALIASES) {
+      const host = `${alias}.bettermalaybalay.cloud`;
+      expect(isEvaluationSubdomain(host)).toBe(true);
+      expect(canonicalSubdomainRedirectUrl(host, "/", "?barangay=casisang", "")).toBe(
+        "https://evaluate.bettermalaybalay.cloud/?barangay=casisang",
+      );
+      expect(resolveOfficeSlug(alias)).toBeNull();
+      expect(resolveBarangaySlug(alias)).toBeNull();
+      expect(schoolSlugFromHostname(host)).toBeNull();
+    }
   });
 });
