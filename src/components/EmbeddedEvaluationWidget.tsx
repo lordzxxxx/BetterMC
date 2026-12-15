@@ -76,16 +76,16 @@ export function EmbeddedEvaluationWidget({
         <div className="eval-embed-header">
           <div>
             <span className="office-section-eyebrow">
-              Anonymous Community Accountability · {payload?.periodKey ?? "2026-Q4"}
+              Barangay &amp; SK Ratings · {payload?.periodKey ?? "2026-Q4"}
             </span>
             <h2 id={`eval-embed-heading-${activeSlug}`}>
               {barangayName
-                ? `SK & Barangay Evaluation — ${barangayName}`
+                ? `${barangayName} Office Ratings`
                 : "Rate Your Barangay & SK Offices"}
             </h2>
             <p className="eval-embed-sub">
-              No email required — private residency check, office-level ratings (no name-dropping),
-              and moderated community feedback.
+              Rate your Barangay Government and SK offices anonymously. Moderated by BetterMC, no
+              email required.
             </p>
           </div>
 

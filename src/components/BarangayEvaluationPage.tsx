@@ -534,9 +534,9 @@ export function BarangayEvaluationPage({
         <section className="eval-selector-panel bettermc-surface-card" aria-labelledby="eval-selector-heading">
           <div className="eval-selector-header">
             <div>
-              <span className="office-section-eyebrow">Step 1 · Choose Barangay</span>
+              <span className="office-section-eyebrow">Barangay Directory</span>
               <h2 id="eval-selector-heading">
-                Evaluating Barangay {selectedBarangay.name}
+                Barangay {selectedBarangay.name}
               </h2>
             </div>
             <span className="eval-period-pill">
@@ -850,19 +850,19 @@ export function BarangayEvaluationPage({
         >
           <div className="eval-form-panel-head">
             <div>
-              <span className="office-section-eyebrow">Submit Anonymous Evaluation</span>
+              <span className="office-section-eyebrow">Submit Evaluation</span>
               <h2 id="eval-form-heading">Rate {selectedBarangay.name} Office</h2>
             </div>
-            <span className="eval-period-pill">No email required · Reviewed by BetterMC</span>
+            <span className="eval-period-pill">Moderated by BetterMC</span>
           </div>
 
-          {/* Step 01: Clean Flat Residency Bar (No Nested Box Clutter) */}
+          {/* Step 01: Clean Flat Residency Bar */}
           {!verificationToken ? (
             <div className="eval-step-band">
               <div className="eval-step-band-head">
                 <div className="eval-verify-head">
                   <span className="eval-step-tag">01</span>
-                  <strong>Quick Residency Check</strong>
+                  <strong>Residency Check</strong>
                 </div>
                 <div className="eval-method-tabs" role="group" aria-label="Verification method">
                   <button
@@ -882,8 +882,8 @@ export function BarangayEvaluationPage({
                 </div>
               </div>
               <p className="eval-helper-text">
-                Confirm you live in Barangay {selectedBarangay.name}. No email is needed — your
-                code is salted &amp; hashed one-way to prevent duplicate ratings.
+                Confirm you live in Barangay {selectedBarangay.name}. No email needed — your code
+                is hashed one-way to prevent duplicate ratings.
               </p>
 
               {!otpVerificationId ? (
@@ -902,8 +902,8 @@ export function BarangayEvaluationPage({
                     <label>
                       <span>
                         {verifyMethod === "barangay_id_check"
-                          ? "Household or Voter Stub Code (No email needed)"
-                          : "Philippine Mobile Number (No email needed)"}
+                          ? "Household or Voter Stub Code"
+                          : "Philippine Mobile Number"}
                       </span>
                       <input
                         type="text"
@@ -915,7 +915,7 @@ export function BarangayEvaluationPage({
                         onChange={(e) => setResidentIdentifier(e.target.value)}
                         placeholder={
                           verifyMethod === "barangay_id_check"
-                            ? "e.g. Purok 3 / Household code"
+                            ? "e.g. Purok 3 household code"
                             : "e.g. 09171234567"
                         }
                       />
@@ -1033,7 +1033,7 @@ export function BarangayEvaluationPage({
                 </label>
 
                 <fieldset className="eval-star-fieldset">
-                  <legend>Select Rating (1 to 5 Stars)</legend>
+                  <legend>Rating</legend>
                   <div className="eval-star-picker">
                     {[1, 2, 3, 4, 5].map((value) => (
                       <button
@@ -1051,7 +1051,7 @@ export function BarangayEvaluationPage({
                   <span className="eval-star-text">
                     {rating > 0
                       ? `${rating} / 5 · ${["Needs urgent work", "Below expectations", "Satisfactory", "Good service", "Excellent service"][rating - 1]}`
-                      : "Tap a star to rate this office"}
+                      : "Select 1 to 5 stars"}
                   </span>
                 </fieldset>
               </div>
@@ -1065,7 +1065,7 @@ export function BarangayEvaluationPage({
 
               <div className="eval-form-grid">
                 <label>
-                  <span>Constructive Feedback (targets the office, no personal names or contacts)</span>
+                  <span>Constructive Feedback</span>
                   <textarea
                     required
                     minLength={10}
@@ -1073,12 +1073,12 @@ export function BarangayEvaluationPage({
                     rows={4}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="Example: Clearance release was fast, or drainage requests need clearer posted schedules..."
+                    placeholder="Share your experience with this office's services. Avoid personal names or phone numbers."
                   />
                   <div className="eval-comment-meta-bar">
-                    <span className="eval-char-counter">{comment.length} / 800 characters</span>
+                    <span className="eval-char-counter">{comment.length} / 800</span>
                     <span className="eval-inbox-hint">
-                      Screened automatically &amp; sent to BetterMC (bettermc.org@gmail.com)
+                      Sent to bettermc.org@gmail.com for review
                     </span>
                   </div>
                 </label>

@@ -115,13 +115,13 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     // 3. Embedded widget on Barangay Profile
     await page.goto("/barangays/casisang");
     await expect(
-      page.getByRole("heading", { name: /SK & Barangay Evaluation — Casisang/i }),
+      page.getByRole("heading", { name: /Casisang Office Ratings/i }),
     ).toBeVisible();
 
     // 4. Chromeless /evaluations/embed route
     await page.goto("/evaluations/embed?barangay=casisang");
     await expect(
-      page.getByRole("heading", { name: /Evaluating Barangay Casisang/i }),
+      page.getByRole("heading", { name: /^Barangay Casisang$/i }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
