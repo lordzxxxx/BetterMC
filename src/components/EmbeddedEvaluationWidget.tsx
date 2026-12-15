@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ExternalLink, Star } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
   getPerformanceStatusLabel,
@@ -14,6 +14,20 @@ import {
   type OfficePerformanceSummary,
   type PublicEvaluationComment,
 } from "../evaluation/types";
+
+function EmbedStarIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="eval-clean-star is-filled eval-embed-star-icon"
+    >
+      <path d="M12 2.4c.42 0 .8.24.98.62l2.46 5.02 5.54.8c.42.06.77.36.9.76.13.4.02.84-.28 1.14l-4.01 3.91.95 5.52c.07.42-.1.84-.44 1.09-.35.25-.8.28-1.18.08L12 18.74l-4.92 2.6c-.38.2-.83.17-1.18-.08-.34-.25-.51-.67-.44-1.09l.95-5.52-4.01-3.91a1.09 1.09 0 0 1-.28-1.14c.13-.4.48-.7.9-.76l5.54-.8 2.46-5.02c.18-.38.56-.62.98-.62Z" />
+    </svg>
+  );
+}
 
 type EmbeddedPayload = {
   ok: boolean;
@@ -146,17 +160,9 @@ export function EmbeddedEvaluationWidget({
           ) : null}
         </div>
 
-        {/* Homepage Citywide Performance Spotlight: Green (Excelling), Orange (Needs Attention), Red (Not Performing) */}
         {isHomepageSpotlight && citywideSpotlight.length > 0 ? (
           <div className="eval-embed-block" aria-label="Citywide barangay performance standings">
-            <div className="eval-embed-block-head">
-              <span className="eval-embed-block-label">Citywide Barangay Standings</span>
-              <span className="eval-legend-row" aria-label="Color legend">
-                <span className="eval-legend-tag is-tone-excelling">Excelling</span>
-                <span className="eval-legend-tag is-tone-moderate">Needs attention</span>
-                <span className="eval-legend-tag is-tone-not_performing">Not performing</span>
-              </span>
-            </div>
+            <span className="eval-embed-block-label">Citywide Barangay Standings</span>
             <div className="eval-spotlight-grid">
               {citywideSpotlight.map((item) => {
                 const tone = getPerformanceTone(item.performanceStatus);
@@ -171,7 +177,8 @@ export function EmbeddedEvaluationWidget({
                         {getPerformanceStatusLabel(item.performanceStatus)}
                       </span>
                       <span className="eval-spotlight-score">
-                        {item.averageRating?.toFixed(1)} ★
+                        <span>{item.averageRating?.toFixed(1)}</span>
+                        <EmbedStarIcon size={16} />
                       </span>
                     </div>
                     <strong className="eval-spotlight-name">Barangay {item.barangayName}</strong>
@@ -212,7 +219,7 @@ export function EmbeddedEvaluationWidget({
                     </div>
                   ) : (
                     <div className="eval-embed-score-line">
-                      <Star size={17} className="eval-embed-star-icon" aria-hidden="true" />
+                      <EmbedStarIcon size={24} />
                       <strong className="eval-embed-score-num">
                         {summary?.averageRating !== null && summary?.averageRating !== undefined
                           ? summary.averageRating.toFixed(1)
@@ -240,7 +247,8 @@ export function EmbeddedEvaluationWidget({
                   {OFFICE_UNIT_META[latestComment.officeUnit].label}
                 </span>
                 <span className="eval-comment-rating-pill">
-                  {latestComment.rating.toFixed(1)} ★
+                  <span>{latestComment.rating.toFixed(1)}</span>
+                  <EmbedStarIcon size={15} />
                 </span>
               </div>
               <blockquote className="eval-quote-text">“{latestComment.comment}”</blockquote>

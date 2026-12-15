@@ -26,18 +26,18 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --green-950: #071a3d;
-  --green-900: #123e9b;
-  --green-800: #164fbf;
-  --green-700: #1d5fd1;
-  --green-100: #dbe8ff;
-  --green-50: #eff5ff;
-  --blue: #123e9b;
-  --ink: #101d35;
-  --muted: #56647b;
-  --line: #d8e0ee;
-  --surface: #fff;
-  --warm: #edf4ff;
+  --green-950: hsl(218 79% 13%);
+  --green-900: hsl(218 79% 34%);
+  --green-800: hsl(218 79% 42%);
+  --green-700: hsl(218 76% 47%);
+  --green-100: hsl(218 100% 93%);
+  --green-50: hsl(218 100% 97%);
+  --blue: hsl(218 79% 34%);
+  --ink: hsl(218 54% 14%);
+  --muted: hsl(218 22% 38%);
+  --line: hsl(218 38% 87%);
+  --surface: #ffffff;
+  --warm: hsl(218 100% 96%);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --glass: linear-gradient(
     145deg,
@@ -430,24 +430,77 @@
 html {
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
+  overflow-x: clip;
+  max-width: 100%;
 }
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: clip;
+  max-width: 100%;
   background:
     radial-gradient(
       circle at 12% 12%,
-      rgba(163, 207, 255, 0.55),
+      hsl(218 100% 82% / 0.45) 0%,
+      hsl(218 100% 86% / 0.22) 45%,
       transparent 31rem
     ),
     radial-gradient(
       circle at 88% 34%,
-      rgba(197, 226, 255, 0.72),
+      hsl(218 100% 88% / 0.56) 0%,
+      hsl(218 100% 92% / 0.24) 48%,
       transparent 34rem
     ),
-    linear-gradient(135deg, #f7fbff 0%, #eaf5ff 50%, #f8fcff 100%);
+    linear-gradient(
+      145deg,
+      hsl(218 100% 98%) 0%,
+      hsl(218 96% 97%) 28%,
+      hsl(218 94% 96%) 55%,
+      hsl(218 96% 97%) 78%,
+      hsl(218 100% 99%) 100%
+    );
   background-attachment: scroll;
+}
+
+/* Site-wide UI craftsmanship rules (17 rules) */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-kapwa-mono);
+  font-variant-numeric: slashed-zero tabular-nums;
+  font-feature-settings: "zero" 1, "tnum" 1;
+}
+
+mark {
+  display: inline;
+  margin-inline: -0.22em;
+  padding-inline: 0.22em;
+  padding-block: 0.05em;
+  border-radius: 5px;
+  background: hsl(218 92% 92%);
+  color: var(--ink);
+}
+
+blockquote {
+  hanging-punctuation: first last;
+}
+
+small {
+  font-weight: 500;
+}
+
+.site-header,
+.page-hero,
+.bettermc-surface-card,
+.modal-backdrop {
+  isolation: isolate;
 }
 button,
 input,
@@ -832,10 +885,11 @@ button {
   border-radius: 8px;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition:
     transform 140ms var(--ease-out),
-    background-color 180ms ease,
-    border-color 180ms ease;
+    opacity 180ms ease;
 }
 .button svg {
   width: 18px;
@@ -846,7 +900,7 @@ button {
 .button.primary {
   background: var(--green-900);
   color: white;
-  box-shadow: 0 8px 20px rgba(18, 62, 155, 0.18);
+  box-shadow: 0 8px 20px hsl(218 79% 34% / 0.22);
 }
 .button.primary:hover {
   background: var(--green-800);
@@ -27913,7 +27967,7 @@ body.is-microsite [id] {
   z-index: 10000 !important;
   inset: 0 !important;
   width: 100vw !important;
-  height: 100vh !important;
+  height: 100svh !important;
   height: 100dvh !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -28695,19 +28749,19 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: #0b1930;
 }
 
-/* Solid Semantic Status Indicator Badges Only (Green / Orange / Red with White Font, No Online Dot) */
+/* Refined, Clean Semantic Status Indicators (No Harsh Dark Traffic-Light Blocks, No Online Dots) */
 .eval-status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 5px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: #475569;
-  color: #ffffff;
+  border-radius: 999px;
+  border: 1px solid hsl(218 32% 84%);
+  background: hsl(218 46% 94%);
+  color: hsl(218 32% 28%);
   font-family: var(--eval-font-display);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: 0.76rem;
+  font-weight: 600;
   letter-spacing: -0.005em;
   white-space: nowrap;
 }
@@ -28715,30 +28769,34 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .eval-status-badge.is-tone-excelling,
 .eval-status-badge.is-top_performing,
 .eval-status-badge.is-good {
-  background: #15803d;
-  color: #ffffff;
-  box-shadow: 0 4px 12px hsl(142 76% 24% / 0.24);
+  background: hsl(164 52% 93%);
+  border-color: hsl(164 42% 78%);
+  color: hsl(164 78% 18%);
+  box-shadow: 0 2px 8px hsl(164 58% 26% / 0.08);
 }
 
 .eval-status-badge.is-tone-moderate,
 .eval-status-badge.is-needs_attention {
-  background: #c2410c;
-  color: #ffffff;
-  box-shadow: 0 4px 12px hsl(21 88% 30% / 0.24);
+  background: hsl(38 88% 93%);
+  border-color: hsl(38 72% 76%);
+  color: hsl(28 84% 24%);
+  box-shadow: 0 2px 8px hsl(34 78% 30% / 0.10);
 }
 
 .eval-status-badge.is-tone-not_performing,
 .eval-status-badge.is-low_rated {
-  background: #b91c1c;
-  color: #ffffff;
-  box-shadow: 0 4px 12px hsl(0 76% 32% / 0.24);
+  background: hsl(352 78% 94%);
+  border-color: hsl(352 62% 81%);
+  color: hsl(352 72% 28%);
+  box-shadow: 0 2px 8px hsl(352 68% 30% / 0.10);
 }
 
 .eval-status-badge.is-tone-inactive,
 .eval-status-badge.is-inactive {
-  background: hsl(218 22% 36%);
-  color: #ffffff;
-  box-shadow: 0 3px 10px hsl(218 32% 24% / 0.18);
+  background: hsl(218 46% 94%);
+  border-color: hsl(218 32% 84%);
+  color: hsl(218 32% 30%);
+  box-shadow: 0 2px 8px hsl(218 40% 28% / 0.06);
 }
 
 /* Rule 7: Slashed zeros in code/IDs */
@@ -28805,19 +28863,30 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   line-height: 1;
 }
 
+/* Clean Bigger Geometric Stars (Stroke-Free Pure Gold, Zero Muddy Brown Outline) */
 .eval-stars-display {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
+.eval-clean-star {
+  display: block;
+  flex: none;
+  stroke: none;
+  transition: transform 240ms var(--eval-spring), fill 160ms ease;
+}
+
+.eval-clean-star.is-filled,
 .eval-stars-display .is-filled {
-  color: #b45309;
   fill: #f59e0b;
+  stroke: none;
 }
 
+.eval-clean-star.is-empty,
 .eval-stars-display .is-empty {
-  color: #cbd5e1;
+  fill: hsl(218 28% 85%);
+  stroke: none;
 }
 
 .eval-review-count {
@@ -29297,37 +29366,37 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-star-btn {
-  min-width: 46px;
-  min-height: 46px;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.36);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(10, 31, 68, 0.04);
-  color: #64748b;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1px solid hsl(218 30% 84%);
+  background: hsl(218 100% 100% / 0.90);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 8px hsl(218 65% 22% / 0.05);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  cursor: pointer;
+  transition: transform 260ms var(--eval-spring), border-color 160ms ease, background-color 160ms ease;
 }
 
 .eval-star-btn:hover,
 .eval-star-btn:focus-visible {
   transform: scale(1.08);
-  border-color: #b45309;
-  color: #b45309;
+  border-color: hsl(38 88% 66%);
+  background: hsl(42 100% 97%);
+}
+
+.eval-star-btn:hover .eval-clean-star {
+  fill: #f59e0b;
 }
 
 .eval-star-btn.is-active {
-  border-color: #b45309;
-  background: #fef3c7;
-  color: #b45309;
+  border-color: hsl(38 86% 68%);
+  background: hsl(42 100% 96%);
+  box-shadow: 0 4px 12px hsl(38 86% 42% / 0.14);
 }
 
-.eval-star-btn svg {
-  transition: transform 150ms var(--ease-out), fill 150ms ease;
-}
-
-.eval-star-btn.is-active svg {
+.eval-star-btn.is-active .eval-clean-star {
   fill: #f59e0b;
   animation: evalStarPop 420ms var(--eval-spring) both;
 }
@@ -29879,9 +29948,19 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 .eval-embed-star-icon {
-  color: #b45309;
   fill: #f59e0b;
+  stroke: none;
   flex: none;
+}
+
+.eval-spotlight-score,
+.eval-comment-rating-pill,
+.eval-ranking-score,
+.eval-unit-stat-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .eval-embed-score-num {

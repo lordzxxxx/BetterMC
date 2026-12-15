@@ -8,7 +8,6 @@ import {
   Lock,
   Search,
   ShieldCheck,
-  Star,
   X,
 } from "lucide-react";
 import { barangayMicrosites } from "../barangayProfiles";
@@ -57,15 +56,36 @@ type ToastMessage = {
   text: string;
 };
 
-function StarDisplay({ rating, size = 16 }: { rating: number; size?: number }) {
+function CleanStarIcon({
+  size = 26,
+  filled = true,
+  className = "",
+}: {
+  size?: number;
+  filled?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`eval-clean-star ${filled ? "is-filled" : "is-empty"} ${className}`.trim()}
+    >
+      <path d="M12 2.4c.42 0 .8.24.98.62l2.46 5.02 5.54.8c.42.06.77.36.9.76.13.4.02.84-.28 1.14l-4.01 3.91.95 5.52c.07.42-.1.84-.44 1.09-.35.25-.8.28-1.18.08L12 18.74l-4.92 2.6c-.38.2-.83.17-1.18-.08-.34-.25-.51-.67-.44-1.09l.95-5.52-4.01-3.91a1.09 1.09 0 0 1-.28-1.14c.13-.4.48-.7.9-.76l5.54-.8 2.46-5.02c.18-.38.56-.62.98-.62Z" />
+    </svg>
+  );
+}
+
+function StarDisplay({ rating, size = 26 }: { rating: number; size?: number }) {
   return (
     <span className="eval-stars-display" role="img" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((value) => (
-        <Star
+        <CleanStarIcon
           key={value}
           size={size}
-          aria-hidden="true"
-          className={value <= Math.round(rating) ? "is-filled" : "is-empty"}
+          filled={value <= Math.round(rating)}
         />
       ))}
     </span>
@@ -632,7 +652,7 @@ export function BarangayEvaluationPage({
                           : "—"}
                       </strong>
                       <div>
-                        <StarDisplay rating={summary?.averageRating ?? 0} size={18} />
+                        <StarDisplay rating={summary?.averageRating ?? 0} size={26} />
                         <p className="eval-review-count">
                           {summary?.reviewCount ?? 0} verified{" "}
                           {summary?.reviewCount === 1 ? "review" : "reviews"} ·{" "}
@@ -649,10 +669,16 @@ export function BarangayEvaluationPage({
                         return (
                           <div key={unit}>
                             <dt>{OFFICE_UNIT_META[unit].label}</dt>
-                            <dd>
-                              {unitStat?.averageRating !== null && unitStat?.averageRating !== undefined
-                                ? `${unitStat.averageRating.toFixed(1)} ★ (${unitStat.count})`
-                                : "No ratings yet"}
+                            <dd className="eval-unit-stat-val">
+                              {unitStat?.averageRating !== null && unitStat?.averageRating !== undefined ? (
+                                <>
+                                  <span>{unitStat.averageRating.toFixed(1)}</span>
+                                  <CleanStarIcon size={15} />
+                                  <span>({unitStat.count})</span>
+                                </>
+                              ) : (
+                                "No ratings yet"
+                              )}
                             </dd>
                           </div>
                         );
@@ -844,7 +870,8 @@ export function BarangayEvaluationPage({
                       </span>
                     </div>
                     <span className="eval-comment-rating-pill" aria-label={`${item.rating} out of 5 stars`}>
-                      {item.rating.toFixed(1)} ★
+                      <span>{item.rating.toFixed(1)}</span>
+                      <CleanStarIcon size={16} />
                     </span>
                   </div>
                   <blockquote className="eval-comment-body eval-quote-text">
@@ -1070,7 +1097,7 @@ export function BarangayEvaluationPage({
                         aria-pressed={rating === value}
                         onClick={() => setRating(value)}
                       >
-                        <Star size={22} aria-hidden="true" />
+                        <CleanStarIcon size={30} filled={rating >= value} />
                       </button>
                     ))}
                   </div>
@@ -1172,7 +1199,9 @@ export function BarangayEvaluationPage({
                         {item.officeType === "sk" ? "SK" : "Barangay Gov"}
                       </span>
                       <span className="eval-ranking-score">
-                        {item.averageRating?.toFixed(1)} ★ ({item.reviewCount})
+                        <span>{item.averageRating?.toFixed(1)}</span>
+                        <CleanStarIcon size={15} />
+                        <span>({item.reviewCount})</span>
                       </span>
                     </button>
                   </li>

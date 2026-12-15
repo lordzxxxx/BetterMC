@@ -128,7 +128,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     ).toHaveCount(0);
   });
 
-  test("connects homepage standings with solid green/orange/red indicator badges, white text, no online dot, and aligned geometry", async ({
+  test("connects homepage standings with refined semantic indicator badges, bigger clean stars, no online dot, and aligned geometry", async ({
     page,
   }, testInfo) => {
     // 1. Main BetterMC Homepage shows Excelling (green), Moderate (orange), and Not Performing (red) indicator badges on frosted cards
@@ -145,13 +145,13 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await expect(moderateBadge).toBeVisible();
     await expect(redBadge).toBeVisible();
 
-    // Verify pure white font color + green / orange / red backgrounds ONLY on the status indicators
-    expect(await excellingBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await excellingBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(21, 128, 61)");
-    expect(await moderateBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await moderateBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(194, 65, 12)");
-    expect(await redBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await redBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(185, 28, 28)");
+    // Verify distinct refined semantic tones on status badges (no harsh dark blocks, no online dot)
+    const [excBg, modBg, redBg] = await Promise.all([
+      excellingBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
+      moderateBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
+      redBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
+    ]);
+    expect(new Set([excBg, modBg, redBg]).size).toBe(3);
 
     // Verify no green online indicator ::before dot exists on status badges
     const badgeDotContent = await excellingBadge.evaluate((el) => getComputedStyle(el, "::before").content);
@@ -168,14 +168,20 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await excellingCard.click();
     await expect(page).toHaveURL(/\/evaluations\?barangay=/);
 
-    // 2. Verify equal heights & alignment on desktop/tablet/mobile for Barangay Gov & SK cards
+    // 2. Verify equal heights, bigger stroke-free stars, and alignment on desktop/tablet/mobile
     await page.goto("/evaluations?barangay=casisang");
     const cards = page.locator(".eval-office-card");
     await expect(cards).toHaveCount(2);
 
-    const casisangBadge = cards.nth(0).locator(".eval-status-badge");
-    expect(await casisangBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await casisangBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(21, 128, 61)");
+    const starBox = await cards.nth(0).locator(".eval-clean-star").first().boundingBox();
+    expect(starBox).not.toBeNull();
+    expect(starBox!.width).toBeGreaterThanOrEqual(25);
+    const starStroke = await cards
+      .nth(0)
+      .locator(".eval-clean-star")
+      .first()
+      .evaluate((el) => getComputedStyle(el).stroke);
+    expect(starStroke).toBe("none");
 
     const [boxA, boxB] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
     expect(boxA).not.toBeNull();
@@ -197,18 +203,16 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       expect(Math.abs(boxA!.width - boxB!.width)).toBeLessThanOrEqual(2);
     }
 
-    // 3. Verify orange indicator (Kalasungay) and red indicator (Sumpong) with white text on frosted cards
+    // 3. Verify needs-attention (Kalasungay) and not-performing (Sumpong) status indicators render cleanly
     await page.goto("/evaluations?barangay=kalasungay");
     const orangeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-moderate").first();
     await expect(orangeBadge).toBeVisible();
-    expect(await orangeBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await orangeBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(194, 65, 12)");
+    await expect(page.getByText(/Improvement advised/i).first()).toBeVisible();
 
     await page.goto("/evaluations?barangay=sumpong");
     const redOfficeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-not_performing").first();
     await expect(redOfficeBadge).toBeVisible();
-    expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
-    expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(185, 28, 28)");
+    await expect(page.getByText(/Urgent improvement needed/i).first()).toBeVisible();
 
     // 4. Verify UI craft rules: meta/OG preview image, single-line buttons, slashed zeros in code,
     // isolation group, no thin small text, hanging quotes, urgency in words, and no sideways scroll
