@@ -128,33 +128,33 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     ).toHaveCount(0);
   });
 
-  test("connects homepage standings with whole green/orange/red cards, white text, no online dot, and aligned geometry", async ({
+  test("connects homepage standings with solid green/orange/red indicator badges, white text, no online dot, and aligned geometry", async ({
     page,
   }, testInfo) => {
-    // 1. Main BetterMC Homepage shows Excelling (green), Moderate (orange), and Not Performing (red) barangay cards
+    // 1. Main BetterMC Homepage shows Excelling (green), Moderate (orange), and Not Performing (red) indicator badges on frosted cards
     await page.goto("/");
     const spotlightSection = page.locator(".eval-embed-section").first();
     await expect(spotlightSection).toBeVisible();
 
     const excellingCard = spotlightSection.locator(".eval-spotlight-card.is-tone-excelling").first();
-    const moderateCard = spotlightSection.locator(".eval-spotlight-card.is-tone-moderate").first();
-    const redCard = spotlightSection.locator(".eval-spotlight-card.is-tone-not_performing").first();
+    const excellingBadge = excellingCard.locator(".eval-status-badge.is-tone-excelling");
+    const moderateBadge = spotlightSection.locator(".eval-spotlight-card .eval-status-badge.is-tone-moderate").first();
+    const redBadge = spotlightSection.locator(".eval-spotlight-card .eval-status-badge.is-tone-not_performing").first();
 
-    await expect(excellingCard).toBeVisible();
-    await expect(moderateCard).toBeVisible();
-    await expect(redCard).toBeVisible();
+    await expect(excellingBadge).toBeVisible();
+    await expect(moderateBadge).toBeVisible();
+    await expect(redBadge).toBeVisible();
 
-    // Verify pure white font color on all three colored card tiers
-    for (const card of [excellingCard, moderateCard, redCard]) {
-      const textColor = await card.evaluate((el) => getComputedStyle(el).color);
-      expect(textColor).toBe("rgb(255, 255, 255)");
-    }
+    // Verify pure white font color + green / orange / red backgrounds ONLY on the status indicators
+    expect(await excellingBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await excellingBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(21, 128, 61)");
+    expect(await moderateBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await moderateBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(194, 65, 12)");
+    expect(await redBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await redBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(185, 28, 28)");
 
     // Verify no green online indicator ::before dot exists on status badges
-    const badgeDotContent = await spotlightSection
-      .locator(".eval-status-badge")
-      .first()
-      .evaluate((el) => getComputedStyle(el, "::before").content);
+    const badgeDotContent = await excellingBadge.evaluate((el) => getComputedStyle(el, "::before").content);
     expect(badgeDotContent).toBe("none");
 
     // Verify homepage evaluation section passes WCAG 2.2 AA contrast & accessibility
@@ -168,14 +168,14 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await excellingCard.click();
     await expect(page).toHaveURL(/\/evaluations\?barangay=/);
 
-    // 2. Verify whole-card alignment and equal heights on desktop/tablet for Barangay Gov & SK cards
+    // 2. Verify equal heights & alignment on desktop/tablet/mobile for Barangay Gov & SK cards
     await page.goto("/evaluations?barangay=casisang");
     const cards = page.locator(".eval-office-card");
     await expect(cards).toHaveCount(2);
 
-    // Green card on Casisang has white text
-    const bgCardColor = await cards.nth(0).evaluate((el) => getComputedStyle(el).color);
-    expect(bgCardColor).toBe("rgb(255, 255, 255)");
+    const casisangBadge = cards.nth(0).locator(".eval-status-badge");
+    expect(await casisangBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await casisangBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(21, 128, 61)");
 
     const [boxA, boxB] = await Promise.all([cards.nth(0).boundingBox(), cards.nth(1).boundingBox()]);
     expect(boxA).not.toBeNull();
@@ -197,15 +197,17 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       expect(Math.abs(boxA!.width - boxB!.width)).toBeLessThanOrEqual(2);
     }
 
-    // 3. Verify orange card (Kalasungay) and red card (Sumpong) render with white text
+    // 3. Verify orange indicator (Kalasungay) and red indicator (Sumpong) with white text on frosted cards
     await page.goto("/evaluations?barangay=kalasungay");
-    const orangeOfficeCard = page.locator(".eval-office-card.is-tone-moderate").first();
-    await expect(orangeOfficeCard).toBeVisible();
-    expect(await orangeOfficeCard.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    const orangeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-moderate").first();
+    await expect(orangeBadge).toBeVisible();
+    expect(await orangeBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await orangeBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(194, 65, 12)");
 
     await page.goto("/evaluations?barangay=sumpong");
-    const redOfficeCard = page.locator(".eval-office-card.is-tone-not_performing").first();
-    await expect(redOfficeCard).toBeVisible();
-    expect(await redOfficeCard.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    const redOfficeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-not_performing").first();
+    await expect(redOfficeBadge).toBeVisible();
+    expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    expect(await redOfficeBadge.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(185, 28, 28)");
   });
 });

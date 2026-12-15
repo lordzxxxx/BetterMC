@@ -166,7 +166,7 @@ export function EmbeddedEvaluationWidget({
                     className={`eval-spotlight-card is-tone-${tone}`}
                   >
                     <div className="eval-spotlight-top">
-                      <span className="eval-spotlight-status">
+                      <span className={`eval-status-badge eval-spotlight-status is-tone-${tone}`}>
                         {getPerformanceStatusLabel(item.performanceStatus)}
                       </span>
                       <span className="eval-spotlight-score">

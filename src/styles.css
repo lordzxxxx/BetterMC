@@ -28631,8 +28631,8 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 .eval-office-card:hover {
   transform: translateY(-3px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 22px 48px rgba(10, 31, 68, 0.16);
+    inset 0 1px 0 #ffffff,
+    0 22px 48px rgba(10, 31, 68, 0.12);
 }
 
 .eval-office-card.is-selected {
@@ -28642,106 +28642,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
     inset 0 1px 0 #ffffff,
     0 0 0 2px rgba(18, 62, 155, 0.16),
     0 22px 48px rgba(10, 31, 68, 0.12);
-}
-
-/* Whole-Card Semantic Performance Colors (Green = Excelling, Orange = Needs Attention, Red = Not Performing) */
-.eval-office-card.is-tone-excelling,
-.eval-embed-stat.is-tone-excelling,
-.eval-spotlight-card.is-tone-excelling {
-  background: linear-gradient(145deg, #166534 0%, #15803d 100%);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 14px 32px rgba(21, 128, 61, 0.22);
-}
-
-.eval-office-card.is-tone-moderate,
-.eval-embed-stat.is-tone-moderate,
-.eval-spotlight-card.is-tone-moderate {
-  background: linear-gradient(145deg, #9a3412 0%, #c2410c 100%);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 14px 32px rgba(194, 65, 12, 0.22);
-}
-
-.eval-office-card.is-tone-not_performing,
-.eval-embed-stat.is-tone-not_performing,
-.eval-spotlight-card.is-tone-not_performing {
-  background: linear-gradient(145deg, #991b1b 0%, #b91c1c 100%);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 14px 32px rgba(185, 28, 28, 0.22);
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing).is-selected {
-  border-color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 0 3px rgba(15, 23, 42, 0.22),
-    0 20px 44px rgba(10, 31, 68, 0.22);
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .office-section-eyebrow,
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) h3,
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-score-num,
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-review-count,
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-unit-breakdown dt,
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-unit-breakdown dd {
-  color: #ffffff;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-unit-breakdown {
-  background: rgba(0, 0, 0, 0.18);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: none;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-unit-breakdown > div {
-  border-bottom-color: rgba(255, 255, 255, 0.16);
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-stars-display .is-filled {
-  color: #fde047;
-  fill: #fde047;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-stars-display .is-empty {
-  color: rgba(255, 255, 255, 0.38);
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-status-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  color: #ffffff;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .button.primary.eval-cta-btn {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .button.primary.eval-cta-btn:hover {
-  background: #f8fafc;
-  color: #0b1930;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .button.secondary.eval-cta-btn {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.42);
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.eval-office-card:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .button.secondary.eval-cta-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(255, 255, 255, 0.65);
 }
 
 .eval-office-card-top {
@@ -28758,14 +28658,14 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: #0b1930;
 }
 
-/* Solid Accessible Semantic Status Pills with Pure White Text (No Online Indicator Dot) */
+/* Solid Semantic Status Indicator Badges Only (Green / Orange / Red with White Font, No Online Dot) */
 .eval-status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 5px 12px;
   border-radius: 8px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   background: #475569;
   color: #ffffff;
   font-family: var(--eval-font-display);
@@ -29744,18 +29644,23 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   padding: 16px 18px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 #ffffff, 0 6px 18px rgba(10, 31, 68, 0.05);
+  color: #0b1930;
   text-decoration: none;
-  transition: transform 220ms var(--ease-out), box-shadow 220ms ease;
+  transition: transform 220ms var(--ease-out), border-color 180ms ease, box-shadow 220ms ease;
 }
 
 .eval-spotlight-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 32px rgba(10, 31, 68, 0.22);
+  border-color: rgba(18, 62, 155, 0.28);
+  box-shadow: inset 0 1px 0 #ffffff, 0 12px 26px rgba(10, 31, 68, 0.09);
 }
 
 .eval-spotlight-top {
@@ -29763,16 +29668,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.eval-spotlight-status {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
 }
 
 .eval-spotlight-score {
@@ -29780,20 +29675,20 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   font-size: 0.9rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
+  color: #0b1930;
 }
 
 .eval-spotlight-name {
   font-family: var(--eval-font-display);
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 750;
   line-height: 1.25;
-  color: #ffffff;
+  color: #0b1930;
 }
 
 .eval-spotlight-office {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.90);
+  font-size: 0.79rem;
+  color: #475569;
 }
 
 @media (max-width: 1024px) {
@@ -29855,28 +29750,11 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   padding: 18px 20px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.76);
+  background: rgba(255, 255, 255, 0.80);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(10, 31, 68, 0.05);
   transition: border-color 180ms ease, box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out);
-}
-
-.eval-embed-stat:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-embed-stat-top,
-.eval-embed-stat:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-embed-score-line,
-.eval-embed-stat:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-embed-score-num {
-  color: #ffffff;
-}
-
-.eval-embed-stat:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-embed-star-icon {
-  color: #fde047;
-  fill: #fde047;
-}
-
-.eval-embed-stat:is(.is-tone-excelling, .is-tone-moderate, .is-tone-not_performing) .eval-status-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  color: #ffffff;
 }
 
 .eval-embed-stat:hover {
