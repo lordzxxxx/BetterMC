@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink, Info } from "lucide-react";
 import { EvalDropdown } from "./EvalDropdown";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
@@ -111,11 +111,7 @@ export function EmbeddedEvaluationWidget({
 
   const latestComment = useMemo(() => {
     if (!payload?.comments) return null;
-    return (
-      payload.comments.find((c) => c.barangaySlug === activeSlug) ??
-      payload.comments[0] ??
-      null
-    );
+    return payload.comments.find((c) => c.barangaySlug === activeSlug) ?? null;
   }, [payload, activeSlug]);
 
   const standaloneUrl = evaluationSubdomainUrlForBarangay(activeSlug);
@@ -238,9 +234,11 @@ export function EmbeddedEvaluationWidget({
           </div>
         </div>
 
-        {latestComment ? (
-          <div className="eval-embed-block">
-            <span className="eval-embed-block-label">Latest Community Comment</span>
+        <div className="eval-embed-block">
+          <span className="eval-embed-block-label">
+            Latest Community Comment · Barangay {activeBarangay.name}
+          </span>
+          {latestComment ? (
             <div className="eval-embed-quote">
               <div className="eval-embed-quote-meta">
                 <code className="eval-code eval-anon-label">{latestComment.anonymousLabel}</code>
@@ -254,8 +252,42 @@ export function EmbeddedEvaluationWidget({
               </div>
               <blockquote className="eval-quote-text">“{latestComment.comment}”</blockquote>
             </div>
+          ) : (
+            <div className="eval-embed-quote eval-embed-quote-empty">
+              <p>
+                No approved community comments yet for Barangay {activeBarangay.name}. Select{" "}
+                <strong>Rate {activeBarangay.name} Offices</strong> below to be the first verified
+                resident to share anonymous feedback.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="eval-embed-guide" aria-label="How barangay evaluations work">
+          <div className="eval-embed-guide-head">
+            <Info size={16} aria-hidden="true" />
+            <strong>How to use this evaluation desk</strong>
           </div>
-        ) : null}
+          <ol className="eval-embed-guide-steps">
+            <li>
+              <strong>Pick your barangay</strong> above to view Barangay Government and SK ratings.
+            </li>
+            <li>
+              <strong>Verify privately &amp; rate</strong> — confirm residency with your Barangay ID
+              or mobile code (no email required; identity stays hidden as{" "}
+              <code className="eval-code">Resident #xxxx</code>).
+            </li>
+            <li>
+              <strong>Rate the office, not individuals</strong> — avoid personal names, phone
+              numbers, or addresses. Every comment is moderated before publishing.
+            </li>
+          </ol>
+          <p className="eval-embed-disclaimer">
+            <strong>Disclaimer:</strong> Ratings and comments reflect independent, verified resident
+            feedback submitted on BetterMC — not an official City Government or DILG audit. Handled
+            in accordance with the Philippines Data Privacy Act (RA 10173).
+          </p>
+        </div>
 
         <div className="eval-embed-actions">
           <Link
