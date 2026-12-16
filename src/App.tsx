@@ -145,6 +145,10 @@ import {
 } from "./components/OfficeAndPesoPages";
 import { MicrositeHeader } from "./components/MicrositeHeader";
 import { ProfileEmergencyBar } from "./components/ProfileEmergencyBar";
+import { BarangayEvaluationPage } from "./components/BarangayEvaluationPage";
+import { EmbeddedEvaluationWidget } from "./components/EmbeddedEvaluationWidget";
+import { EvaluationAdminPage } from "./components/EvaluationAdminPage";
+import { isEvaluationSubdomain } from "./evaluation/subdomain";
 import { DownloadAllChecklistsButton, InteractiveChecklist } from "./components/InteractiveChecklist";
 import {
   buildBarangayChecklistSections,
@@ -807,6 +811,7 @@ const FOOTER_PORTAL_LINKS = [
   { to: "/offices", label: "City Offices & Sectors" },
   { to: "/services", label: "Public Services Guide" },
   { to: "/barangays", label: "All 46 Barangays" },
+  { to: "/evaluations", label: "SK & Barangay Evaluation" },
   { to: "/government", label: "Officials & Measures" },
   { to: "/transparency", label: "Transparency records" },
   { to: "/budget", label: "Budget transparency" },
@@ -863,6 +868,15 @@ function Footer({
               </Link>
             ),
           )}
+          <a
+            className="footer-icon-link"
+            href="https://evaluate.bettermalaybalay.cloud"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink aria-hidden="true" />
+            evaluate.bettermalaybalay.cloud
+          </a>
           <a
             className="footer-icon-link"
             href="mailto:bettermc.org@gmail.com"
@@ -1101,7 +1115,29 @@ function Layout({ children }: { children: ReactNode }) {
     const recording = pathname.startsWith("/recordings/")
       ? civicRecordings.find((item) => pathname === `/recordings/${item.id}`)
       : undefined;
-    const metadata = recording
+    const isEvalRoute =
+      pathname === "/evaluations" ||
+      pathname === "/evaluations/embed" ||
+      (typeof window !== "undefined" &&
+        isEvaluationSubdomain(window.location.hostname, search) &&
+        pathname !== "/admin");
+    const evalBarangayParam = isEvalRoute
+      ? new URLSearchParams(search).get("barangay") || "casisang"
+      : null;
+    const evalBarangay = evalBarangayParam
+      ? barangayMicrositeBySlug.get(evalBarangayParam) ?? barangayMicrosites[0]
+      : undefined;
+    const metadata = isEvalRoute && evalBarangay
+      ? {
+          title: `Barangay ${evalBarangay.name} Office Evaluation · BetterMC`,
+          description: `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${evalBarangay.name}, Malaybalay City.`,
+        }
+      : pathname === "/evaluations/admin"
+        ? {
+            title: "Evaluation Moderation Queue · BetterMC",
+            description: "Moderator review queue for SK & Barangay evaluations and office right-of-reply submissions.",
+          }
+        : recording
       ? { title: `${recording.title} | BetterMC`, description: `${recording.category} video published by ${recording.publisher}. Watch the source recording and check its original Facebook page.` }
       : jobDetailMatch
         ? { title: `${jobDetailMatch.title} | PESO Malaybalay · BetterMC`, description: `${jobDetailMatch.employer} — ${jobDetailMatch.location}` }
@@ -2114,6 +2150,7 @@ function HomePage() {
       <CitywideWeatherBulletin />
       <HomeEmergencyHotlines />
       <HomeNewsAndDiscussionsSection />
+      <EmbeddedEvaluationWidget />
       <section className="section container city-overview" id="about-malaybalay">
         <div className="city-overview-copy">
           <span className="eyebrow">About Malaybalay City</span>
@@ -6509,6 +6546,23 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
                 <span>{profile.recordScope}</span>
               </div>
             </div>
+            <div className="barangay-eval-cta-strip">
+              <Link
+                className="button primary eval-cta-btn"
+                to={`/evaluations?barangay=${profile.slug}`}
+              >
+                Rate {profile.name} SK &amp; Barangay Offices <ArrowRight aria-hidden="true" />
+              </Link>
+              <a
+                className="button secondary eval-cta-btn"
+                href={`https://evaluate.bettermalaybalay.cloud/?barangay=${encodeURIComponent(profile.slug)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink aria-hidden="true" />
+                evaluate.bettermalaybalay.cloud
+              </a>
+            </div>
           </div>
           <aside className="barangay-source-card">
             <span className="barangay-icon-tile">
@@ -6799,6 +6853,12 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
             ))}
           </div>
         </section>
+
+        <EmbeddedEvaluationWidget
+          barangaySlug={profile.slug}
+          barangayName={profile.name}
+          compact
+        />
 
         {(() => {
           const centroid = MALAYBALAY_CENTROIDS[profile.code];
@@ -8985,6 +9045,7 @@ export default function App() {
   const officeSubdomainSlug = officeSlugFromHostname(hostname, location.search);
   const subdomainSlug = barangaySlugFromHostname(hostname, location.search);
   const schoolSubdomainSlug = schoolSlugFromHostname(hostname, location.search);
+  const evaluationSubdomain = isEvaluationSubdomain(hostname, location.search);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -8998,13 +9059,27 @@ export default function App() {
       window.location.replace(redirectTarget);
     }
   }, [location.pathname, location.search, location.hash]);
+  if (
+    location.pathname === "/evaluations/embed" ||
+    (evaluationSubdomain && location.pathname === "/embed")
+  ) {
+    return (
+      <Routes>
+        <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
+        <Route path="/embed" element={<BarangayEvaluationPage embedded />} />
+      </Routes>
+    );
+  }
+
   return (
     <Layout>
       <Routes>
         <Route
           path="/"
           element={
-            officeSubdomainSlug ? (
+            evaluationSubdomain ? (
+              <BarangayEvaluationPage standalone />
+            ) : officeSubdomainSlug ? (
               officeSubdomainSlug === "peso" ? (
                 <PesoPortalPage />
               ) : (
@@ -9018,6 +9093,10 @@ export default function App() {
               <HomePage />
             )
           }
+        />
+        <Route
+          path="/admin"
+          element={evaluationSubdomain ? <EvaluationAdminPage /> : <NotFoundPage />}
         />
         <Route
           path="/transparency"
@@ -9063,6 +9142,13 @@ export default function App() {
         <Route path="/jobs/:slug" element={<JobDetailPage />} />
         <Route path="/barangays" element={<BarangaysPage />} />
         <Route path="/barangays/:slug" element={<BarangayProfilePage />} />
+        <Route path="/evaluations" element={<BarangayEvaluationPage />} />
+        <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
+        <Route path="/evaluations/admin" element={<EvaluationAdminPage />} />
+        <Route
+          path="/admin"
+          element={evaluationSubdomain ? <EvaluationAdminPage /> : <NotFoundPage />}
+        />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/services/:category" element={<ServiceCategoryPage />} />
         <Route path="/participate" element={<ParticipatePage />} />

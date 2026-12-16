@@ -1,0 +1,1264 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { EvalDropdown } from "./EvalDropdown";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  Lock,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { barangayMicrosites } from "../barangayProfiles";
+import {
+  getPerformanceStatusLabel,
+  getPerformanceTone,
+  getPerformanceUrgencyText,
+} from "../evaluation/aggregation";
+import {
+  EVALUATION_SUBDOMAIN_HOST,
+  evaluationSubdomainUrlForBarangay,
+} from "../evaluation/subdomain";
+import { screenEvaluationComment } from "../evaluation/screening";
+import {
+  DATA_PRIVACY_ACT_NOTICE,
+  OFFICE_TYPE_LABELS,
+  OFFICE_UNIT_META,
+  submitEvaluationSchema,
+  submitRightOfReplySchema,
+  verificationConfirmSchema,
+  verificationRequestSchema,
+  type OfficePerformanceSummary,
+  type OfficeType,
+  type OfficeUnit,
+  type PublicEvaluationComment,
+  type PublicRightOfReply,
+} from "../evaluation/types";
+
+type EvaluationApiPayload = {
+  ok: boolean;
+  periodKey: string;
+  privacyNotice: typeof DATA_PRIVACY_ACT_NOTICE;
+  summaries: OfficePerformanceSummary[];
+  leaderboard: {
+    barangay_government: OfficePerformanceSummary[];
+    sk: OfficePerformanceSummary[];
+  };
+  flaggedOffices: OfficePerformanceSummary[];
+  comments: PublicEvaluationComment[];
+  replies: PublicRightOfReply[];
+};
+
+type ToastMessage = {
+  id: number;
+  kind: "success" | "error";
+  text: string;
+};
+
+function CleanStarIcon({
+  size = 26,
+  filled = true,
+  className = "",
+}: {
+  size?: number;
+  filled?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`eval-clean-star ${filled ? "is-filled" : "is-empty"} ${className}`.trim()}
+    >
+      <path d="M12 2.4c.42 0 .8.24.98.62l2.46 5.02 5.54.8c.42.06.77.36.9.76.13.4.02.84-.28 1.14l-4.01 3.91.95 5.52c.07.42-.1.84-.44 1.09-.35.25-.8.28-1.18.08L12 18.74l-4.92 2.6c-.38.2-.83.17-1.18-.08-.34-.25-.51-.67-.44-1.09l.95-5.52-4.01-3.91a1.09 1.09 0 0 1-.28-1.14c.13-.4.48-.7.9-.76l5.54-.8 2.46-5.02c.18-.38.56-.62.98-.62Z" />
+    </svg>
+  );
+}
+
+function StarDisplay({ rating, size = 26 }: { rating: number; size?: number }) {
+  return (
+    <span className="eval-stars-display" role="img" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((value) => (
+        <CleanStarIcon
+          key={value}
+          size={size}
+          filled={value <= Math.round(rating)}
+        />
+      ))}
+    </span>
+  );
+}
+
+function StatusBadge({ status }: { status: OfficePerformanceSummary["performanceStatus"] }) {
+  const tone = getPerformanceTone(status);
+  return (
+    <span className={`eval-status-badge is-${status} is-tone-${tone}`}>
+      {getPerformanceStatusLabel(status)}
+    </span>
+  );
+}
+
+export function BarangayEvaluationPage({
+  standalone = false,
+  embedded = false,
+}: {
+  standalone?: boolean;
+  embedded?: boolean;
+} = {}) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialBarangay = searchParams.get("barangay") || "casisang";
+  const selectedBarangay = useMemo(
+    () =>
+      barangayMicrosites.find((b) => b.slug === initialBarangay) ??
+      barangayMicrosites[0],
+    [initialBarangay],
+  );
+
+  const [barangayQuery, setBarangayQuery] = useState("");
+  const [activeOfficeTab, setActiveOfficeTab] = useState<OfficeType>("barangay_government");
+  const [sortBy, setSortBy] = useState<"newest" | "highest" | "lowest">("newest");
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<EvaluationApiPayload | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Resident verification state (private)
+  const [verifyMethod, setVerifyMethod] = useState<"otp_code" | "barangay_id_check">("barangay_id_check");
+  const [residentIdentifier, setResidentIdentifier] = useState("");
+  const [barangayIdLast4, setBarangayIdLast4] = useState("");
+  const [otpVerificationId, setOtpVerificationId] = useState<string | null>(null);
+  const [otpPreviewHint, setOtpPreviewHint] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState("");
+
+  // Rating & comment form state
+  const [officeUnit, setOfficeUnit] = useState<OfficeUnit>("barangay_captain");
+  const [rating, setRating] = useState<number>(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<{
+    id: string;
+    anonymousLabel: string;
+    status: string;
+    message: string;
+  } | null>(null);
+
+  // Right-of-reply form state
+  const [replyDrawerOpen, setReplyDrawerOpen] = useState(false);
+  const [replyOfficeType, setReplyOfficeType] = useState<OfficeType>("barangay_government");
+  const [replyToken, setReplyToken] = useState("");
+  const [replyExplanation, setReplyExplanation] = useState("");
+  const [replyPlan, setReplyPlan] = useState("");
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [submittingReply, setSubmittingReply] = useState(false);
+
+  const formSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (embedded) return;
+    const title = `Barangay ${selectedBarangay.name} Office Evaluation · BetterMC`;
+    const description = `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${selectedBarangay.name}, Malaybalay City.`;
+    document.title = title;
+    const setMeta = (selector: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute("content", value);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+  }, [embedded, selectedBarangay.name]);
+
+  const pushToast = useCallback((kind: "success" | "error", text: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, kind, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 6000);
+  }, []);
+
+  const loadEvaluations = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/evaluations?sort=${encodeURIComponent(sortBy)}`);
+      if (!response.ok) throw new Error("Unable to load evaluations.");
+      const json = (await response.json()) as EvaluationApiPayload;
+      setData(json);
+    } catch {
+      pushToast("error", "Could not load barangay evaluations. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [sortBy, pushToast]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/evaluations?sort=${encodeURIComponent(sortBy)}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Unable to load evaluations.");
+        return res.json() as Promise<EvaluationApiPayload>;
+      })
+      .then((json) => {
+        if (!cancelled) {
+          setData(json);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoading(false);
+          pushToast("error", "Could not load barangay evaluations. Please try again.");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sortBy, pushToast]);
+
+  const selectBarangay = useCallback(
+    (slug: string) => {
+      setSearchParams({ barangay: slug });
+      setVerificationToken(null);
+      setOtpVerificationId(null);
+      setOtpPreviewHint(null);
+      setOtpCode("");
+    },
+    [setSearchParams],
+  );
+
+  const selectOfficeTab = useCallback((type: OfficeType) => {
+    setActiveOfficeTab(type);
+    setOfficeUnit(type === "sk" ? "sk_chairperson" : "barangay_captain");
+  }, []);
+
+  const filteredBarangays = useMemo(() => {
+    const q = barangayQuery.trim().toLowerCase();
+    if (!q) return barangayMicrosites;
+    return barangayMicrosites.filter((b) =>
+      `${b.name} ${b.subdomainLabel}`.toLowerCase().includes(q),
+    );
+  }, [barangayQuery]);
+
+  const selectedSummaries = useMemo(() => {
+    const all = data?.summaries ?? [];
+    return {
+      barangay_government: all.find(
+        (s) => s.barangaySlug === selectedBarangay.slug && s.officeType === "barangay_government",
+      ),
+      sk: all.find(
+        (s) => s.barangaySlug === selectedBarangay.slug && s.officeType === "sk",
+      ),
+    };
+  }, [data, selectedBarangay.slug]);
+
+  const visibleComments = useMemo(
+    () =>
+      (data?.comments ?? []).filter(
+        (c) =>
+          c.barangaySlug === selectedBarangay.slug &&
+          c.officeType === activeOfficeTab,
+      ),
+    [data, selectedBarangay.slug, activeOfficeTab],
+  );
+
+  const visibleReplies = useMemo(
+    () =>
+      (data?.replies ?? []).filter(
+        (r) =>
+          r.barangaySlug === selectedBarangay.slug &&
+          r.officeType === activeOfficeTab,
+      ),
+    [data, selectedBarangay.slug, activeOfficeTab],
+  );
+
+  const liveClientScreening = useMemo(() => {
+    if (comment.trim().length < 5) return null;
+    return screenEvaluationComment({ comment });
+  }, [comment]);
+
+  const scrollToRatingForm = () => {
+    formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  async function handleRequestVerification(event: React.FormEvent) {
+    event.preventDefault();
+    setVerifyError(null);
+    setFormError(null);
+    const clientCheck = verificationRequestSchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      method: verifyMethod,
+      residentIdentifier,
+      barangayIdLast4,
+      website: honeypot,
+    });
+    if (!clientCheck.success) {
+      const msg = clientCheck.error.issues[0]?.message ?? "Check your verification details.";
+      setVerifyError(msg);
+      pushToast("error", msg);
+      return;
+    }
+    setVerifying(true);
+    try {
+      const response = await fetch("/api/evaluations/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(clientCheck.data),
+      });
+      const json = (await response.json()) as {
+        message?: string;
+        verified?: boolean;
+        verificationToken?: string;
+        verificationId?: string;
+        previewCode?: string;
+      };
+      if (!response.ok) {
+        setVerifyError(json.message ?? "Verification failed.");
+        pushToast("error", json.message ?? "Verification failed.");
+        return;
+      }
+      if (json.verified && json.verificationToken) {
+        setVerificationToken(json.verificationToken);
+        pushToast("success", "Residency verified privately. You can now rate the office.");
+      } else if (json.verificationId) {
+        setOtpVerificationId(json.verificationId);
+        setOtpPreviewHint(json.previewCode ?? null);
+        pushToast("success", json.message ?? "Verification code generated.");
+      }
+    } catch {
+      pushToast("error", "Network error during verification.");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleConfirmOtp(event: React.FormEvent) {
+    event.preventDefault();
+    setVerifyError(null);
+    if (!otpVerificationId) return;
+    const confirmCheck = verificationConfirmSchema.safeParse({
+      step: "confirm",
+      barangaySlug: selectedBarangay.slug,
+      verificationId: otpVerificationId,
+      code: otpCode,
+    });
+    if (!confirmCheck.success) {
+      const msg = confirmCheck.error.issues[0]?.message ?? "Enter the 6-digit numeric code.";
+      setVerifyError(msg);
+      pushToast("error", msg);
+      return;
+    }
+    setVerifying(true);
+    try {
+      const response = await fetch("/api/evaluations/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(confirmCheck.data),
+      });
+      const json = (await response.json()) as {
+        message?: string;
+        verificationToken?: string;
+      };
+      if (!response.ok || !json.verificationToken) {
+        setVerifyError(json.message ?? "Invalid verification code.");
+        pushToast("error", json.message ?? "Invalid verification code.");
+        return;
+      }
+      setVerificationToken(json.verificationToken);
+      pushToast("success", "One-time code verified. Your identity remains private.");
+    } catch {
+      pushToast("error", "Could not confirm verification code.");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleSubmitEvaluation(event: React.FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    if (!verificationToken) {
+      setFormError("Complete private resident verification first.");
+      return;
+    }
+    const evalCheck = submitEvaluationSchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      officeUnit,
+      rating,
+      comment,
+      verificationToken,
+      website: honeypot,
+    });
+    if (!evalCheck.success) {
+      setFormError(evalCheck.error.issues[0]?.message ?? "Check your rating and comment.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/evaluations", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(evalCheck.data),
+      });
+      const json = (await response.json()) as {
+        id?: string;
+        anonymousLabel?: string;
+        status?: string;
+        message?: string;
+      };
+      if (!response.ok) {
+        setFormError(json.message ?? "Could not submit evaluation.");
+        pushToast("error", json.message ?? "Could not submit evaluation.");
+        return;
+      }
+      setComment("");
+      setRating(0);
+      setLastReceipt({
+        id: json.id ?? "submitted",
+        anonymousLabel: json.anonymousLabel ?? "Verified Resident",
+        status: json.status ?? "pending",
+        message:
+          json.message ??
+          "Thank you! Your anonymous feedback was checked by the system and sent to BetterMC for moderator review.",
+      });
+      pushToast("success", json.message ?? "Evaluation submitted for moderation.");
+      await loadEvaluations();
+    } catch {
+      pushToast("error", "Network error while submitting feedback.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSubmitReply(event: React.FormEvent) {
+    event.preventDefault();
+    setReplyError(null);
+    if (!replyToken.trim()) {
+      setReplyError("Office verification token is required.");
+      return;
+    }
+    const replyCheck = submitRightOfReplySchema.safeParse({
+      barangaySlug: selectedBarangay.slug,
+      officeType: replyOfficeType,
+      explanation: replyExplanation,
+      improvementPlan: replyPlan,
+      website: honeypot,
+    });
+    if (!replyCheck.success) {
+      const msg = replyCheck.error.issues[0]?.message ?? "Check your explanation and plan.";
+      setReplyError(msg);
+      pushToast("error", msg);
+      return;
+    }
+    setSubmittingReply(true);
+    try {
+      const response = await fetch("/api/evaluations/reply", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${replyToken.trim()}`,
+        },
+        body: JSON.stringify(replyCheck.data),
+      });
+      const json = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        setReplyError(json.message ?? "Could not submit official reply.");
+        pushToast("error", json.message ?? "Could not submit official reply.");
+        return;
+      }
+      setReplyExplanation("");
+      setReplyPlan("");
+      setReplyDrawerOpen(false);
+      pushToast("success", json.message ?? "Official reply submitted for approval.");
+    } catch {
+      pushToast("error", "Network error submitting reply.");
+    } finally {
+      setSubmittingReply(false);
+    }
+  }
+
+  return (
+    <div className="eval-page">
+      {/* Accessible toast stack */}
+      <div className="eval-toast-region" aria-live="polite" aria-atomic="true">
+        {toasts.map((toast) => (
+          <div key={toast.id} className={`eval-toast is-${toast.kind}`} role="status">
+            {toast.kind === "success" ? (
+              <CheckCircle2 size={18} aria-hidden="true" />
+            ) : (
+              <AlertTriangle size={18} aria-hidden="true" />
+            )}
+            <span>{toast.text}</span>
+            <button
+              type="button"
+              className="eval-toast-close"
+              aria-label="Dismiss notification"
+              onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Hero (omitted in compact embed mode) */}
+      {!embedded ? (
+        <section className="page-hero page-hero-compact eval-hero">
+          <div className="container eval-hero-inner">
+            <div>
+              <span className="eyebrow">
+                {standalone
+                  ? `${EVALUATION_SUBDOMAIN_HOST} · Standalone Evaluation Portal`
+                  : "Community accountability · Malaybalay City"}
+              </span>
+              <h1>SK &amp; Barangay Office Evaluation</h1>
+              <p>
+                Rate Barangay Government and Sangguniang Kabataan (SK) offices anonymously.
+                Feedback targets the office — never named individuals — and is moderated before publishing.
+              </p>
+              <div className="eval-hero-actions">
+                <button
+                  type="button"
+                  className="button primary eval-cta-btn eval-hero-primary-btn"
+                  onClick={scrollToRatingForm}
+                >
+                  Rate your barangay
+                </button>
+                <Link
+                  className="button secondary eval-cta-btn eval-hero-glass-btn"
+                  to={standalone ? "/admin" : "/evaluations/admin"}
+                >
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  Moderation Queue
+                </Link>
+                {standalone ? (
+                  <a
+                    className="button secondary eval-cta-btn eval-hero-glass-btn"
+                    href="https://www.bettermalaybalay.cloud"
+                  >
+                    <Globe size={16} aria-hidden="true" />
+                    Main BetterMC Portal
+                  </a>
+                ) : (
+                  <a
+                    className="button secondary eval-cta-btn eval-hero-glass-btn"
+                    href={evaluationSubdomainUrlForBarangay(selectedBarangay.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink size={16} aria-hidden="true" />
+                    {EVALUATION_SUBDOMAIN_HOST}
+                  </a>
+                )}
+              </div>
+            </div>
+            <aside className="eval-privacy-card" aria-label="Philippines Data Privacy Act notice">
+              <div className="eval-privacy-head">
+                <Lock size={16} aria-hidden="true" />
+                <strong>Privacy-First ({DATA_PRIVACY_ACT_NOTICE.law})</strong>
+              </div>
+              <p>{DATA_PRIVACY_ACT_NOTICE.whatWeStore}</p>
+              <p>{DATA_PRIVACY_ACT_NOTICE.neverStoredOrShown}</p>
+            </aside>
+          </div>
+        </section>
+      ) : null}
+
+      <main className="section container eval-main">
+        {/* Barangay Selector with Search */}
+        <section className="eval-selector-panel bettermc-surface-card" aria-labelledby="eval-selector-heading">
+          <div className="eval-selector-header">
+            <div>
+              <span className="office-section-eyebrow">Barangay Directory</span>
+              <h2 id="eval-selector-heading">
+                Barangay {selectedBarangay.name}
+              </h2>
+            </div>
+            <span className="eval-meta-text">
+              {selectedBarangay.classification} · {data?.periodKey ?? "2026-Q4"}
+            </span>
+          </div>
+
+          <div className="eval-selector-controls">
+            <label className="eval-search-field">
+              <span className="sr-only">Search barangays</span>
+              <Search size={18} aria-hidden="true" />
+              <input
+                type="search"
+                value={barangayQuery}
+                onChange={(e) => setBarangayQuery(e.target.value)}
+                placeholder="Filter 46 barangays (e.g. Casisang, Brgy 1, Sumpong)..."
+                aria-label="Filter barangays"
+              />
+            </label>
+
+            <div className="eval-select-field">
+              <EvalDropdown
+                ariaLabel="Select barangay"
+                value={selectedBarangay.slug}
+                onChange={(val) => selectBarangay(val)}
+                searchable
+                searchPlaceholder="Search 46 barangays..."
+                options={filteredBarangays.map((b) => ({
+                  value: b.slug,
+                  label: `${b.name} (${b.classification})`,
+                }))}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Separate SK & Barangay Government Aggregate Cards */}
+        <section className="eval-office-split" aria-label="Separate Barangay Government and SK performance">
+          {(["barangay_government", "sk"] as const).map((type) => {
+            const summary = selectedSummaries[type];
+            const isActive = activeOfficeTab === type;
+            const tone = getPerformanceTone(summary?.performanceStatus);
+            const units: OfficeUnit[] =
+              type === "sk"
+                ? ["sk_chairperson", "sk_kagawads"]
+                : ["barangay_captain", "barangay_kagawads"];
+            return (
+              <article
+                key={type}
+                className={`eval-office-card bettermc-surface-card is-tone-${tone}${isActive ? " is-selected" : ""}`}
+              >
+                <div className="eval-office-card-top">
+                  <div>
+                    <span className="office-section-eyebrow">
+                      {type === "sk" ? "Youth Council" : "Barangay Council"}
+                    </span>
+                    <h3>{OFFICE_TYPE_LABELS[type]}</h3>
+                  </div>
+                  {summary ? <StatusBadge status={summary.performanceStatus} /> : null}
+                </div>
+
+                {loading ? (
+                  <div className="eval-skeleton" aria-hidden="true">
+                    <span />
+                    <span />
+                  </div>
+                ) : (
+                  <>
+                    <div className="eval-score-row">
+                      <strong className="eval-score-num">
+                        {summary?.averageRating !== null && summary?.averageRating !== undefined
+                          ? summary.averageRating.toFixed(1)
+                          : "—"}
+                      </strong>
+                      <div>
+                        <StarDisplay rating={summary?.averageRating ?? 0} size={26} />
+                        <p className="eval-review-count">
+                          {summary?.reviewCount ?? 0} verified{" "}
+                          {summary?.reviewCount === 1 ? "review" : "reviews"} ·{" "}
+                          <span className="eval-urgency-copy">
+                            {getPerformanceUrgencyText(summary?.performanceStatus)}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <dl className="eval-unit-breakdown">
+                      {units.map((unit) => {
+                        const unitStat = summary?.unitBreakdown[unit];
+                        return (
+                          <div key={unit}>
+                            <dt>{OFFICE_UNIT_META[unit].label}</dt>
+                            <dd className="eval-unit-stat-val">
+                              {unitStat?.averageRating !== null && unitStat?.averageRating !== undefined ? (
+                                <>
+                                  <span>{unitStat.averageRating.toFixed(1)}</span>
+                                  <CleanStarIcon size={15} />
+                                  <span>({unitStat.count})</span>
+                                </>
+                              ) : (
+                                "No ratings yet"
+                              )}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  </>
+                )}
+
+                <div className="eval-office-card-actions">
+                  <button
+                    type="button"
+                    className={`button ${isActive ? "primary" : "secondary"} eval-cta-btn`}
+                    onClick={() => selectOfficeTab(type)}
+                  >
+                    {isActive ? "Viewing Feedback" : `View ${type === "sk" ? "SK" : "Barangay"} Feedback`}
+                  </button>
+                  {summary?.canSubmitReply ? (
+                    <button
+                      type="button"
+                      className="button secondary eval-cta-btn"
+                      onClick={() => {
+                        setReplyOfficeType(type);
+                        setReplyDrawerOpen(true);
+                      }}
+                    >
+                      Office Right of Reply
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+
+        {/* Right of Reply Drawer for Low-Rated Offices */}
+        {replyDrawerOpen ? (
+          <section className="eval-reply-drawer bettermc-surface-card" aria-labelledby="reply-drawer-title">
+            <div className="eval-drawer-head">
+              <div>
+                <span className="office-section-eyebrow">Right of Reply</span>
+                <h2 id="reply-drawer-title">
+                  Submit Official Explanation &amp; Improvement Plan — {selectedBarangay.name} (
+                  {OFFICE_TYPE_LABELS[replyOfficeType]})
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="eval-icon-btn"
+                aria-label="Close right of reply form"
+                onClick={() => setReplyDrawerOpen(false)}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="eval-helper-text">
+              Official replies are reviewed by moderators before publishing alongside community feedback.
+            </p>
+            <form onSubmit={handleSubmitReply} className="eval-form-grid" noValidate>
+              <input
+                type="text"
+                className="eval-honeypot"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+              <label>
+                <span>Office Verification Token</span>
+                <input
+                  type="password"
+                  required
+                  value={replyToken}
+                  onChange={(e) => setReplyToken(e.target.value)}
+                  placeholder="Enter office reply token"
+                />
+              </label>
+              <label>
+                <span>Explanation (20–1000 characters)</span>
+                <textarea
+                  required
+                  minLength={20}
+                  maxLength={1000}
+                  rows={3}
+                  value={replyExplanation}
+                  onChange={(e) => setReplyExplanation(e.target.value)}
+                  placeholder="Explain service delays or context factually without blaming residents..."
+                />
+                <span className="eval-char-counter">{replyExplanation.length} / 1000 characters</span>
+              </label>
+              <label>
+                <span>Concrete Improvement Plan (20–1000 characters)</span>
+                <textarea
+                  required
+                  minLength={20}
+                  maxLength={1000}
+                  rows={3}
+                  value={replyPlan}
+                  onChange={(e) => setReplyPlan(e.target.value)}
+                  placeholder="Specify timelines, posted schedules, or actions the office will take..."
+                />
+                <span className="eval-char-counter">{replyPlan.length} / 1000 characters</span>
+              </label>
+              {replyError ? (
+                <div className="eval-inline-warning" role="alert">
+                  <AlertTriangle size={16} aria-hidden="true" />
+                  <span>{replyError}</span>
+                </div>
+              ) : null}
+              <div className="eval-form-actions">
+                <button type="submit" className="button primary eval-cta-btn" disabled={submittingReply}>
+                  {submittingReply ? "Submitting..." : "Submit Official Reply for Approval"}
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : null}
+
+        {/* Separate Anonymous Community Comments Section */}
+        <section className="eval-feed-panel bettermc-surface-card" aria-labelledby="eval-feed-heading">
+          <div className="eval-feed-header">
+            <div>
+              <span className="office-section-eyebrow">Anonymous Community Comments</span>
+              <h2 id="eval-feed-heading">
+                {selectedBarangay.name} — {OFFICE_TYPE_LABELS[activeOfficeTab]}
+              </h2>
+            </div>
+
+            <div className="eval-feed-filters">
+              <div className="eval-sort-label">
+                <EvalDropdown
+                  ariaLabel="Sort feedback"
+                  align="right"
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as "newest" | "highest" | "lowest")}
+                  searchable={false}
+                  options={[
+                    { value: "newest", label: "Newest first" },
+                    { value: "highest", label: "Highest rated" },
+                    { value: "lowest", label: "Lowest rated" },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+
+          {visibleReplies.length > 0 ? (
+            <div className="eval-official-replies" aria-label="Approved official office replies">
+              {visibleReplies.map((reply) => (
+                <article key={reply.id} className="eval-reply-card">
+                  <div className="eval-reply-badge">
+                    <strong>Official Office Right of Reply · {reply.periodKey}</strong>
+                  </div>
+                  <p>
+                    <strong>Explanation:</strong> {reply.explanation}
+                  </p>
+                  <p>
+                    <strong>Improvement Plan:</strong> {reply.improvementPlan}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : null}
+
+          {loading ? (
+            <div className="eval-skeleton" aria-label="Loading feedback" />
+          ) : visibleComments.length === 0 ? (
+            <div className="eval-empty-state">
+              <p>
+                No approved community comments yet for {selectedBarangay.name}{" "}
+                {OFFICE_TYPE_LABELS[activeOfficeTab]}.
+              </p>
+              <button
+                type="button"
+                className="button secondary eval-cta-btn"
+                onClick={scrollToRatingForm}
+              >
+                Be the first verified resident to rate
+              </button>
+            </div>
+          ) : (
+            <ul className="eval-comment-list eval-comment-grid">
+              {visibleComments.map((item) => (
+                <li key={item.id} className="eval-comment-card">
+                  <div className="eval-comment-meta">
+                    <div className="eval-comment-identity">
+                      <code className="eval-anon-label eval-code">{item.anonymousLabel}</code>
+                      <span className="eval-unit-chip">
+                        {OFFICE_UNIT_META[item.officeUnit].label}
+                      </span>
+                    </div>
+                    <span className="eval-comment-rating-pill" aria-label={`${item.rating} out of 5 stars`}>
+                      <span>{item.rating.toFixed(1)}</span>
+                      <CleanStarIcon size={16} />
+                    </span>
+                  </div>
+                  <blockquote className="eval-comment-body eval-quote-text">
+                    “{item.comment}”
+                  </blockquote>
+                  <div className="eval-comment-foot">
+                    <span>{item.periodKey}</span>
+                    <time dateTime={item.createdAt}>
+                      {new Date(item.createdAt).toLocaleDateString("en-PH", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Separate Full-Width Evaluation Form (Clean 2-Column Balanced Layout) */}
+        <section
+          id="rate-form"
+          ref={formSectionRef}
+          className="eval-form-panel bettermc-surface-card"
+          aria-labelledby="eval-form-heading"
+        >
+          <div className="eval-form-panel-head">
+            <div>
+              <span className="office-section-eyebrow">Submit Evaluation</span>
+              <h2 id="eval-form-heading">Rate {selectedBarangay.name} Office</h2>
+            </div>
+          </div>
+
+          {/* Residency Check */}
+          {!verificationToken ? (
+            <div className="eval-step-band">
+              <div className="eval-step-band-head">
+                <div className="eval-verify-head">
+                  <strong>Residency Check</strong>
+                </div>
+                <div className="eval-method-tabs" role="group" aria-label="Verification method">
+                  <button
+                    type="button"
+                    className={`eval-tab-btn${verifyMethod === "barangay_id_check" ? " is-active" : ""}`}
+                    onClick={() => setVerifyMethod("barangay_id_check")}
+                  >
+                    Barangay ID / Stub
+                  </button>
+                  <button
+                    type="button"
+                    className={`eval-tab-btn${verifyMethod === "otp_code" ? " is-active" : ""}`}
+                    onClick={() => setVerifyMethod("otp_code")}
+                  >
+                    Mobile One-Time Code
+                  </button>
+                </div>
+              </div>
+              <p className="eval-helper-text">
+                Confirm you live in Barangay {selectedBarangay.name}. No email needed — your code
+                is hashed one-way to prevent duplicate ratings.
+              </p>
+
+              {!otpVerificationId ? (
+                <form onSubmit={handleRequestVerification} className="eval-verify-inline-form" noValidate>
+                  <input
+                    type="text"
+                    className="eval-honeypot"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                  <div className="eval-verify-fields">
+                    <label>
+                      <span>
+                        {verifyMethod === "barangay_id_check"
+                          ? "Household or Voter Stub Code"
+                          : "Philippine Mobile Number"}
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        minLength={4}
+                        maxLength={120}
+                        aria-invalid={Boolean(verifyError)}
+                        value={residentIdentifier}
+                        onChange={(e) => setResidentIdentifier(e.target.value)}
+                        placeholder={
+                          verifyMethod === "barangay_id_check"
+                            ? "e.g. Purok 3 household code"
+                            : "e.g. 09171234567"
+                        }
+                      />
+                    </label>
+                    {verifyMethod === "barangay_id_check" ? (
+                      <label>
+                        <span>Barangay ID / Voter Stub Last 4+ Characters</span>
+                        <input
+                          type="text"
+                          required
+                          minLength={4}
+                          maxLength={16}
+                          aria-invalid={Boolean(verifyError)}
+                          value={barangayIdLast4}
+                          onChange={(e) => setBarangayIdLast4(e.target.value)}
+                          placeholder="e.g. 4821"
+                        />
+                      </label>
+                    ) : null}
+                    <div className="eval-verify-submit-wrap">
+                      <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
+                        {verifying
+                          ? "Verifying..."
+                          : verifyMethod === "barangay_id_check"
+                            ? "Verify Residency Privately"
+                            : "Send One-Time Code"}
+                      </button>
+                    </div>
+                  </div>
+                  {verifyError ? (
+                    <div className="eval-inline-warning" role="alert">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>
+                        <strong>Action required:</strong> {verifyError}
+                      </span>
+                    </div>
+                  ) : null}
+                </form>
+              ) : (
+                <form onSubmit={handleConfirmOtp} className="eval-verify-inline-form" noValidate>
+                  {otpPreviewHint ? (
+                    <p className="eval-info-banner" role="status">
+                      Preview/Dev One-Time Code: <strong>{otpPreviewHint}</strong>
+                    </p>
+                  ) : null}
+                  <div className="eval-verify-fields">
+                    <label>
+                      <span>Enter 6-Digit One-Time Code</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="\d{6}"
+                        required
+                        minLength={6}
+                        maxLength={6}
+                        aria-invalid={Boolean(verifyError)}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="6-digit numeric code"
+                      />
+                    </label>
+                    <div className="eval-verify-submit-wrap">
+                      <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
+                        {verifying ? "Confirming..." : "Confirm Code"}
+                      </button>
+                    </div>
+                  </div>
+                  {verifyError ? (
+                    <div className="eval-inline-warning" role="alert">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>
+                        <strong>Action required:</strong> {verifyError}
+                      </span>
+                    </div>
+                  ) : null}
+                </form>
+              )}
+            </div>
+          ) : (
+            <div className="eval-verified-pill" role="status">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>Residency verified privately for {selectedBarangay.name}</span>
+            </div>
+          )}
+
+          {lastReceipt ? (
+            <div className="eval-receipt-banner" role="status">
+              <div className="eval-receipt-head">
+                <CheckCircle2 size={17} aria-hidden="true" />
+                <strong>Feedback Sent to BetterMC</strong>
+                <span className="eval-period-pill">{lastReceipt.anonymousLabel}</span>
+              </div>
+              <p>{lastReceipt.message}</p>
+            </div>
+          ) : null}
+
+          <hr className="eval-hairline" />
+
+          {/* Clean 2-Column Split: Star Rating (Left) | Community Comment (Right) */}
+          <form onSubmit={handleSubmitEvaluation} className="eval-submit-split" noValidate>
+            <div className="eval-submit-col">
+              <div className="eval-verify-head">
+                <strong>Star Rating</strong>
+              </div>
+
+              <div className="eval-form-grid">
+                <div className="eval-field-block">
+                  <span id="eval-office-unit-label" className="eval-field-label">
+                    Office to Evaluate
+                  </span>
+                  <EvalDropdown
+                    ariaLabel="Office to Evaluate"
+                    labelledBy="eval-office-unit-label"
+                    value={officeUnit}
+                    onChange={(val) => setOfficeUnit(val as OfficeUnit)}
+                    searchable={false}
+                    options={[
+                      { value: "barangay_captain", label: "Barangay Government — Barangay Captain" },
+                      { value: "barangay_kagawads", label: "Barangay Government — Barangay Kagawads" },
+                      { value: "sk_chairperson", label: "SK — SK Chairperson" },
+                      { value: "sk_kagawads", label: "SK — SK Kagawads" },
+                    ]}
+                  />
+                </div>
+
+                <fieldset className="eval-star-fieldset">
+                  <legend>Rating</legend>
+                  <div className="eval-star-picker">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`eval-star-btn${rating >= value ? " is-active" : ""}`}
+                        aria-label={`Rate ${value} out of 5 stars`}
+                        aria-pressed={rating === value}
+                        onClick={() => setRating(value)}
+                      >
+                        <CleanStarIcon size={30} filled={rating >= value} />
+                      </button>
+                    ))}
+                  </div>
+                  <span className="eval-star-text">
+                    {rating > 0
+                      ? `${rating} / 5 · ${["Needs urgent work", "Below expectations", "Satisfactory", "Good service", "Excellent service"][rating - 1]}`
+                      : "Select 1 to 5 stars"}
+                  </span>
+                </fieldset>
+              </div>
+            </div>
+
+            <div className="eval-submit-col eval-submit-col-comment">
+              <div className="eval-verify-head">
+                <strong>Community Comment</strong>
+              </div>
+
+              <div className="eval-form-grid">
+                <label>
+                  <span>Constructive Feedback</span>
+                  <textarea
+                    required
+                    minLength={10}
+                    maxLength={800}
+                    rows={4}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Share your experience with this office's services. Avoid personal names or phone numbers."
+                  />
+                  <div className="eval-comment-meta-bar">
+                    <span className="eval-char-counter">{comment.length} / 800</span>
+                    <span className="eval-inbox-hint">
+                      Queued in BetterMC Moderation Desk
+                    </span>
+                  </div>
+                </label>
+
+                {liveClientScreening?.blocked ? (
+                  <div className="eval-inline-warning" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Blocked — revise comment:</strong>{" "}
+                      {liveClientScreening.flags.find((f) => f.severity === "block")?.message}
+                    </span>
+                  </div>
+                ) : null}
+
+                {formError ? (
+                  <div className="eval-inline-warning" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Action required:</strong> {formError}
+                    </span>
+                  </div>
+                ) : null}
+
+                <div className="eval-submit-footer">
+                  <button
+                    type="submit"
+                    className="button primary eval-cta-btn"
+                    disabled={submitting || !verificationToken}
+                  >
+                    {submitting ? "Submitting..." : "Submit Anonymous Rating"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        {/* Citywide Leaderboard & Flagged Offices */}
+        {!embedded ? (
+          <section className="eval-insights-grid" aria-label="Citywide performance highlights and flagged offices">
+          <article className="bettermc-surface-card eval-insight-card">
+            <div className="eval-insight-head">
+              <div>
+                <span className="office-section-eyebrow">Community Leaderboard</span>
+                <h2>Top-Performing Offices</h2>
+              </div>
+            </div>
+            <ul className="eval-ranking-list">
+              {[
+                ...(data?.leaderboard.barangay_government ?? []),
+                ...(data?.leaderboard.sk ?? []),
+              ]
+                .slice(0, 6)
+                .map((item) => (
+                  <li key={`${item.barangaySlug}-${item.officeType}`}>
+                    <button
+                      type="button"
+                      className="eval-ranking-btn"
+                      onClick={() => {
+                        selectBarangay(item.barangaySlug);
+                        selectOfficeTab(item.officeType);
+                      }}
+                    >
+                      <span>
+                        <strong>{item.barangayName}</strong> ·{" "}
+                        {item.officeType === "sk" ? "SK" : "Barangay Gov"}
+                      </span>
+                      <span className="eval-ranking-score">
+                        <span>{item.averageRating?.toFixed(1)}</span>
+                        <CleanStarIcon size={15} />
+                        <span>({item.reviewCount})</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </article>
+
+          <article className="bettermc-surface-card eval-insight-card">
+            <div className="eval-insight-head">
+              <div>
+                <span className="office-section-eyebrow">Accountability Watch</span>
+                <h2>Low-Rated &amp; Inactive Offices</h2>
+              </div>
+            </div>
+            <ul className="eval-ranking-list">
+              {(data?.flaggedOffices ?? []).slice(0, 6).map((item) => (
+                <li key={`flag-${item.barangaySlug}-${item.officeType}`}>
+                  <button
+                    type="button"
+                    className="eval-ranking-btn"
+                    onClick={() => {
+                      setSearchParams({ barangay: item.barangaySlug });
+                      setActiveOfficeTab(item.officeType);
+                    }}
+                  >
+                    <span>
+                      <strong>{item.barangayName}</strong> ·{" "}
+                      {item.officeType === "sk" ? "SK" : "Barangay Gov"}
+                    </span>
+                    <StatusBadge status={item.performanceStatus} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </section>
+        ) : null}
+      </main>
+
+      {/* Sticky mobile CTA */}
+      <div className="eval-mobile-sticky-cta">
+        <button
+          type="button"
+          className="button primary eval-cta-btn"
+          onClick={scrollToRatingForm}
+        >
+          Rate your barangay
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -102,6 +102,12 @@ const staticPages: PortalSearchRecord[] = [
   },
   {
     type: "Page",
+    title: "SK & Barangay evaluation",
+    detail: "Anonymous community ratings and feedback for Barangay and SK offices",
+    href: "/evaluations",
+  },
+  {
+    type: "Page",
     title: "Correction desk",
     detail: "Suggest a correction, report a broken link, or submit a public document",
     href: "/participate",
