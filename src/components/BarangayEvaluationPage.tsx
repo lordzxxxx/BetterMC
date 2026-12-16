@@ -1018,36 +1018,15 @@ export function BarangayEvaluationPage({
                   </div>
 
                   <div className="eval-captcha-field">
-                    <label htmlFor="eval-captcha-input" className="eval-field-label">
-                      Security Code (Letters &amp; Numbers)
-                    </label>
+                    <div className="eval-captcha-label-row">
+                      <label htmlFor="eval-captcha-input" className="eval-field-label">
+                        Security Code (Letters &amp; Numbers)
+                      </label>
+                      <span className="eval-captcha-counter" aria-hidden="true">
+                        {challengeAnswer.length} / 6
+                      </span>
+                    </div>
                     <div className="eval-captcha-row">
-                      <div className="eval-captcha-visual">
-                        {captchaImage ? (
-                          <img
-                            src={captchaImage}
-                            alt="Security verification code — enter the 6 letters and numbers shown"
-                            className="eval-captcha-img"
-                            width={156}
-                            height={46}
-                            draggable={false}
-                          />
-                        ) : (
-                          <span className="eval-captcha-loading" role="status">
-                            Loading code...
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          className="eval-challenge-refresh-btn"
-                          aria-label="Generate a new security code"
-                          title="New security code"
-                          disabled={loadingChallenge}
-                          onClick={() => void loadSecurityChallenge(selectedBarangay.slug)}
-                        >
-                          <RefreshCw size={16} aria-hidden="true" />
-                        </button>
-                      </div>
                       <input
                         id="eval-captcha-input"
                         type="text"
@@ -1065,10 +1044,50 @@ export function BarangayEvaluationPage({
                             e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6),
                           )
                         }
-                        placeholder="6-char code"
+                        placeholder="Type code shown"
                       />
+                      <div className="eval-captcha-capsule">
+                        {captchaImage ? (
+                          <img
+                            src={captchaImage}
+                            alt="Security verification code — enter the 6 letters and numbers shown"
+                            className="eval-captcha-img"
+                            width={156}
+                            height={44}
+                            draggable={false}
+                          />
+                        ) : (
+                          <span className="eval-captcha-loading" role="status">
+                            Loading...
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={`eval-challenge-refresh-btn${loadingChallenge ? " is-spinning" : ""}`}
+                          aria-label="Generate a new security code"
+                          title="New security code"
+                          disabled={loadingChallenge}
+                          onClick={() => void loadSecurityChallenge(selectedBarangay.slug)}
+                        >
+                          <RefreshCw size={15} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
+                </div>
+
+                <div className="eval-verify-footer">
+                  <label className="eval-residency-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={residencyConfirmed}
+                      onChange={(e) => setResidencyConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      I confirm I live in <strong>Barangay {selectedBarangay.name}</strong> and am
+                      submitting honest feedback about the office.
+                    </span>
+                  </label>
 
                   <div className="eval-verify-submit-wrap">
                     <button
@@ -1080,18 +1099,6 @@ export function BarangayEvaluationPage({
                     </button>
                   </div>
                 </div>
-
-                <label className="eval-residency-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={residencyConfirmed}
-                    onChange={(e) => setResidencyConfirmed(e.target.checked)}
-                  />
-                  <span>
-                    I confirm I live in <strong>Barangay {selectedBarangay.name}</strong> and am
-                    submitting honest feedback about the office.
-                  </span>
-                </label>
 
                 {verifyError ? (
                   <div className="eval-inline-warning" role="alert">

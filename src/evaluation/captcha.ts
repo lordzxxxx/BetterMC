@@ -157,7 +157,7 @@ export function renderCaptchaSvg(code: string): string {
     `<stop offset="0%" stop-color="hsl(218 75% 96%)"/>` +
     `<stop offset="100%" stop-color="hsl(218 62% 91%)"/>` +
     `</linearGradient></defs>` +
-    `<rect width="${width}" height="${height}" rx="10" fill="url(#bg)"/>` +
+    `<rect width="${width}" height="${height}" fill="url(#bg)"/>` +
     dots.join("") +
     waves.join("") +
     glyphs.join("") +
