@@ -4,11 +4,7 @@ import verifyHandler from "../../api/evaluations/verify";
 import replyHandler from "../../api/evaluations/reply";
 import adminHandler from "../../api/evaluations/admin";
 import { evaluationStore } from "../../api/_evaluation/store";
-import {
-  ipSubmissionLimiter,
-  userSubmissionLimiter,
-  verificationLimiter,
-} from "../../api/_evaluation/security";
+import { clearAllEvaluationLimiters } from "../../api/_evaluation/security";
 
 function jsonReq(url: string, method: string, body?: unknown, headers: Record<string, string> = {}) {
   return new Request(url, {
@@ -27,9 +23,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
 
   beforeEach(() => {
     evaluationStore.reset();
-    ipSubmissionLimiter.clear();
-    userSubmissionLimiter.clear();
-    verificationLimiter.clear();
+    clearAllEvaluationLimiters();
     process.env = {
       ...originalEnv,
       EVALUATION_ADMIN_TOKEN: "test-admin-secret",
@@ -364,5 +358,91 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     expect(rejectJson.record.rejectionReason).toBe(
       "Duplicate report already logged for this streetlamp ticket.",
     );
+  });
+
+  it("enforces max 2 reviews per 15 minutes per device and blocks scanner user-agents", async () => {
+    // Scanner UA rejected with 403
+    const scannerRes = await evaluationsHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {},
+        { "user-agent": "sqlmap/1.7" },
+      ),
+    );
+    expect(scannerRes.status).toBe(403);
+
+    const deviceCookie = "bmc_device_id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+    const makeVerifiedToken = async (barangaySlug: string, residentId: string, ip: string) => {
+      const res = await verifyHandler(
+        jsonReq(
+          "https://bettermalaybalay.cloud/api/evaluations/verify",
+          "POST",
+          {
+            barangaySlug,
+            method: "barangay_id_check",
+            residentIdentifier: residentId,
+            barangayIdLast4: "4821",
+          },
+          { "x-forwarded-for": ip, cookie: deviceCookie },
+        ),
+      );
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { verificationToken: string }).verificationToken;
+    };
+
+    const t1 = await makeVerifiedToken("casisang", "purok-1-res-a", "203.0.113.51");
+    const r1 = await evaluationsHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "casisang",
+          officeUnit: "barangay_captain",
+          rating: 5,
+          comment: "Clearance release was fast and transparent.",
+          verificationToken: t1,
+        },
+        { "x-forwarded-for": "203.0.113.51", cookie: deviceCookie },
+      ),
+    );
+    expect(r1.status).toBe(201);
+
+    const t2 = await makeVerifiedToken("aglayan", "purok-2-res-b", "203.0.113.52");
+    const r2 = await evaluationsHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          officeUnit: "sk_chairperson",
+          rating: 4,
+          comment: "Youth study center schedule is posted weekly.",
+          verificationToken: t2,
+        },
+        { "x-forwarded-for": "203.0.113.52", cookie: deviceCookie },
+      ),
+    );
+    expect(r2.status).toBe(201);
+
+    // 3rd review from the SAME device (even on a different IP and barangay) within 15 minutes must fail 429 + Retry-After
+    const t3 = await makeVerifiedToken("sumpong", "purok-3-res-c", "203.0.113.53");
+    const r3 = await evaluationsHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "sumpong",
+          officeUnit: "barangay_kagawads",
+          rating: 3,
+          comment: "Drainage schedule needs earlier posting before storms.",
+          verificationToken: t3,
+        },
+        { "x-forwarded-for": "203.0.113.53", cookie: deviceCookie },
+      ),
+    );
+    expect(r3.status).toBe(429);
+    expect(Number(r3.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 });

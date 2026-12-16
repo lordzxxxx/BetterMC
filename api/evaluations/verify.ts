@@ -6,12 +6,16 @@ import {
 } from "../../src/evaluation/types.js";
 import {
   BodyTooLargeError,
+  formatRetryMinutes,
   getClientIp,
   getHashSalt,
+  isAbusiveBotUserAgent,
   isAllowedEvaluationOrigin,
+  isJsonContentType,
   issueResidentVerificationToken,
   jsonResponse,
   readBoundedJson,
+  resolveDeviceIdentity,
   timingSafeEqual,
   verificationLimiter,
 } from "../_evaluation/security.js";
@@ -31,15 +35,11 @@ export async function POST(request: Request): Promise<Response> {
   if (!isAllowedEvaluationOrigin(request)) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
   }
-
-  const ip = getClientIp(request);
-  const salt = getHashSalt();
-  const ipHash = await hashIdentifier(ip, salt);
-  if (!verificationLimiter.allow(ipHash)) {
-    return jsonResponse(
-      { message: "Too many verification attempts. Please wait a minute." },
-      429,
-    );
+  if (isAbusiveBotUserAgent(request)) {
+    return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
+  }
+  if (!isJsonContentType(request)) {
+    return jsonResponse({ message: "Expected an application/json request." }, 415);
   }
 
   let body: unknown;
@@ -53,6 +53,41 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const raw = (body ?? {}) as Record<string, unknown>;
+  const ip = getClientIp(request);
+  const salt = getHashSalt();
+  const [ipHash, device] = await Promise.all([
+    hashIdentifier(ip, salt),
+    resolveDeviceIdentity(request, salt),
+  ]);
+  const cookieHeader = device.setCookieHeader
+    ? { "set-cookie": device.setCookieHeader }
+    : undefined;
+
+  // Enforce 15-minute verification throttle on new verification requests (Step 2 confirm has its own 5-attempt lockout)
+  if (raw.step !== "confirm") {
+    const ipCheck = verificationLimiter.check(ipHash);
+    if (!ipCheck.allowed) {
+      return jsonResponse(
+        {
+          message: `Too many verification requests from this network. Try again in ${formatRetryMinutes(ipCheck.retryAfterSec)}.`,
+          retryAfterSec: ipCheck.retryAfterSec,
+        },
+        429,
+        { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
+      );
+    }
+    const devCheck = verificationLimiter.check(`dev:${device.deviceHash}`);
+    if (!devCheck.allowed) {
+      return jsonResponse(
+        {
+          message: `Too many verification requests from this device. Try again in ${formatRetryMinutes(devCheck.retryAfterSec)}.`,
+          retryAfterSec: devCheck.retryAfterSec,
+        },
+        429,
+        { ...cookieHeader, "retry-after": String(devCheck.retryAfterSec) },
+      );
+    }
+  }
 
   // Step 2: Confirm an issued OTP code
   if (raw.step === "confirm") {

@@ -7,7 +7,10 @@ import {
   getPerformanceTone,
   getPerformanceUrgencyText,
 } from "../evaluation/aggregation";
-import { evaluationSubdomainUrlForBarangay } from "../evaluation/subdomain";
+import {
+  EVALUATION_SUBDOMAIN_URL,
+  evaluationSubdomainUrlForBarangay,
+} from "../evaluation/subdomain";
 import {
   OFFICE_TYPE_LABELS,
   OFFICE_UNIT_META,
@@ -16,9 +19,8 @@ import {
   type PublicEvaluationComment,
   type PublicRightOfReply,
 } from "../evaluation/types";
-import { BarangaySearchCombo } from "./BarangaySearchCombo";
 
-function EmbedStarIcon({ size = 24, filled = true }: { size?: number; filled?: boolean }) {
+function EmbedStarIcon({ size = 20, filled = true }: { size?: number; filled?: boolean }) {
   return (
     <svg
       width={size}
@@ -56,13 +58,12 @@ export function EmbeddedEvaluationWidget({
   barangayName,
   compact = false,
 }: EmbeddedEvaluationWidgetProps) {
-  const [selectedSlug, setSelectedSlug] = useState(barangaySlug || "casisang");
   const [payload, setPayload] = useState<EmbeddedPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAllComments, setShowAllComments] = useState(false);
 
-  const isHomepageSpotlight = !barangaySlug;
-  const activeSlug = barangaySlug || selectedSlug;
+  const isHomepageSummary = !barangaySlug;
+  const activeSlug = barangaySlug || "casisang";
   const activeBarangay = useMemo(
     () =>
       barangayMicrosites.find((b) => b.slug === activeSlug) ??
@@ -72,7 +73,7 @@ export function EmbeddedEvaluationWidget({
 
   useEffect(() => {
     let cancelled = false;
-    const endpoint = isHomepageSpotlight
+    const endpoint = isHomepageSummary
       ? "/api/evaluations"
       : `/api/evaluations?barangay=${encodeURIComponent(activeSlug)}`;
     fetch(endpoint)
@@ -89,8 +90,178 @@ export function EmbeddedEvaluationWidget({
     return () => {
       cancelled = true;
     };
-  }, [activeSlug, isHomepageSpotlight]);
+  }, [activeSlug, isHomepageSummary]);
 
+  // Homepage mode: ranked summary from highest-rated (top-serving) down to lowest-rated
+  const rankedStandings = useMemo(() => {
+    if (!isHomepageSummary || !payload?.summaries) return [];
+    return payload.summaries
+      .filter((s) => s.reviewCount > 0 && s.averageRating !== null)
+      .sort((a, b) => {
+        const diff = (b.averageRating ?? 0) - (a.averageRating ?? 0);
+        if (Math.abs(diff) > 0.001) return diff;
+        if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
+        return a.barangayName.localeCompare(b.barangayName);
+      });
+  }, [isHomepageSummary, payload]);
+
+  const homepageTotals = useMemo(() => {
+    const totalReviews = rankedStandings.reduce((acc, s) => acc + s.reviewCount, 0);
+    const ratedBarangays = new Set(rankedStandings.map((s) => s.barangaySlug)).size;
+    const topEntry = rankedStandings[0] ?? null;
+    const lowestEntry =
+      rankedStandings.length > 1 ? rankedStandings[rankedStandings.length - 1] : null;
+    return { totalReviews, ratedBarangays, topEntry, lowestEntry };
+  }, [rankedStandings]);
+
+  if (isHomepageSummary) {
+    return (
+      <section
+        className={`section container eval-embed-section eval-home-summary-section${compact ? " is-compact" : ""}`}
+        aria-labelledby="eval-home-summary-heading"
+      >
+        <div className="eval-embed-card eval-home-summary-card">
+          <div className="eval-home-summary-head">
+            <div className="eval-embed-heading-copy">
+              <span className="office-section-eyebrow">
+                Community Accountability · {payload?.periodKey ?? "2026-Q4"}
+              </span>
+              <h2 id="eval-home-summary-heading">
+                Barangay &amp; SK Community Ratings Summary
+              </h2>
+              <p className="eval-embed-sub">
+                Live standings of Malaybalay barangays ranked from top-serving to lowest-rated
+                based on verified, moderated resident feedback.
+              </p>
+            </div>
+
+            <div className="eval-home-summary-actions">
+              <a
+                className="button primary eval-cta-btn"
+                href={EVALUATION_SUBDOMAIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open Evaluation Microsite
+                <ExternalLink size={15} aria-hidden="true" />
+              </a>
+              <Link className="button secondary eval-cta-btn" to="/evaluations">
+                Open Embedded Evaluation Desk
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {!loading && rankedStandings.length > 0 ? (
+            <div className="eval-home-kpi-strip" aria-label="Evaluation summary metrics">
+              <div className="eval-home-kpi">
+                <span>Top-Serving Office</span>
+                <strong>
+                  {homepageTotals.topEntry
+                    ? `Barangay ${homepageTotals.topEntry.barangayName}`
+                    : "—"}
+                </strong>
+                <small>
+                  {homepageTotals.topEntry
+                    ? `${homepageTotals.topEntry.averageRating?.toFixed(1)} ★ · ${OFFICE_TYPE_LABELS[homepageTotals.topEntry.officeType]}`
+                    : "Awaiting ratings"}
+                </small>
+              </div>
+              <div className="eval-home-kpi">
+                <span>Lowest-Rated Office</span>
+                <strong>
+                  {homepageTotals.lowestEntry
+                    ? `Barangay ${homepageTotals.lowestEntry.barangayName}`
+                    : "—"}
+                </strong>
+                <small>
+                  {homepageTotals.lowestEntry
+                    ? `${homepageTotals.lowestEntry.averageRating?.toFixed(1)} ★ · ${getPerformanceUrgencyText(homepageTotals.lowestEntry.performanceStatus)}`
+                    : "No low-rated offices"}
+                </small>
+              </div>
+              <div className="eval-home-kpi">
+                <span>Verified Feedback</span>
+                <strong>
+                  {homepageTotals.totalReviews}{" "}
+                  {homepageTotals.totalReviews === 1 ? "review" : "reviews"}
+                </strong>
+                <small>
+                  Across {homepageTotals.ratedBarangays} rated{" "}
+                  {homepageTotals.ratedBarangays === 1 ? "barangay" : "barangays"} (46 total)
+                </small>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="eval-embed-block" aria-label="Ranked barangay performance from top-serving to lowest-rated">
+            <div className="eval-embed-block-head">
+              <span className="eval-embed-block-label">
+                Top-Serving to Lowest-Rated Standings
+              </span>
+              <span className="eval-home-rank-hint">Highest rated first</span>
+            </div>
+
+            {loading ? (
+              <div className="eval-skeleton" aria-hidden="true">
+                <span />
+                <span />
+              </div>
+            ) : rankedStandings.length === 0 ? (
+              <div className="eval-embed-quote eval-embed-quote-empty">
+                <p>
+                  No approved community ratings published yet for this period. Open the evaluation
+                  desk to submit verified anonymous feedback.
+                </p>
+              </div>
+            ) : (
+              <ol className="eval-home-ranking-list">
+                {rankedStandings.map((item, idx) => {
+                  const tone = getPerformanceTone(item.performanceStatus);
+                  return (
+                    <li key={`${item.barangaySlug}-${item.officeType}`}>
+                      <Link
+                        to={`/evaluations?barangay=${item.barangaySlug}`}
+                        className={`eval-home-rank-row eval-spotlight-card is-tone-${tone}`}
+                      >
+                        <div className="eval-home-rank-left">
+                          <span className="eval-home-rank-num" aria-label={`Rank ${idx + 1}`}>
+                            #{idx + 1}
+                          </span>
+                          <div className="eval-home-rank-info">
+                            <strong>Barangay {item.barangayName}</strong>
+                            <span>
+                              {OFFICE_TYPE_LABELS[item.officeType]} ·{" "}
+                              {getPerformanceUrgencyText(item.performanceStatus)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="eval-home-rank-right">
+                          <span className={`eval-status-badge is-tone-${tone}`}>
+                            {getPerformanceStatusLabel(item.performanceStatus)}
+                          </span>
+                          <span className="eval-home-rank-score">
+                            <strong>{item.averageRating?.toFixed(1)}</strong>
+                            <EmbedStarIcon size={16} />
+                            <small>
+                              ({item.reviewCount} {item.reviewCount === 1 ? "review" : "reviews"})
+                            </small>
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // Barangay Profile page embedded mode (when barangaySlug IS provided)
   const bgSummary = payload?.summaries.find(
     (s) => s.barangaySlug === activeSlug && s.officeType === "barangay_government",
   );
@@ -98,56 +269,12 @@ export function EmbeddedEvaluationWidget({
     (s) => s.barangaySlug === activeSlug && s.officeType === "sk",
   );
 
-  const comboOptions = useMemo(() => {
-    const ratingBySlug = new Map<string, { sum: number; count: number }>();
-    for (const s of payload?.summaries ?? []) {
-      if (s.reviewCount > 0 && s.averageRating !== null) {
-        const cur = ratingBySlug.get(s.barangaySlug) ?? { sum: 0, count: 0 };
-        cur.sum += s.averageRating * s.reviewCount;
-        cur.count += s.reviewCount;
-        ratingBySlug.set(s.barangaySlug, cur);
-      }
-    }
-    return barangayMicrosites.map((b) => {
-      const agg = ratingBySlug.get(b.slug);
-      return {
-        slug: b.slug,
-        name: b.name,
-        classification: b.classification,
-        averageRating: agg && agg.count > 0 ? agg.sum / agg.count : null,
-        reviewCount: agg?.count ?? 0,
-      };
-    });
-  }, [payload]);
-
-  const citywideSpotlight = useMemo(() => {
-    if (!isHomepageSpotlight || !payload?.summaries) return [];
-    const rated = payload.summaries.filter((s) => s.reviewCount > 0 && s.averageRating !== null);
-    const excelling = rated
-      .filter((s) => getPerformanceTone(s.performanceStatus) === "excelling")
-      .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
-      .slice(0, 2);
-    const moderate = rated
-      .filter((s) => getPerformanceTone(s.performanceStatus) === "moderate")
-      .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
-      .slice(0, 1);
-    const notPerforming = rated
-      .filter((s) => getPerformanceTone(s.performanceStatus) === "not_performing")
-      .sort((a, b) => (a.averageRating ?? 0) - (b.averageRating ?? 0))
-      .slice(0, 1);
-    return [...excelling, ...moderate, ...notPerforming];
-  }, [isHomepageSpotlight, payload]);
-
-  const barangayComments = useMemo(() => {
-    if (!payload?.comments) return [];
-    return payload.comments.filter((c) => c.barangaySlug === activeSlug);
-  }, [payload, activeSlug]);
-
-  const barangayReplies = useMemo(() => {
-    if (!payload?.replies) return [];
-    return payload.replies.filter((r) => r.barangaySlug === activeSlug);
-  }, [payload, activeSlug]);
-
+  const barangayComments = (payload?.comments ?? []).filter(
+    (c) => c.barangaySlug === activeSlug,
+  );
+  const barangayReplies = (payload?.replies ?? []).filter(
+    (r) => r.barangaySlug === activeSlug,
+  );
   const visibleComments = showAllComments
     ? barangayComments
     : barangayComments.slice(0, 4);
@@ -169,67 +296,15 @@ export function EmbeddedEvaluationWidget({
             <h2 id={`eval-embed-heading-${activeSlug}`}>
               {barangayName
                 ? `${barangayName} Office Ratings & Feedback`
-                : "Rate Your Barangay & SK Offices"}
+                : `Barangay ${activeBarangay.name} Office Ratings & Feedback`}
             </h2>
             <p className="eval-embed-sub">
-              {isHomepageSpotlight
-                ? "Search any of Malaybalay’s 46 barangays below to view live Barangay Government & SK ratings, community comments, and official replies."
-                : "View live Barangay Government & SK ratings and anonymous resident feedback. Moderated by BetterMC, no email required."}
+              View live Barangay Government &amp; SK ratings and anonymous resident feedback.
+              Moderated by BetterMC, no email required.
             </p>
           </div>
         </div>
 
-        {/* Visible Searchbar with Dropdown + Clear Indicator */}
-        {isHomepageSpotlight ? (
-          <div className="eval-embed-search-row">
-            <BarangaySearchCombo
-              value={selectedSlug}
-              options={comboOptions}
-              onChange={(slug) => {
-                setSelectedSlug(slug);
-                setShowAllComments(false);
-              }}
-              label="Search your barangay"
-              hint="Type your barangay name (e.g. Casisang, Brgy 1, Sumpong) or click the bar to browse all 46"
-              placeholder="Search your barangay (e.g. Casisang, Sumpong, Brgy 1)..."
-            />
-          </div>
-        ) : null}
-
-        {isHomepageSpotlight && citywideSpotlight.length > 0 ? (
-          <div className="eval-embed-block" aria-label="Citywide barangay performance standings">
-            <span className="eval-embed-block-label">Citywide Barangay Standings</span>
-            <div className="eval-spotlight-grid">
-              {citywideSpotlight.map((item) => {
-                const tone = getPerformanceTone(item.performanceStatus);
-                return (
-                  <Link
-                    key={`${item.barangaySlug}-${item.officeType}`}
-                    to={`/evaluations?barangay=${item.barangaySlug}`}
-                    className={`eval-spotlight-card is-tone-${tone}`}
-                  >
-                    <div className="eval-spotlight-top">
-                      <span className={`eval-status-badge eval-spotlight-status is-tone-${tone}`}>
-                        {getPerformanceStatusLabel(item.performanceStatus)}
-                      </span>
-                      <span className="eval-spotlight-score">
-                        <span>{item.averageRating?.toFixed(1)}</span>
-                        <EmbedStarIcon size={16} />
-                      </span>
-                    </div>
-                    <strong className="eval-spotlight-name">Barangay {item.barangayName}</strong>
-                    <span className="eval-spotlight-office">
-                      {OFFICE_TYPE_LABELS[item.officeType]} ·{" "}
-                      {getPerformanceUrgencyText(item.performanceStatus)}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Full Results, Ratings & Unit Breakdown for Selected Barangay */}
         <div className="eval-embed-block">
           <div className="eval-embed-block-head">
             <div className="eval-embed-barangay-title">
@@ -328,13 +403,10 @@ export function EmbeddedEvaluationWidget({
           </div>
         </div>
 
-        {/* All Approved Comments & Official Replies for Selected Barangay */}
         <div className="eval-embed-block">
-          <div className="eval-embed-block-head">
-            <span className="eval-embed-block-label">
-              Community Feedback &amp; Comments · Barangay {activeBarangay.name} ({barangayComments.length})
-            </span>
-          </div>
+          <span className="eval-embed-block-label">
+            Community Feedback &amp; Comments · Barangay {activeBarangay.name} ({barangayComments.length})
+          </span>
 
           {barangayReplies.length > 0 ? (
             <div className="eval-embed-replies" aria-label="Approved official office replies">
@@ -394,7 +466,7 @@ export function EmbeddedEvaluationWidget({
                   >
                     {showAllComments
                       ? "Show fewer comments"
-                      : `Show all ${barangayComments.length} comments for Barangay ${activeBarangay.name}`}
+                      : `Show all ${barangayComments.length} comments`}
                   </button>
                 </div>
               ) : null}
@@ -409,31 +481,15 @@ export function EmbeddedEvaluationWidget({
           )}
         </div>
 
-        {/* Helpful Guide + Disclaimer */}
         <div className="eval-embed-guide" aria-label="How barangay evaluations work">
           <div className="eval-embed-guide-head">
             <Info size={16} aria-hidden="true" />
-            <strong>How to use this evaluation desk</strong>
+            <strong>How evaluations work</strong>
           </div>
-          <ol className="eval-embed-guide-steps">
-            <li>
-              <strong>Search your barangay</strong> using the searchbar above to view Barangay
-              Government &amp; SK ratings and resident feedback.
-            </li>
-            <li>
-              <strong>Click “Rate Barangay {activeBarangay.name}”</strong> to open{" "}
-              <code className="eval-code">evaluate.bettermalaybalay.cloud</code> with your barangay
-              already selected — verify residency privately with no email needed.
-            </li>
-            <li>
-              <strong>Rate the office, not individuals</strong> — avoid personal names, phone
-              numbers, or addresses. Every comment is moderated before publishing.
-            </li>
-          </ol>
-          <p className="eval-embed-disclaimer">
-            <strong>Disclaimer:</strong> Ratings and comments reflect independent, verified resident
-            feedback submitted on BetterMC — not an official City Government or DILG audit. Handled
-            in accordance with the Philippines Data Privacy Act (RA 10173).
+          <p className="eval-embed-disclaimer" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>
+            <strong>Disclaimer:</strong> Ratings reflect independent, verified resident feedback
+            submitted on BetterMC — not an official City Government or DILG audit. Protected under
+            the Philippines Data Privacy Act (RA 10173).
           </p>
         </div>
 

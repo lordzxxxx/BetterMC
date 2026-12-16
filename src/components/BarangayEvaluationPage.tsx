@@ -50,6 +50,35 @@ type EvaluationApiPayload = {
   replies: PublicRightOfReply[];
 };
 
+const DEVICE_STORAGE_KEY = "bettermc_eval_device_timestamps_v1";
+const DEVICE_WINDOW_MS = 15 * 60 * 1000;
+const DEVICE_MAX_REVIEWS = 2;
+
+function readRecentDeviceSubmissions(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(DEVICE_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    return parsed
+      .filter((t): t is number => typeof t === "number" && now - t < DEVICE_WINDOW_MS)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+function recordDeviceSubmission(): number[] {
+  const fresh = [...readRecentDeviceSubmissions(), Date.now()];
+  try {
+    window.localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(fresh));
+  } catch {
+    // Ignore private-mode storage errors; server enforces HttpOnly cookie + IP limits
+  }
+  return fresh;
+}
+
 type ToastMessage = {
   id: number;
   kind: "success" | "error";
@@ -142,6 +171,12 @@ export function BarangayEvaluationPage({
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deviceCooldownMins, setDeviceCooldownMins] = useState<number>(() => {
+    const recent = readRecentDeviceSubmissions();
+    if (recent.length < DEVICE_MAX_REVIEWS) return 0;
+    const waitMs = Math.max(0, DEVICE_WINDOW_MS - (Date.now() - recent[0]));
+    return Math.ceil(waitMs / 60_000);
+  });
   const [lastReceipt, setLastReceipt] = useState<{
     id: string;
     anonymousLabel: string;
@@ -397,6 +432,18 @@ export function BarangayEvaluationPage({
   async function handleSubmitEvaluation(event: React.FormEvent) {
     event.preventDefault();
     setFormError(null);
+    const recentDevice = readRecentDeviceSubmissions();
+    if (recentDevice.length >= DEVICE_MAX_REVIEWS) {
+      const waitMins = Math.max(
+        1,
+        Math.ceil((DEVICE_WINDOW_MS - (Date.now() - recentDevice[0])) / 60_000),
+      );
+      setDeviceCooldownMins(waitMins);
+      const msg = `Device limit reached: maximum ${DEVICE_MAX_REVIEWS} reviews per 15 minutes. Please try again in ${waitMins} ${waitMins === 1 ? "minute" : "minutes"}.`;
+      setFormError(msg);
+      pushToast("error", msg);
+      return;
+    }
     if (!verificationToken) {
       setFormError("Complete private resident verification first.");
       return;
@@ -430,6 +477,14 @@ export function BarangayEvaluationPage({
         setFormError(json.message ?? "Could not submit evaluation.");
         pushToast("error", json.message ?? "Could not submit evaluation.");
         return;
+      }
+      const updatedDeviceLog = recordDeviceSubmission();
+      if (updatedDeviceLog.length >= DEVICE_MAX_REVIEWS) {
+        const waitMins = Math.max(
+          1,
+          Math.ceil((DEVICE_WINDOW_MS - (Date.now() - updatedDeviceLog[0])) / 60_000),
+        );
+        setDeviceCooldownMins(waitMins);
       }
       setComment("");
       setRating(0);
@@ -1152,11 +1207,29 @@ export function BarangayEvaluationPage({
                   </div>
                 ) : null}
 
+                {deviceCooldownMins > 0 ? (
+                  <div className="eval-inline-warning" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Device cooldown active:</strong> Maximum 2 reviews per 15 minutes per
+                      device. Please wait {deviceCooldownMins}{" "}
+                      {deviceCooldownMins === 1 ? "minute" : "minutes"} before submitting again.
+                    </span>
+                  </div>
+                ) : null}
+
+                <div className="eval-security-bar">
+                  <span>
+                    <strong>Anti-spam &amp; bot protection:</strong> Max 2 reviews per device every
+                    15 minutes.
+                  </span>
+                </div>
+
                 <div className="eval-submit-footer">
                   <button
                     type="submit"
                     className="button primary eval-cta-btn"
-                    disabled={submitting || !verificationToken}
+                    disabled={submitting || !verificationToken || deviceCooldownMins > 0}
                   >
                     {submitting ? "Submitting..." : "Submit Anonymous Rating"}
                   </button>

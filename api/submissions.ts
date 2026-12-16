@@ -1,4 +1,5 @@
 import { feedbackSchema } from '../src/feedback.js'
+import { SlidingWindowRateLimiter } from '../src/evaluation/rateLimiter.js'
 
 export const config = {
   runtime: 'edge',
@@ -9,11 +10,28 @@ const TURNSTILE_TIMEOUT_MS = 5_000
 const RESEND_TIMEOUT_MS = 10_000
 const DEFAULT_CONTACT_EMAIL = 'bettermc.org@gmail.com'
 const DEFAULT_RESEND_FROM = 'BetterMC Desk <onboarding@resend.dev>'
-const RATE_LIMIT_WINDOW_MS = 60_000
-const RATE_LIMIT_MAX_REQUESTS = 8
-const recentRequests = new Map<string, number[]>()
+// Strict 2 submissions per 15 minutes per device and per IP to protect the 100/day Resend mailer quota
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1_000
+const RATE_LIMIT_MAX_REQUESTS = 2
+const DAILY_EMAIL_SAFETY_CAP = 80
+const DEVICE_COOKIE_NAME = 'bmc_device_id'
+const DEVICE_ID_REGEX = /^[a-f0-9-]{16,64}$/i
+const ABUSIVE_BOT_UA_REGEX =
+  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei)\b/i
 
-function json(body: unknown, status = 200): Response {
+const ipLimiter = new SlidingWindowRateLimiter(RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS)
+const deviceLimiter = new SlidingWindowRateLimiter(RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS)
+const fingerprintLimiter = new SlidingWindowRateLimiter(RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS)
+const dailyMailerLimiter = new SlidingWindowRateLimiter(24 * 60 * 60 * 1_000, DAILY_EMAIL_SAFETY_CAP)
+
+export function resetSubmissionRateLimits(): void {
+  ipLimiter.clear()
+  deviceLimiter.clear()
+  fingerprintLimiter.clear()
+  dailyMailerLimiter.clear()
+}
+
+function json(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return Response.json(body, {
     status,
     headers: {
@@ -21,6 +39,7 @@ function json(body: unknown, status = 200): Response {
       'content-type': 'application/json; charset=utf-8',
       'cross-origin-resource-policy': 'same-origin',
       'x-content-type-options': 'nosniff',
+      ...extraHeaders,
     },
   })
 }
@@ -108,16 +127,54 @@ function isAllowedOrigin(request: Request): boolean {
   }
 }
 
-function underRateLimit(request: Request): boolean {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
-  const now = Date.now()
-  const recent = (recentRequests.get(ip) ?? []).filter(
-    (timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS,
-  )
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) return false
-  recent.push(now)
-  recentRequests.set(ip, recent)
-  return true
+function readDeviceCookie(request: Request): { deviceId: string; setCookieHeader?: string } {
+  const cookieHeader = request.headers.get('cookie') ?? ''
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=')
+    if (idx === -1) continue
+    const k = part.slice(0, idx).trim()
+    const v = part.slice(idx + 1).trim()
+    if (k === DEVICE_COOKIE_NAME && DEVICE_ID_REGEX.test(v)) {
+      return { deviceId: v }
+    }
+  }
+  const freshId = crypto.randomUUID()
+  const isHttps = request.url.startsWith('https://')
+  const attrs = [
+    `${DEVICE_COOKIE_NAME}=${freshId}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=2592000',
+    ...(isHttps ? ['Secure'] : []),
+  ]
+  return { deviceId: freshId, setCookieHeader: attrs.join('; ') }
+}
+
+function checkRateLimit(request: Request): {
+  allowed: boolean
+  retryAfterSec: number
+  setCookieHeader?: string
+} {
+  const ip =
+    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    request.headers.get('x-real-ip')?.trim() ||
+    'unknown'
+  const ua = (request.headers.get('user-agent') ?? '').slice(0, 160)
+  const lang = (request.headers.get('accept-language') ?? '').slice(0, 64)
+  const { deviceId, setCookieHeader } = readDeviceCookie(request)
+  const fpKey = `${ip}|${ua}|${lang}`
+
+  const devRes = deviceLimiter.check(deviceId)
+  if (!devRes.allowed) return { allowed: false, retryAfterSec: devRes.retryAfterSec, setCookieHeader }
+
+  const fpRes = fingerprintLimiter.check(fpKey)
+  if (!fpRes.allowed) return { allowed: false, retryAfterSec: fpRes.retryAfterSec, setCookieHeader }
+
+  const ipRes = ipLimiter.check(ip)
+  if (!ipRes.allowed) return { allowed: false, retryAfterSec: ipRes.retryAfterSec, setCookieHeader }
+
+  return { allowed: true, retryAfterSec: 0, setCookieHeader }
 }
 
 interface ResendPayload {
@@ -244,11 +301,27 @@ export async function handleSubmission(request: Request): Promise<Response> {
     if (!isAllowedOrigin(request)) {
       return json({ message: 'Cross-site submissions are not accepted.' }, 403)
     }
-    if (!underRateLimit(request)) {
-      return json({ message: 'Too many submissions. Please try again in a minute.' }, 429)
+    if (ABUSIVE_BOT_UA_REGEX.test(request.headers.get('user-agent') ?? '')) {
+      return json({ message: 'Automated scanner requests are not accepted.' }, 403)
     }
     if (!request.headers.get('content-type')?.includes('application/json')) {
       return json({ message: 'Expected a JSON request.' }, 415)
+    }
+
+    const rateCheck = checkRateLimit(request)
+    const cookieHeader = rateCheck.setCookieHeader
+      ? { 'set-cookie': rateCheck.setCookieHeader }
+      : undefined
+    if (!rateCheck.allowed) {
+      const mins = Math.max(1, Math.ceil(rateCheck.retryAfterSec / 60))
+      return json(
+        {
+          message: `Submission limit reached: maximum 2 submissions per 15 minutes per device. Please try again in ${mins} ${mins === 1 ? 'minute' : 'minutes'}.`,
+          retryAfterSec: rateCheck.retryAfterSec,
+        },
+        429,
+        { ...cookieHeader, 'retry-after': String(rateCheck.retryAfterSec) },
+      )
     }
 
     const apiKey = process.env.RESEND_API_KEY
@@ -262,6 +335,7 @@ export async function handleSubmission(request: Request): Promise<Response> {
           message: `The submission desk is currently undergoing setup. Please email your inquiry directly to ${contactEmail}.`,
         },
         503,
+        cookieHeader,
       )
     }
 
@@ -270,9 +344,9 @@ export async function handleSubmission(request: Request): Promise<Response> {
       input = await readJsonBody(request)
     } catch (error) {
       if (error instanceof RequestBodyTooLargeError) {
-        return json({ message: 'The request is too large.' }, 413)
+        return json({ message: 'The request is too large.' }, 413, cookieHeader)
       }
-      return json({ message: 'The request body is not valid JSON.' }, 400)
+      return json({ message: 'The request body is not valid JSON.' }, 400, cookieHeader)
     }
 
     const parsed = feedbackSchema.safeParse(input)
@@ -283,7 +357,13 @@ export async function handleSubmission(request: Request): Promise<Response> {
           issues: parsed.error.flatten().fieldErrors,
         },
         400,
+        cookieHeader,
       )
+    }
+
+    // Silent honeypot protection against bots without consuming Resend quota
+    if (parsed.data.website && parsed.data.website.trim().length > 0) {
+      return json({ message: 'Submission rejected.' }, 400, cookieHeader)
     }
 
     const ip =
@@ -296,8 +376,20 @@ export async function handleSubmission(request: Request): Promise<Response> {
         !parsed.data.turnstileToken ||
         !(await verifyTurnstile(turnstileSecret, parsed.data.turnstileToken, ip))
       ) {
-        return json({ message: 'Human verification failed. Please retry.' }, 400)
+        return json({ message: 'Human verification failed. Please retry.' }, 400, cookieHeader)
       }
+    }
+
+    // Protect the 100/day Resend free-tier mailer quota from sudden bot floods
+    const dailyCheck = dailyMailerLimiter.check('global-daily-submissions')
+    if (!dailyCheck.allowed) {
+      return json(
+        {
+          message: `The daily automated email limit has been reached to protect the desk. Please email ${contactEmail} directly.`,
+        },
+        503,
+        { ...cookieHeader, 'retry-after': String(dailyCheck.retryAfterSec) },
+      )
     }
 
     const id = crypto.randomUUID()
@@ -316,6 +408,7 @@ export async function handleSubmission(request: Request): Promise<Response> {
           message: `The submission could not be delivered to the desk. Please email ${contactEmail} directly.`,
         },
         502,
+        cookieHeader,
       )
     }
 
@@ -325,6 +418,7 @@ export async function handleSubmission(request: Request): Promise<Response> {
         message: 'Your submission was sent to the BetterMC desk for review.',
       },
       201,
+      cookieHeader,
     )
   } catch (error) {
     console.error('Submission processing error:', error instanceof Error ? error.message : 'Unknown error')

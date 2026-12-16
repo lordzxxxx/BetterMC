@@ -1,7 +1,18 @@
+import { hashIdentifier } from "../../src/evaluation/screening.js";
+
 const MAX_BODY_BYTES = 24_576;
 const DEFAULT_DEV_SALT = "bettermc-local-eval-salt-change-in-production";
+export const DEVICE_COOKIE_NAME = "bmc_device_id";
+export const FIFTEEN_MINUTES_MS = 15 * 60 * 1_000;
+const DEVICE_ID_REGEX = /^[a-f0-9-]{16,64}$/i;
+const ABUSIVE_BOT_UA_REGEX =
+  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei)\b/i;
 
-export function jsonResponse(body: unknown, status = 200): Response {
+export function jsonResponse(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+): Response {
   return Response.json(body, {
     status,
     headers: {
@@ -9,8 +20,86 @@ export function jsonResponse(body: unknown, status = 200): Response {
       "content-type": "application/json; charset=utf-8",
       "cross-origin-resource-policy": "same-origin",
       "x-content-type-options": "nosniff",
+      ...extraHeaders,
     },
   });
+}
+
+export function isJsonContentType(request: Request): boolean {
+  const ct = request.headers.get("content-type")?.toLowerCase() ?? "";
+  return ct.includes("application/json");
+}
+
+export function isAbusiveBotUserAgent(request: Request): boolean {
+  const ua = request.headers.get("user-agent") ?? "";
+  return ABUSIVE_BOT_UA_REGEX.test(ua);
+}
+
+function parseCookieHeader(cookieHeader: string | null): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!cookieHeader) return map;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) map.set(key, val);
+  }
+  return map;
+}
+
+export type ResolvedDeviceIdentity = {
+  deviceHash: string;
+  fingerprintHash: string;
+  setCookieHeader?: string;
+};
+
+/**
+ * Resolves a privacy-preserving per-device hash from an HttpOnly device cookie
+ * (`bmc_device_id`) plus a salted browser/IP fingerprint fallback so cookie-dropping
+ * bots cannot bypass the 2-per-15-minute device limit.
+ */
+export async function resolveDeviceIdentity(
+  request: Request,
+  salt: string,
+): Promise<ResolvedDeviceIdentity> {
+  const cookies = parseCookieHeader(request.headers.get("cookie"));
+  const existing = cookies.get(DEVICE_COOKIE_NAME);
+  const isValidExisting = Boolean(existing && DEVICE_ID_REGEX.test(existing));
+  const rawDeviceId = isValidExisting
+    ? existing!
+    : globalThis.crypto.randomUUID();
+
+  const ip = getClientIp(request);
+  const ua = (request.headers.get("user-agent") ?? "").slice(0, 180);
+  const lang = (request.headers.get("accept-language") ?? "").slice(0, 64);
+  const secChUa = (request.headers.get("sec-ch-ua") ?? "").slice(0, 120);
+
+  const [deviceHash, fingerprintHash] = await Promise.all([
+    hashIdentifier(`device:${rawDeviceId}`, salt),
+    hashIdentifier(`fp:${ip}|${ua}|${lang}|${secChUa}`, salt),
+  ]);
+
+  let setCookieHeader: string | undefined;
+  if (!isValidExisting) {
+    const isHttps = request.url.startsWith("https://");
+    const attrs = [
+      `${DEVICE_COOKIE_NAME}=${rawDeviceId}`,
+      "Path=/",
+      "HttpOnly",
+      "SameSite=Lax",
+      "Max-Age=2592000",
+      ...(isHttps ? ["Secure"] : []),
+    ];
+    setCookieHeader = attrs.join("; ");
+  }
+
+  return { deviceHash, fingerprintHash, setCookieHeader };
+}
+
+export function formatRetryMinutes(retryAfterSec: number): string {
+  const mins = Math.max(1, Math.ceil(retryAfterSec / 60));
+  return mins === 1 ? "1 minute" : `${mins} minutes`;
 }
 
 export class BodyTooLargeError extends Error {}
@@ -84,10 +173,22 @@ import { SlidingWindowRateLimiter } from "../../src/evaluation/rateLimiter.js";
 
 export { SlidingWindowRateLimiter };
 
-export const ipSubmissionLimiter = new SlidingWindowRateLimiter(60_000, 30);
-export const userSubmissionLimiter = new SlidingWindowRateLimiter(600_000, 4);
-export const verificationLimiter = new SlidingWindowRateLimiter(60_000, 8);
-export const replySubmissionLimiter = new SlidingWindowRateLimiter(60_000, 6);
+// Strict anti-spam / anti-bot rate limits: max 2 reviews per 15 minutes per device, IP, and resident
+export const deviceSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+export const deviceFingerprintLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+export const ipSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+export const userSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+export const verificationLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 4);
+export const replySubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+
+export function clearAllEvaluationLimiters(): void {
+  deviceSubmissionLimiter.clear();
+  deviceFingerprintLimiter.clear();
+  ipSubmissionLimiter.clear();
+  userSubmissionLimiter.clear();
+  verificationLimiter.clear();
+  replySubmissionLimiter.clear();
+}
 
 async function hmacSign(payload: string, secret: string): Promise<string> {
   const key = await globalThis.crypto.subtle.importKey(

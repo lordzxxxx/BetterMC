@@ -4,9 +4,13 @@ import type {
 } from "../../src/evaluation/types.js";
 import { OFFICE_TYPE_LABELS, OFFICE_UNIT_META } from "../../src/evaluation/types.js";
 
+import { SlidingWindowRateLimiter } from "../../src/evaluation/rateLimiter.js";
+
 export const DEFAULT_BETTERMC_EMAIL = "bettermc.org@gmail.com";
 const DEFAULT_RESEND_FROM = "BetterMC Evaluation Desk <onboarding@resend.dev>";
 const RESEND_TIMEOUT_MS = 8_000;
+const DAILY_EMAIL_SAFETY_CAP = 80;
+const dailyEmailQuotaLimiter = new SlidingWindowRateLimiter(24 * 60 * 60 * 1_000, DAILY_EMAIL_SAFETY_CAP);
 
 function escapeHtml(value: string): string {
   return value
@@ -62,6 +66,13 @@ async function dispatchResend(params: {
       dispatched: false,
       recipient,
       reason: "RESEND_API_KEY not configured",
+    };
+  }
+  if (!dailyEmailQuotaLimiter.allow("global-daily-email")) {
+    return {
+      dispatched: false,
+      recipient,
+      reason: `Daily email safety cap (${DAILY_EMAIL_SAFETY_CAP}/24h) reached`,
     };
   }
 

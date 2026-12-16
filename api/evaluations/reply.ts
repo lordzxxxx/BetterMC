@@ -8,14 +8,18 @@ import {
 } from "../../src/evaluation/types.js";
 import {
   BodyTooLargeError,
+  formatRetryMinutes,
   getClientIp,
   getExpectedOfficeToken,
   getHashSalt,
+  isAbusiveBotUserAgent,
   isAllowedEvaluationOrigin,
   isAuthorizedOfficeReply,
+  isJsonContentType,
   jsonResponse,
   readBoundedJson,
   replySubmissionLimiter,
+  resolveDeviceIdentity,
 } from "../_evaluation/security.js";
 import { sendReplyToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import { evaluationStore } from "../_evaluation/store.js";
@@ -27,6 +31,12 @@ export const config = {
 export async function POST(request: Request): Promise<Response> {
   if (!isAllowedEvaluationOrigin(request)) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
+  }
+  if (isAbusiveBotUserAgent(request)) {
+    return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
+  }
+  if (!isJsonContentType(request)) {
+    return jsonResponse({ message: "Expected an application/json request." }, 415);
   }
 
   if (!getExpectedOfficeToken()) {
@@ -40,11 +50,35 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const ipHash = await hashIdentifier(getClientIp(request), getHashSalt());
-  if (!replySubmissionLimiter.allow(ipHash)) {
+  const salt = getHashSalt();
+  const [ipHash, device] = await Promise.all([
+    hashIdentifier(getClientIp(request), salt),
+    resolveDeviceIdentity(request, salt),
+  ]);
+  const cookieHeader = device.setCookieHeader
+    ? { "set-cookie": device.setCookieHeader }
+    : undefined;
+
+  const ipCheck = replySubmissionLimiter.check(ipHash);
+  if (!ipCheck.allowed) {
     return jsonResponse(
-      { message: "Too many reply submissions. Please wait a minute." },
+      {
+        message: `Too many reply submissions. Please wait ${formatRetryMinutes(ipCheck.retryAfterSec)}.`,
+        retryAfterSec: ipCheck.retryAfterSec,
+      },
       429,
+      { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
+    );
+  }
+  const devCheck = replySubmissionLimiter.check(`dev:${device.deviceHash}`);
+  if (!devCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Device limit reached for office replies. Please wait ${formatRetryMinutes(devCheck.retryAfterSec)}.`,
+        retryAfterSec: devCheck.retryAfterSec,
+      },
+      429,
+      { ...cookieHeader, "retry-after": String(devCheck.retryAfterSec) },
     );
   }
 

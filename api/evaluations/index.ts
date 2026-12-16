@@ -23,12 +23,18 @@ import { isAutoApproveSafeEnabled, screenWithClaude } from "../_evaluation/aiMod
 import { sendEvaluationToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
+  deviceFingerprintLimiter,
+  deviceSubmissionLimiter,
+  formatRetryMinutes,
   getClientIp,
   getHashSalt,
   ipSubmissionLimiter,
+  isAbusiveBotUserAgent,
   isAllowedEvaluationOrigin,
+  isJsonContentType,
   jsonResponse,
   readBoundedJson,
+  resolveDeviceIdentity,
   userSubmissionLimiter,
   verifyResidentVerificationToken,
 } from "../_evaluation/security.js";
@@ -125,6 +131,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!isAllowedEvaluationOrigin(request)) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
   }
+  if (isAbusiveBotUserAgent(request)) {
+    return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
+  }
+  if (!isJsonContentType(request)) {
+    return jsonResponse({ message: "Expected an application/json request." }, 415);
+  }
 
   let body: unknown;
   try {
@@ -167,18 +179,56 @@ export async function POST(request: Request): Promise<Response> {
 
   const ip = getClientIp(request);
   const salt = getHashSalt();
-  const ipHash = await hashIdentifier(ip, salt);
+  const [ipHash, device] = await Promise.all([
+    hashIdentifier(ip, salt),
+    resolveDeviceIdentity(request, salt),
+  ]);
+  const cookieHeader = device.setCookieHeader
+    ? { "set-cookie": device.setCookieHeader }
+    : undefined;
 
-  if (!ipSubmissionLimiter.allow(ipHash)) {
+  const deviceCheck = deviceSubmissionLimiter.check(device.deviceHash);
+  if (!deviceCheck.allowed) {
     return jsonResponse(
-      { message: "Too many submissions from this network. Please wait a minute and try again." },
+      {
+        message: `Device limit reached: maximum 2 reviews per 15 minutes. Please try again in ${formatRetryMinutes(deviceCheck.retryAfterSec)}.`,
+        retryAfterSec: deviceCheck.retryAfterSec,
+      },
       429,
+      { ...cookieHeader, "retry-after": String(deviceCheck.retryAfterSec) },
     );
   }
-  if (!userSubmissionLimiter.allow(claims.residentHash)) {
+  const fpCheck = deviceFingerprintLimiter.check(device.fingerprintHash);
+  if (!fpCheck.allowed) {
     return jsonResponse(
-      { message: "Rate limit reached for this verified resident. Please try again later." },
+      {
+        message: `Device limit reached: maximum 2 reviews per 15 minutes. Please try again in ${formatRetryMinutes(fpCheck.retryAfterSec)}.`,
+        retryAfterSec: fpCheck.retryAfterSec,
+      },
       429,
+      { ...cookieHeader, "retry-after": String(fpCheck.retryAfterSec) },
+    );
+  }
+  const ipCheck = ipSubmissionLimiter.check(ipHash);
+  if (!ipCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Network limit reached: maximum 2 reviews per 15 minutes. Please try again in ${formatRetryMinutes(ipCheck.retryAfterSec)}.`,
+        retryAfterSec: ipCheck.retryAfterSec,
+      },
+      429,
+      { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
+    );
+  }
+  const userCheck = userSubmissionLimiter.check(claims.residentHash);
+  if (!userCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Rate limit reached: maximum 2 reviews per 15 minutes. Please try again in ${formatRetryMinutes(userCheck.retryAfterSec)}.`,
+        retryAfterSec: userCheck.retryAfterSec,
+      },
+      429,
+      { ...cookieHeader, "retry-after": String(userCheck.retryAfterSec) },
     );
   }
 
@@ -301,6 +351,7 @@ export async function POST(request: Request): Promise<Response> {
           : "Thank you! Your anonymous feedback was checked by the system and queued in the BetterMC Moderation Desk.",
     },
     201,
+    cookieHeader,
   );
 }
 

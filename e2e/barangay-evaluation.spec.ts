@@ -7,6 +7,14 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
   test("resident submits rating, blocked comments fail, admin approves, and comment appears anonymously", async ({
     page,
   }, testInfo) => {
+    const projectIp =
+      testInfo.project.name === "desktop"
+        ? "203.0.113.10"
+        : testInfo.project.name === "tablet"
+          ? "203.0.113.11"
+          : "203.0.113.12";
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": projectIp });
+
     await page.goto("/evaluations?barangay=aglayan");
     await expect(
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
@@ -126,28 +134,31 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       "https://www.bettermalaybalay.cloud/barangays/sumpong",
     );
 
-    // 2. Embedded widget on Homepage keeps main navbar, has searchbar + dropdown + full barangay results + direct evaluate URL
+    // 2. Homepage shows clean Top-Serving to Lowest-Rated Summary (without bulky picker/how-to wall) + buttons for microsite & embedded desk
     await page.goto("/");
     await expect(page.locator("header.site-header")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Rate Your Barangay & SK Offices/i }),
+      page.getByRole("heading", { name: /Barangay & SK Community Ratings Summary/i }),
     ).toBeVisible();
-    const homeCombo = page.getByRole("combobox", { name: /Search your barangay/i });
-    await expect(homeCombo).toBeVisible();
-    await homeCombo.click();
-    await homeCombo.fill("Sumpong");
-    await page.getByRole("option", { name: /Barangay Sumpong/i }).click();
     await expect(
-      page.getByText(/Barangay Sumpong — Office Results & Ratings/i),
+      page.getByRole("heading", { name: /Rate Your Barangay & SK Offices/i }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/How to use this evaluation desk/i),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(".eval-home-ranking-list .eval-home-rank-row").first(),
     ).toBeVisible();
-    const directRateLink = page
-      .locator(".eval-embed-section")
-      .getByRole("link", { name: /Rate Barangay Sumpong/i })
-      .first();
-    await expect(directRateLink).toHaveAttribute(
-      "href",
-      "https://evaluate.bettermalaybalay.cloud/?barangay=sumpong#rate-form",
-    );
+    await expect(
+      page
+        .locator(".eval-home-summary-section")
+        .getByRole("link", { name: /Open Evaluation Microsite/i }),
+    ).toHaveAttribute("href", "https://evaluate.bettermalaybalay.cloud");
+    await expect(
+      page
+        .locator(".eval-home-summary-section")
+        .getByRole("link", { name: /Open Embedded Evaluation Desk/i }),
+    ).toHaveAttribute("href", "/evaluations");
 
     // 3. In-site /evaluations keeps the full BetterMC navbar
     await page.goto("/evaluations?barangay=casisang");
