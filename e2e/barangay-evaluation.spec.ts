@@ -145,13 +145,13 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await expect(moderateBadge).toBeVisible();
     await expect(redBadge).toBeVisible();
 
-    // Verify distinct refined semantic tones on status badges (no harsh dark blocks, no online dot)
+    // Verify plain uniform neutral styling on status badges (no colored traffic-light tags, no online dot)
     const [excBg, modBg, redBg] = await Promise.all([
       excellingBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
       moderateBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
       redBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
     ]);
-    expect(new Set([excBg, modBg, redBg]).size).toBe(3);
+    expect(new Set([excBg, modBg, redBg]).size).toBe(1);
 
     // Verify no green online indicator ::before dot exists on status badges
     const badgeDotContent = await excellingBadge.evaluate((el) => getComputedStyle(el, "::before").content);

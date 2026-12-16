@@ -28749,54 +28749,37 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: #0b1930;
 }
 
-/* Refined, Clean Semantic Status Indicators (No Harsh Dark Traffic-Light Blocks, No Online Dots) */
+/* Plain Neutral Status Badges (Uniform BetterMC Hue, No Colored Traffic-Light Tags, No Online Dots) */
 .eval-status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid hsl(218 32% 84%);
-  background: hsl(218 46% 94%);
-  color: hsl(218 32% 28%);
+  border: 1px solid hsl(218 28% 85%);
+  background: hsl(218 42% 96%);
+  color: hsl(218 32% 24%);
   font-family: var(--eval-font-display);
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   white-space: nowrap;
+  box-shadow: 0 2px 6px hsl(218 40% 24% / 0.05);
 }
 
 .eval-status-badge.is-tone-excelling,
 .eval-status-badge.is-top_performing,
-.eval-status-badge.is-good {
-  background: hsl(164 52% 93%);
-  border-color: hsl(164 42% 78%);
-  color: hsl(164 78% 18%);
-  box-shadow: 0 2px 8px hsl(164 58% 26% / 0.08);
-}
-
+.eval-status-badge.is-good,
 .eval-status-badge.is-tone-moderate,
-.eval-status-badge.is-needs_attention {
-  background: hsl(38 88% 93%);
-  border-color: hsl(38 72% 76%);
-  color: hsl(28 84% 24%);
-  box-shadow: 0 2px 8px hsl(34 78% 30% / 0.10);
-}
-
+.eval-status-badge.is-needs_attention,
 .eval-status-badge.is-tone-not_performing,
-.eval-status-badge.is-low_rated {
-  background: hsl(352 78% 94%);
-  border-color: hsl(352 62% 81%);
-  color: hsl(352 72% 28%);
-  box-shadow: 0 2px 8px hsl(352 68% 30% / 0.10);
-}
-
+.eval-status-badge.is-low_rated,
 .eval-status-badge.is-tone-inactive,
 .eval-status-badge.is-inactive {
-  background: hsl(218 46% 94%);
-  border-color: hsl(218 32% 84%);
-  color: hsl(218 32% 30%);
-  box-shadow: 0 2px 8px hsl(218 40% 28% / 0.06);
+  background: hsl(218 42% 96%);
+  border-color: hsl(218 28% 85%);
+  color: hsl(218 32% 24%);
+  box-shadow: 0 2px 6px hsl(218 40% 24% / 0.05);
 }
 
 /* Rule 7: Slashed zeros in code/IDs */
