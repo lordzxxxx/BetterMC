@@ -1242,7 +1242,11 @@ function Layout({ children }: { children: ReactNode }) {
         <Header />
       )}
       {showProfileEmergencyBar ? <ProfileEmergencyBar /> : null}
-      <main id="main">{children}</main>
+      <main id="main">
+        <div key={pathname} className="page-route-stage">
+          {children}
+        </div>
+      </main>
       <Footer standaloneMicrosite={standaloneMicrosite} />
       {standaloneMicrosite || evaluationMicrosite ? null : <MobileAppTabBar />}
     </>

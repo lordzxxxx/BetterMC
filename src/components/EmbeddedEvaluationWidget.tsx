@@ -127,11 +127,11 @@ export function EmbeddedEvaluationWidget({
                 Community Accountability · {payload?.periodKey ?? "2026-Q4"}
               </span>
               <h2 id="eval-home-summary-heading">
-                Barangay &amp; SK Community Ratings Summary
+                Barangay &amp; SK Community Ratings
               </h2>
               <p className="eval-embed-sub">
-                Live standings of Malaybalay barangays ranked from top-serving to lowest-rated
-                based on verified, moderated resident feedback.
+                See how Malaybalay’s 46 barangays and SK councils are rated by verified residents,
+                ranked from highest-rated to lowest-rated.
               </p>
             </div>
 
@@ -142,56 +142,76 @@ export function EmbeddedEvaluationWidget({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open Evaluation Microsite
+                Rate Your Barangay
                 <ExternalLink size={15} aria-hidden="true" />
               </a>
               <Link className="button secondary eval-cta-btn" to="/evaluations">
-                Open Embedded Evaluation Desk
+                View All 46 Barangays
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          {!loading && rankedStandings.length > 0 ? (
-            <div className="eval-home-kpi-strip" aria-label="Evaluation summary metrics">
-              <div className="eval-home-kpi">
-                <span>Top-Serving Office</span>
-                <strong>
-                  {homepageTotals.topEntry
-                    ? `Barangay ${homepageTotals.topEntry.barangayName}`
-                    : "—"}
-                </strong>
-                <small>
-                  {homepageTotals.topEntry
-                    ? `${homepageTotals.topEntry.averageRating?.toFixed(1)} ★ · ${OFFICE_TYPE_LABELS[homepageTotals.topEntry.officeType]}`
-                    : "Awaiting ratings"}
-                </small>
+          {!loading ? (
+            rankedStandings.length > 0 ? (
+              <div className="eval-home-kpi-strip" aria-label="Evaluation summary metrics">
+                <div className="eval-home-kpi">
+                  <span>Top-Serving Office</span>
+                  <strong>
+                    {homepageTotals.topEntry
+                      ? `Barangay ${homepageTotals.topEntry.barangayName}`
+                      : "—"}
+                  </strong>
+                  <small>
+                    {homepageTotals.topEntry
+                      ? `${homepageTotals.topEntry.averageRating?.toFixed(1)} ★ · ${OFFICE_TYPE_LABELS[homepageTotals.topEntry.officeType]}`
+                      : "No ratings yet"}
+                  </small>
+                </div>
+                <div className="eval-home-kpi">
+                  <span>Lowest-Rated Office</span>
+                  <strong>
+                    {homepageTotals.lowestEntry
+                      ? `Barangay ${homepageTotals.lowestEntry.barangayName}`
+                      : "—"}
+                  </strong>
+                  <small>
+                    {homepageTotals.lowestEntry
+                      ? `${homepageTotals.lowestEntry.averageRating?.toFixed(1)} ★ · ${getPerformanceUrgencyText(homepageTotals.lowestEntry.performanceStatus)}`
+                      : "No low-rated offices yet"}
+                  </small>
+                </div>
+                <div className="eval-home-kpi">
+                  <span>Verified Reviews</span>
+                  <strong>
+                    {homepageTotals.totalReviews}{" "}
+                    {homepageTotals.totalReviews === 1 ? "review" : "reviews"}
+                  </strong>
+                  <small>
+                    Across {homepageTotals.ratedBarangays} rated{" "}
+                    {homepageTotals.ratedBarangays === 1 ? "barangay" : "barangays"} (46 total)
+                  </small>
+                </div>
               </div>
-              <div className="eval-home-kpi">
-                <span>Lowest-Rated Office</span>
-                <strong>
-                  {homepageTotals.lowestEntry
-                    ? `Barangay ${homepageTotals.lowestEntry.barangayName}`
-                    : "—"}
-                </strong>
-                <small>
-                  {homepageTotals.lowestEntry
-                    ? `${homepageTotals.lowestEntry.averageRating?.toFixed(1)} ★ · ${getPerformanceUrgencyText(homepageTotals.lowestEntry.performanceStatus)}`
-                    : "No low-rated offices"}
-                </small>
+            ) : (
+              <div className="eval-home-kpi-strip" aria-label="Evaluation portal status">
+                <div className="eval-home-kpi">
+                  <span>Barangays Covered</span>
+                  <strong>46 Barangays</strong>
+                  <small>Barangay Government &amp; SK Councils</small>
+                </div>
+                <div className="eval-home-kpi">
+                  <span>Current Period</span>
+                  <strong>{payload?.periodKey ?? "2026-Q4"}</strong>
+                  <small>Open for verified Malaybalay residents</small>
+                </div>
+                <div className="eval-home-kpi">
+                  <span>Published Ratings</span>
+                  <strong>No ratings yet</strong>
+                  <small>Reviews appear here after moderation</small>
+                </div>
               </div>
-              <div className="eval-home-kpi">
-                <span>Verified Feedback</span>
-                <strong>
-                  {homepageTotals.totalReviews}{" "}
-                  {homepageTotals.totalReviews === 1 ? "review" : "reviews"}
-                </strong>
-                <small>
-                  Across {homepageTotals.ratedBarangays} rated{" "}
-                  {homepageTotals.ratedBarangays === 1 ? "barangay" : "barangays"} (46 total)
-                </small>
-              </div>
-            </div>
+            )
           ) : null}
 
           <div className="eval-embed-block" aria-label="Ranked barangay performance from top-serving to lowest-rated">
@@ -199,7 +219,9 @@ export function EmbeddedEvaluationWidget({
               <span className="eval-embed-block-label">
                 Top-Serving to Lowest-Rated Standings
               </span>
-              <span className="eval-home-rank-hint">Highest rated first</span>
+              <span className="eval-home-rank-hint">
+                {rankedStandings.length > 0 ? "Highest rated first" : "Awaiting verified reviews"}
+              </span>
             </div>
 
             {loading ? (
@@ -208,11 +230,24 @@ export function EmbeddedEvaluationWidget({
                 <span />
               </div>
             ) : rankedStandings.length === 0 ? (
-              <div className="eval-embed-quote eval-embed-quote-empty">
-                <p>
-                  No approved community ratings published yet for this period. Open the evaluation
-                  desk to submit verified anonymous feedback.
-                </p>
+              <div className="eval-home-empty-card">
+                <div className="eval-home-empty-copy">
+                  <strong>No community ratings published yet</strong>
+                  <p>
+                    Standings from highest-rated to lowest-rated barangays will appear here
+                    automatically once verified residents submit evaluations and moderators approve
+                    them.
+                  </p>
+                </div>
+                <a
+                  className="button primary eval-cta-btn"
+                  href={EVALUATION_SUBDOMAIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Be the First to Rate Your Barangay
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
               </div>
             ) : (
               <ol className="eval-home-ranking-list">

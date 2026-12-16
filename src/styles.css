@@ -28358,30 +28358,21 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   letter-spacing: -0.028em;
 }
 
-/* Rule 6: Eased multi-stop hero scrim gradient in hue 218deg */
+/* Rich Solid BetterMC Civic Blue Hero with Clean Balanced City Hall Opacity */
 .eval-hero {
   position: relative;
   isolation: isolate;
-  padding-top: 52px;
-  padding-bottom: 52px;
+  padding-top: 54px;
+  padding-bottom: 54px;
   background:
     linear-gradient(
-      128deg,
-      hsl(218 79% 13% / 0.90) 0%,
-      hsl(218 78% 15% / 0.87) 19%,
-      hsl(218 77% 18% / 0.83) 34%,
-      hsl(218 76% 21% / 0.78) 47%,
-      hsl(218 75% 24% / 0.73) 56.5%,
-      hsl(218 74% 27% / 0.69) 65%,
-      hsl(218 73% 30% / 0.65) 73%,
-      hsl(218 72% 33% / 0.62) 80.2%,
-      hsl(218 71% 35% / 0.59) 86.1%,
-      hsl(218 70% 37% / 0.57) 91%,
-      hsl(218 70% 38% / 0.56) 95.2%,
-      hsl(218 70% 39% / 0.55) 100%
+      135deg,
+      hsl(218 82% 24% / 0.88) 0%,
+      hsl(218 80% 27% / 0.86) 52%,
+      hsl(218 78% 30% / 0.88) 100%
     ),
     url("/images/malaybalay-city-hall-background.webp") center 42% / cover no-repeat;
-  border-bottom: 1px solid hsl(218 100% 98% / 0.24);
+  border-bottom: 1px solid hsl(218 100% 98% / 0.22);
   color: #ffffff;
 }
 
@@ -30223,12 +30214,42 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 @keyframes evalDropdownReveal {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.985);
+    transform: translate3d(0, -6px, 0) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
+}
+
+@keyframes bettermcRouteEnter {
+  from {
+    opacity: 0.94;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes evalStageSmooth {
+  from {
+    opacity: 0.92;
+    transform: translate3d(0, 7px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-route-stage {
+  animation: bettermcRouteEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.eval-barangay-stage {
+  animation: evalStageSmooth 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .eval-dropdown-menu {
@@ -30853,6 +30874,39 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: var(--eval-muted);
 }
 
+.eval-home-empty-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px dashed hsl(218 42% 80%);
+  background: hsl(218 68% 98%);
+}
+
+.eval-home-empty-copy {
+  display: grid;
+  gap: 4px;
+  max-width: 60ch;
+}
+
+.eval-home-empty-copy strong {
+  font-family: var(--eval-font-display);
+  font-size: 0.98rem;
+  font-weight: 750;
+  color: var(--eval-ink);
+}
+
+.eval-home-empty-copy p {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--eval-muted);
+}
+
 .eval-security-bar {
   display: flex;
   flex-wrap: wrap;
@@ -30904,6 +30958,8 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-route-stage,
+  .eval-barangay-stage,
   .eval-cta-btn,
   .eval-cta-btn::after,
   .eval-cta-btn svg,

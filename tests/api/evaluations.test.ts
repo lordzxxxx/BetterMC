@@ -181,7 +181,27 @@ describe("SK & Barangay Evaluation API integration flow", () => {
   });
 
   it("enforces right-of-reply permissions and admin approval before publishing", async () => {
-    // Sumpong Barangay Gov is low-rated in seed data (rating 2.0) -> allowed to submit reply
+    // Add a low-rated approved evaluation for Sumpong Barangay Gov so it qualifies for right of reply
+    evaluationStore.addEvaluation({
+      id: "eval-test-sumpong-low-1",
+      barangaySlug: "sumpong",
+      officeType: "barangay_government",
+      officeUnit: "barangay_captain",
+      rating: 2,
+      comment: "Drainage declogging requests took over a month without clear schedule updates.",
+      status: "approved",
+      anonymousLabel: "Resident #91e4",
+      residentHash: "test_hash_sumpong_1",
+      ipHash: "test_ip_sumpong_1",
+      periodKey: "2026-Q4",
+      screeningFlags: [],
+      aiLabel: "approve",
+      aiReason: "Constructive service delivery feedback.",
+      moderatedBy: "admin",
+      moderatedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
     const unauthReply = await replyHandler(
       jsonReq("https://bettermalaybalay.cloud/api/evaluations/reply", "POST", {
         barangaySlug: "sumpong",

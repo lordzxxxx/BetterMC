@@ -658,8 +658,12 @@ export function BarangayEvaluationPage({
           </div>
         </section>
 
-        {/* Separate SK & Barangay Government Aggregate Cards */}
-        <section className="eval-office-split" aria-label="Separate Barangay Government and SK performance">
+        {/* Separate SK & Barangay Government Aggregate Cards (smooth glide on barangay switch) */}
+        <section
+          key={`offices-${selectedBarangay.slug}`}
+          className="eval-office-split eval-barangay-stage"
+          aria-label="Separate Barangay Government and SK performance"
+        >
           {(["barangay_government", "sk"] as const).map((type) => {
             const summary = selectedSummaries[type];
             const isActive = activeOfficeTab === type;
@@ -844,7 +848,11 @@ export function BarangayEvaluationPage({
         ) : null}
 
         {/* Separate Anonymous Community Comments Section */}
-        <section className="eval-feed-panel bettermc-surface-card" aria-labelledby="eval-feed-heading">
+        <section
+          key={`feed-${selectedBarangay.slug}-${activeOfficeTab}`}
+          className="eval-feed-panel bettermc-surface-card eval-barangay-stage"
+          aria-labelledby="eval-feed-heading"
+        >
           <div className="eval-feed-header">
             <div>
               <span className="office-section-eyebrow">Anonymous Community Comments</span>

@@ -1,5 +1,4 @@
 import {
-  getCurrentPeriodKey,
   type EvaluationStatus,
   type OfficeType,
   type StoredEvaluationRecord,
@@ -28,182 +27,19 @@ export type AuditLogEntry = {
   createdAt: string;
 };
 
-function buildInitialSeedEvaluations(): StoredEvaluationRecord[] {
-  const periodKey = getCurrentPeriodKey();
-  return [
-    {
-      id: "eval-seed-casisang-bg-1",
-      barangaySlug: "casisang",
-      officeType: "barangay_government",
-      officeUnit: "barangay_captain",
-      rating: 5,
-      comment:
-        "Clearance processing at the Barangay Hall was orderly and staff explained every requirement clearly.",
-      status: "approved",
-      anonymousLabel: "Resident #a3f9",
-      residentHash: "seed_hash_casisang_1",
-      ipHash: "seed_ip_1",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Constructive service feedback targeting the office with no PII or names.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-10T08:00:00.000Z",
-      createdAt: "2026-12-09T10:15:00.000Z",
-    },
-    {
-      id: "eval-seed-casisang-sk-1",
-      barangaySlug: "casisang",
-      officeType: "sk",
-      officeUnit: "sk_chairperson",
-      rating: 5,
-      comment:
-        "Youth sports clinic and study hub schedule were posted early and open to all puroks.",
-      status: "approved",
-      anonymousLabel: "Resident #c41b",
-      residentHash: "seed_hash_casisang_2",
-      ipHash: "seed_ip_2",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Specific, respectful feedback about SK youth programming.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-10T09:00:00.000Z",
-      createdAt: "2026-12-09T14:20:00.000Z",
-    },
-    {
-      id: "eval-seed-aglayan-bg-1",
-      barangaySlug: "aglayan",
-      officeType: "barangay_government",
-      officeUnit: "barangay_kagawads",
-      rating: 4,
-      comment:
-        "Streetlight repairs along the main road were acted on within the week after the purok assembly.",
-      status: "approved",
-      anonymousLabel: "Resident #7d20",
-      residentHash: "seed_hash_aglayan_1",
-      ipHash: "seed_ip_3",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Feedback focuses on public infrastructure service delivery.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-11T08:00:00.000Z",
-      createdAt: "2026-12-10T11:00:00.000Z",
-    },
-    {
-      id: "eval-seed-kalasungay-bg-1",
-      barangaySlug: "kalasungay",
-      officeType: "barangay_government",
-      officeUnit: "barangay_kagawads",
-      rating: 3,
-      comment:
-        "Main highway garbage pickup stayed on schedule, though inner purok collection was delayed twice this month.",
-      status: "approved",
-      anonymousLabel: "Resident #5f12",
-      residentHash: "seed_hash_kalasungay_1",
-      ipHash: "seed_ip_7",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Balanced service delivery feedback with no personal names or contacts.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-11T08:30:00.000Z",
-      createdAt: "2026-12-10T13:15:00.000Z",
-    },
-    {
-      id: "eval-seed-sumpong-bg-1",
-      barangaySlug: "sumpong",
-      officeType: "barangay_government",
-      officeUnit: "barangay_captain",
-      rating: 2,
-      comment:
-        "Drainage declogging requests took over a month without clear schedule updates at the hall.",
-      status: "approved",
-      anonymousLabel: "Resident #91e4",
-      residentHash: "seed_hash_sumpong_1",
-      ipHash: "seed_ip_4",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Critical but civil service feedback without personal attacks or names.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-11T09:00:00.000Z",
-      createdAt: "2026-12-10T15:30:00.000Z",
-    },
-    {
-      id: "eval-seed-sumpong-bg-2",
-      barangaySlug: "sumpong",
-      officeType: "barangay_government",
-      officeUnit: "barangay_kagawads",
-      rating: 2,
-      comment:
-        "Committee office hours are not posted clearly on the bulletin board for evening walk-ins.",
-      status: "approved",
-      anonymousLabel: "Resident #4b82",
-      residentHash: "seed_hash_sumpong_2",
-      ipHash: "seed_ip_5",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Actionable feedback regarding office hours visibility.",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-11T10:00:00.000Z",
-      createdAt: "2026-12-10T18:00:00.000Z",
-    },
-    {
-      id: "eval-seed-pending-1",
-      barangaySlug: "bangcud",
-      officeType: "sk",
-      officeUnit: "sk_kagawads",
-      rating: 4,
-      comment:
-        "Reading corner supplies arrived for elementary students; hoping for weekend hours next quarter.",
-      status: "pending",
-      anonymousLabel: "Resident #e812",
-      residentHash: "seed_hash_bangcud_1",
-      ipHash: "seed_ip_6",
-      periodKey,
-      screeningFlags: [],
-      aiLabel: "approve",
-      aiReason: "Constructive feedback on SK education support with no PII.",
-      moderatedBy: null,
-      moderatedAt: null,
-      createdAt: "2026-12-14T16:00:00.000Z",
-    },
-  ];
-}
-
-function buildInitialSeedReplies(): StoredRightOfReply[] {
-  const periodKey = getCurrentPeriodKey();
-  return [
-    {
-      id: "reply-seed-sumpong-bg-1",
-      barangaySlug: "sumpong",
-      officeType: "barangay_government",
-      periodKey,
-      explanation:
-        "Heavy rains in late November delayed scheduled canal clearing due to equipment sharing across two puroks.",
-      improvementPlan:
-        "Starting January, the Barangay Engineering Committee will post weekly drainage schedules at the hall and prioritize flood-prone zones first.",
-      status: "approved",
-      submittedByRole: "barangay_government",
-      moderatedBy: "admin",
-      moderatedAt: "2026-12-12T10:00:00.000Z",
-      createdAt: "2026-12-12T08:00:00.000Z",
-    },
-  ];
-}
-
+/**
+ * Starts completely empty (0 ratings, 0 comments, 0 replies) so live production
+ * displays only authentic, verified, moderator-approved resident evaluations.
+ */
 class InMemoryEvaluationStore {
-  evaluations: StoredEvaluationRecord[] = buildInitialSeedEvaluations();
-  replies: StoredRightOfReply[] = buildInitialSeedReplies();
+  evaluations: StoredEvaluationRecord[] = [];
+  replies: StoredRightOfReply[] = [];
   verifications: Map<string, VerificationChallenge> = new Map();
   auditLogs: AuditLogEntry[] = [];
 
   reset(): void {
-    this.evaluations = buildInitialSeedEvaluations();
-    this.replies = buildInitialSeedReplies();
+    this.evaluations = [];
+    this.replies = [];
     this.verifications.clear();
     this.auditLogs = [];
   }
@@ -236,7 +72,12 @@ class InMemoryEvaluationStore {
 
   updateEvaluation(
     id: string,
-    updates: Partial<Pick<StoredEvaluationRecord, "status" | "comment" | "moderatedBy" | "moderatedAt" | "aiReason">>,
+    updates: Partial<
+      Pick<
+        StoredEvaluationRecord,
+        "status" | "comment" | "moderatedBy" | "moderatedAt" | "aiReason" | "rejectionReason"
+      >
+    >,
   ): StoredEvaluationRecord | null {
     const idx = this.evaluations.findIndex((e) => e.id === id);
     if (idx === -1) return null;
@@ -253,7 +94,7 @@ class InMemoryEvaluationStore {
     updates: Partial<
       Pick<
         StoredRightOfReply,
-        "status" | "explanation" | "improvementPlan" | "moderatedBy" | "moderatedAt"
+        "status" | "explanation" | "improvementPlan" | "moderatedBy" | "moderatedAt" | "rejectionReason"
       >
     >,
   ): StoredRightOfReply | null {

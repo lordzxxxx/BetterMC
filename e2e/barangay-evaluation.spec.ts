@@ -134,11 +134,11 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       "https://www.bettermalaybalay.cloud/barangays/sumpong",
     );
 
-    // 2. Homepage shows clean Top-Serving to Lowest-Rated Summary (without bulky picker/how-to wall) + buttons for microsite & embedded desk
+    // 2. Homepage shows clean Barangay & SK Community Ratings summary + natural citizen-friendly buttons
     await page.goto("/");
     await expect(page.locator("header.site-header")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /Barangay & SK Community Ratings Summary/i }),
+      page.getByRole("heading", { name: /^Barangay & SK Community Ratings$/i }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Rate Your Barangay & SK Offices/i }),
@@ -147,17 +147,14 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByText(/How to use this evaluation desk/i),
     ).toHaveCount(0);
     await expect(
-      page.locator(".eval-home-ranking-list .eval-home-rank-row").first(),
-    ).toBeVisible();
-    await expect(
       page
         .locator(".eval-home-summary-section")
-        .getByRole("link", { name: /Open Evaluation Microsite/i }),
+        .getByRole("link", { name: /^Rate Your Barangay$/i }),
     ).toHaveAttribute("href", "https://evaluate.bettermalaybalay.cloud");
     await expect(
       page
         .locator(".eval-home-summary-section")
-        .getByRole("link", { name: /Open Embedded Evaluation Desk/i }),
+        .getByRole("link", { name: /^View All 46 Barangays$/i }),
     ).toHaveAttribute("href", "/evaluations");
 
     // 3. In-site /evaluations keeps the full BetterMC navbar
@@ -180,50 +177,33 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     ).toHaveCount(0);
   });
 
-  test("connects homepage standings with refined semantic indicator badges, bigger clean stars, no online dot, and aligned geometry", async ({
+  test("connects homepage summary with plain neutral badges, bigger clean stars, no online dot, and aligned geometry", async ({
     page,
   }, testInfo) => {
-    // 1. Main BetterMC Homepage shows Excelling (green), Moderate (orange), and Not Performing (red) indicator badges on frosted cards
+    // 1. Main BetterMC Homepage evaluation summary passes WCAG 2.2 AA contrast & accessibility
     await page.goto("/");
     const spotlightSection = page.locator(".eval-embed-section").first();
     await expect(spotlightSection).toBeVisible();
 
-    const excellingCard = spotlightSection.locator(".eval-spotlight-card.is-tone-excelling").first();
-    const excellingBadge = excellingCard.locator(".eval-status-badge.is-tone-excelling");
-    const moderateBadge = spotlightSection.locator(".eval-spotlight-card .eval-status-badge.is-tone-moderate").first();
-    const redBadge = spotlightSection.locator(".eval-spotlight-card .eval-status-badge.is-tone-not_performing").first();
-
-    await expect(excellingBadge).toBeVisible();
-    await expect(moderateBadge).toBeVisible();
-    await expect(redBadge).toBeVisible();
-
-    // Verify plain uniform neutral styling on status badges (no colored traffic-light tags, no online dot)
-    const [excBg, modBg, redBg] = await Promise.all([
-      excellingBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
-      moderateBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
-      redBadge.evaluate((el) => getComputedStyle(el).backgroundColor),
-    ]);
-    expect(new Set([excBg, modBg, redBg]).size).toBe(1);
-
-    // Verify no green online indicator ::before dot exists on status badges
-    const badgeDotContent = await excellingBadge.evaluate((el) => getComputedStyle(el, "::before").content);
-    expect(badgeDotContent).toBe("none");
-
-    // Verify homepage evaluation section passes WCAG 2.2 AA contrast & accessibility
     const homeAxe = await new AxeBuilder({ page })
       .include(".eval-embed-section")
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(homeAxe.violations).toEqual([]);
 
-    // Clicking an excelling barangay card on the homepage connects directly to its evaluation page
-    await excellingCard.click();
-    await expect(page).toHaveURL(/\/evaluations\?barangay=/);
+    // Clicking "View All 46 Barangays" opens /evaluations smoothly
+    await spotlightSection.getByRole("link", { name: /^View All 46 Barangays$/i }).click();
+    await expect(page).toHaveURL(/\/evaluations/);
 
-    // 2. Verify equal heights, bigger stroke-free stars, and alignment on desktop/tablet/mobile
+    // 2. Verify plain neutral badges (no online dot), equal heights, bigger stroke-free stars, and alignment
     await page.goto("/evaluations?barangay=casisang");
     const cards = page.locator(".eval-office-card");
     await expect(cards).toHaveCount(2);
+
+    const statusBadge = cards.nth(0).locator(".eval-status-badge").first();
+    await expect(statusBadge).toBeVisible();
+    const badgeDotContent = await statusBadge.evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(badgeDotContent).toBe("none");
 
     const starBox = await cards.nth(0).locator(".eval-clean-star").first().boundingBox();
     expect(starBox).not.toBeNull();
@@ -255,19 +235,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       expect(Math.abs(boxA!.width - boxB!.width)).toBeLessThanOrEqual(2);
     }
 
-    // 3. Verify needs-attention (Kalasungay) and not-performing (Sumpong) status indicators render cleanly
-    await page.goto("/evaluations?barangay=kalasungay");
-    const orangeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-moderate").first();
-    await expect(orangeBadge).toBeVisible();
-    await expect(page.getByText(/Improvement advised/i).first()).toBeVisible();
-
-    await page.goto("/evaluations?barangay=sumpong");
-    const redOfficeBadge = page.locator(".eval-office-card .eval-status-badge.is-tone-not_performing").first();
-    await expect(redOfficeBadge).toBeVisible();
-    await expect(page.getByText(/Urgent improvement needed/i).first()).toBeVisible();
-
-    // 4. Verify UI craft rules: meta/OG preview image, single-line buttons, slashed zeros in code,
-    // isolation group, no thin small text, hanging quotes, urgency in words, and no sideways scroll
+    // 3. Verify UI craft rules: meta/OG preview image, single-line buttons, isolation group, no thin small text
     await page.goto("/evaluations?barangay=casisang");
     expect(await page.title()).toContain("Barangay Casisang Office Evaluation");
     const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
@@ -281,12 +249,6 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       .evaluate((el) => getComputedStyle(el).whiteSpace);
     expect(ctaWhiteSpace).toBe("nowrap");
 
-    const codeNumeric = await page
-      .locator(".eval-code")
-      .first()
-      .evaluate((el) => getComputedStyle(el).fontVariantNumeric);
-    expect(codeNumeric).toContain("slashed-zero");
-
     const pageIsolation = await page
       .locator(".eval-page")
       .evaluate((el) => getComputedStyle(el).isolation);
@@ -298,13 +260,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       .evaluate((el) => Number(getComputedStyle(el).fontWeight));
     expect(smallTextWeight).toBeGreaterThanOrEqual(500);
 
-    const quoteIndent = await page
-      .locator(".eval-quote-text")
-      .first()
-      .evaluate((el) => parseFloat(getComputedStyle(el).textIndent));
-    expect(quoteIndent).toBeLessThan(0);
-
-    // 5. Verify custom Liquid Glass dropdowns replace native <select> and open cleanly below the trigger
+    // 4. Verify custom Liquid Glass dropdowns replace native <select> and open cleanly below the trigger
     await expect(page.locator(".eval-page select")).toHaveCount(0);
     const sortTrigger = page.getByRole("combobox", { name: /Sort feedback/i });
     await sortTrigger.click();
@@ -319,8 +275,6 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     expect(menuBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height - 2);
     await page.getByRole("option", { name: /Highest rated/i }).click();
     await expect(sortTrigger).toContainText("Highest rated");
-
-    await expect(page.getByText(/Strong community standing/i).first()).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
