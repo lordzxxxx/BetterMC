@@ -29,9 +29,10 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByText(/Feedback must target the office|Comments cannot include phone numbers/i).first(),
     ).toBeVisible();
 
-    // Submit valid constructive feedback
+    // Submit valid constructive feedback using custom Liquid Glass dropdown
     const uniqueComment = `Aglayan SK youth reading room hours were helpful this quarter (${testInfo.project.name}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}).`;
-    await page.getByLabel(/Office to Evaluate/i).selectOption("sk_chairperson");
+    await page.getByRole("combobox", { name: /Office to Evaluate/i }).click();
+    await page.getByRole("option", { name: /SK — SK Chairperson/i }).click();
     await page.getByRole("button", { name: /Rate 5 out of 5 stars/i }).click();
     await page.getByLabel(/Constructive Feedback/i).fill(uniqueComment);
     await page.getByRole("button", { name: /Submit Anonymous Rating/i }).click();
@@ -251,6 +252,22 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       .first()
       .evaluate((el) => parseFloat(getComputedStyle(el).textIndent));
     expect(quoteIndent).toBeLessThan(0);
+
+    // 5. Verify custom Liquid Glass dropdowns replace native <select> and open cleanly below the trigger
+    await expect(page.locator(".eval-page select")).toHaveCount(0);
+    const sortTrigger = page.getByRole("combobox", { name: /Sort feedback/i });
+    await sortTrigger.click();
+    const menu = page.locator(".eval-dropdown.is-open .eval-dropdown-menu").first();
+    await expect(menu).toBeVisible();
+    const [triggerBox, menuBox] = await Promise.all([
+      sortTrigger.boundingBox(),
+      menu.boundingBox(),
+    ]);
+    expect(triggerBox).not.toBeNull();
+    expect(menuBox).not.toBeNull();
+    expect(menuBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height - 2);
+    await page.getByRole("option", { name: /Highest rated/i }).click();
+    await expect(sortTrigger).toContainText("Highest rated");
 
     await expect(page.getByText(/Strong community standing/i).first()).toBeVisible();
 

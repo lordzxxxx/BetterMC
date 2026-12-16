@@ -811,6 +811,7 @@ const FOOTER_PORTAL_LINKS = [
   { to: "/offices", label: "City Offices & Sectors" },
   { to: "/services", label: "Public Services Guide" },
   { to: "/barangays", label: "All 46 Barangays" },
+  { to: "/evaluations", label: "SK & Barangay Evaluation" },
   { to: "/government", label: "Officials & Measures" },
   { to: "/transparency", label: "Transparency records" },
   { to: "/budget", label: "Budget transparency" },
@@ -867,6 +868,15 @@ function Footer({
               </Link>
             ),
           )}
+          <a
+            className="footer-icon-link"
+            href="https://evaluate.bettermalaybalay.cloud"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink aria-hidden="true" />
+            evaluate.bettermalaybalay.cloud
+          </a>
           <a
             className="footer-icon-link"
             href="mailto:bettermc.org@gmail.com"
@@ -6543,6 +6553,15 @@ function BarangayProfilePage({ slugOverride }: { slugOverride?: string }) {
               >
                 Rate {profile.name} SK &amp; Barangay Offices <ArrowRight aria-hidden="true" />
               </Link>
+              <a
+                className="button secondary eval-cta-btn"
+                href={`https://evaluate.bettermalaybalay.cloud/?barangay=${encodeURIComponent(profile.slug)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink aria-hidden="true" />
+                evaluate.bettermalaybalay.cloud
+              </a>
             </div>
           </div>
           <aside className="barangay-source-card">
@@ -9040,10 +9059,14 @@ export default function App() {
       window.location.replace(redirectTarget);
     }
   }, [location.pathname, location.search, location.hash]);
-  if (location.pathname === "/evaluations/embed") {
+  if (
+    location.pathname === "/evaluations/embed" ||
+    (evaluationSubdomain && location.pathname === "/embed")
+  ) {
     return (
       <Routes>
         <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
+        <Route path="/embed" element={<BarangayEvaluationPage embedded />} />
       </Routes>
     );
   }
@@ -9122,6 +9145,10 @@ export default function App() {
         <Route path="/evaluations" element={<BarangayEvaluationPage />} />
         <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
         <Route path="/evaluations/admin" element={<EvaluationAdminPage />} />
+        <Route
+          path="/admin"
+          element={evaluationSubdomain ? <EvaluationAdminPage /> : <NotFoundPage />}
+        />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/services/:category" element={<ServiceCategoryPage />} />
         <Route path="/participate" element={<ParticipatePage />} />

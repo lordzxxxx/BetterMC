@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink } from "lucide-react";
+import { EvalDropdown } from "./EvalDropdown";
 import { barangayMicrosites } from "../barangayProfiles";
 import {
   getPerformanceStatusLabel,
@@ -143,20 +144,20 @@ export function EmbeddedEvaluationWidget({
           </div>
 
           {isHomepageSpotlight ? (
-            <label className="eval-embed-picker">
-              <span className="sr-only">Choose barangay to preview ratings</span>
-              <select
-                aria-label="Choose barangay to preview ratings"
+            <div className="eval-embed-picker">
+              <EvalDropdown
+                ariaLabel="Choose barangay to preview ratings"
+                align="right"
                 value={selectedSlug}
-                onChange={(e) => setSelectedSlug(e.target.value)}
-              >
-                {barangayMicrosites.map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    Barangay {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setSelectedSlug(val)}
+                searchable
+                searchPlaceholder="Search 46 barangays..."
+                options={barangayMicrosites.map((b) => ({
+                  value: b.slug,
+                  label: `Barangay ${b.name}`,
+                }))}
+              />
+            </div>
           ) : null}
         </div>
 

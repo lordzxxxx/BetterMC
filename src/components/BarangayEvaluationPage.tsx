@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { EvalDropdown } from "./EvalDropdown";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -596,20 +597,19 @@ export function BarangayEvaluationPage({
               />
             </label>
 
-            <label className="eval-select-field">
-              <span className="sr-only">Select barangay</span>
-              <select
+            <div className="eval-select-field">
+              <EvalDropdown
+                ariaLabel="Select barangay"
                 value={selectedBarangay.slug}
-                aria-label="Select barangay"
-                onChange={(e) => selectBarangay(e.target.value)}
-              >
-                {filteredBarangays.map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    {b.name} ({b.classification})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => selectBarangay(val)}
+                searchable
+                searchPlaceholder="Search 46 barangays..."
+                options={filteredBarangays.map((b) => ({
+                  value: b.slug,
+                  label: `${b.name} (${b.classification})`,
+                }))}
+              />
+            </div>
           </div>
         </section>
 
@@ -809,18 +809,20 @@ export function BarangayEvaluationPage({
             </div>
 
             <div className="eval-feed-filters">
-              <label className="eval-sort-label">
-                <span className="sr-only">Sort feedback</span>
-                <select
-                  aria-label="Sort feedback"
+              <div className="eval-sort-label">
+                <EvalDropdown
+                  ariaLabel="Sort feedback"
+                  align="right"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as "newest" | "highest" | "lowest")}
-                >
-                  <option value="newest">Newest first</option>
-                  <option value="highest">Highest rated</option>
-                  <option value="lowest">Lowest rated</option>
-                </select>
-              </label>
+                  onChange={(val) => setSortBy(val as "newest" | "highest" | "lowest")}
+                  searchable={false}
+                  options={[
+                    { value: "newest", label: "Newest first" },
+                    { value: "highest", label: "Highest rated" },
+                    { value: "lowest", label: "Lowest rated" },
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -1072,18 +1074,24 @@ export function BarangayEvaluationPage({
               </div>
 
               <div className="eval-form-grid">
-                <label>
-                  <span>Office to Evaluate</span>
-                  <select
+                <div className="eval-field-block">
+                  <span id="eval-office-unit-label" className="eval-field-label">
+                    Office to Evaluate
+                  </span>
+                  <EvalDropdown
+                    ariaLabel="Office to Evaluate"
+                    labelledBy="eval-office-unit-label"
                     value={officeUnit}
-                    onChange={(e) => setOfficeUnit(e.target.value as OfficeUnit)}
-                  >
-                    <option value="barangay_captain">Barangay Government — Barangay Captain</option>
-                    <option value="barangay_kagawads">Barangay Government — Barangay Kagawads</option>
-                    <option value="sk_chairperson">SK — SK Chairperson</option>
-                    <option value="sk_kagawads">SK — SK Kagawads</option>
-                  </select>
-                </label>
+                    onChange={(val) => setOfficeUnit(val as OfficeUnit)}
+                    searchable={false}
+                    options={[
+                      { value: "barangay_captain", label: "Barangay Government — Barangay Captain" },
+                      { value: "barangay_kagawads", label: "Barangay Government — Barangay Kagawads" },
+                      { value: "sk_chairperson", label: "SK — SK Chairperson" },
+                      { value: "sk_kagawads", label: "SK — SK Kagawads" },
+                    ]}
+                  />
+                </div>
 
                 <fieldset className="eval-star-fieldset">
                   <legend>Rating</legend>

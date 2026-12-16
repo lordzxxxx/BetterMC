@@ -111,7 +111,7 @@ export const sitePages: SitePageLink[] = [
   },
   {
     label: "Barangay Evaluation",
-    description: "Rate SK & Barangay offices anonymously",
+    description: "Rate SK & Barangay offices anonymously (evaluate.bettermalaybalay.cloud)",
     to: "/evaluations",
     group: "Hearings, Safety & Info",
   },
