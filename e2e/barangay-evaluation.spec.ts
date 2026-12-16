@@ -25,18 +25,27 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await expect(page.getByText(/Barangay ID \/ Voter Stub/i)).toHaveCount(0);
     await expect(page.getByText(/Anti-spam & bot protection/i)).toHaveCount(0);
 
-    // Verify residency via zero-PII Resident Check (Purok + server-signed math check + checkbox)
+    // Verify residency via zero-PII Resident Check (Purok + alphanumeric CAPTCHA image + checkbox)
     await page.getByRole("combobox", { name: /Your Purok \/ Area/i }).click();
     await page.getByRole("option", { name: /^Purok 3$/i }).click();
 
-    const promptEl = page.locator(".eval-challenge-prompt");
-    await expect(promptEl).toContainText(/\d+\s*\+\s*\d+/);
-    const promptText = await promptEl.textContent();
-    const match = promptText?.match(/(\d+)\s*\+\s*(\d+)/);
-    expect(match).not.toBeNull();
-    const answer = String(Number(match![1]) + Number(match![2]));
+    await expect(page.locator(".eval-captcha-img")).toBeVisible();
+    // Click refresh to verify regeneration and synchronize with the active CAPTCHA token
+    const refreshedCaptchaPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/evaluations/verify?barangay=aglayan") &&
+        res.request().method() === "GET" &&
+        res.status() === 200,
+    );
+    await page.getByRole("button", { name: /Generate a new security code/i }).click();
+    const captchaPayload = (await (await refreshedCaptchaPromise).json()) as {
+      captchaImage: string;
+      devTestCode: string;
+    };
+    expect(captchaPayload.captchaImage.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    expect(captchaPayload.devTestCode).toMatch(/^[A-Z0-9]{6}$/);
 
-    await page.getByLabel(/Quick Security Check/i).fill(answer);
+    await page.getByRole("textbox", { name: /Security Code/i }).fill(captchaPayload.devTestCode);
     await page.getByLabel(/I confirm I live in Barangay Aglayan/i).check();
     await page.getByRole("button", { name: /Confirm Residency/i }).click();
     await expect(page.getByText(/Residency verified privately for Aglayan/i)).toBeVisible();

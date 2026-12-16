@@ -106,11 +106,14 @@ export const verificationRequestSchema = z.object({
   challengeToken: z
     .string()
     .trim()
-    .min(16, "Security check expired. Refresh the security check and try again."),
+    .min(16, "Security code expired. Refresh the code and try again."),
   challengeAnswer: z
     .string()
     .trim()
-    .regex(/^\d{1,3}$/, "Enter the numeric answer to the security check."),
+    .regex(
+      /^[a-z0-9]{6}$/i,
+      "Enter the 6-character security code (letters and numbers) shown in the image.",
+    ),
   website: z.string().max(0, "Invalid submission.").optional().default(""),
 });
 

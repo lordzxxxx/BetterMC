@@ -154,10 +154,10 @@ export function BarangayEvaluationPage({
   const [data, setData] = useState<EvaluationApiPayload | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Resident verification state (zero PII: Purok area + residency attestation + server-signed human check)
+  // Resident verification state (zero PII: Purok area + residency attestation + alphanumeric SVG CAPTCHA)
   const [purokArea, setPurokArea] = useState<string>("Purok 1");
   const [residencyConfirmed, setResidencyConfirmed] = useState<boolean>(false);
-  const [challengePrompt, setChallengePrompt] = useState<string>("");
+  const [captchaImage, setCaptchaImage] = useState<string>("");
   const [challengeToken, setChallengeToken] = useState<string>("");
   const [challengeAnswer, setChallengeAnswer] = useState<string>("");
   const [loadingChallenge, setLoadingChallenge] = useState<boolean>(false);
@@ -265,17 +265,17 @@ export function BarangayEvaluationPage({
         `/api/evaluations/verify?barangay=${encodeURIComponent(slug)}`,
         { credentials: "same-origin" },
       );
-      if (!response.ok) throw new Error("Could not load security check.");
+      if (!response.ok) throw new Error("Could not load security code.");
       const json = (await response.json()) as {
-        prompt?: string;
+        captchaImage?: string;
         challengeToken?: string;
       };
-      if (json.prompt && json.challengeToken) {
-        setChallengePrompt(json.prompt);
+      if (json.captchaImage && json.challengeToken) {
+        setCaptchaImage(json.captchaImage);
         setChallengeToken(json.challengeToken);
       }
     } catch {
-      setChallengePrompt("");
+      setCaptchaImage("");
       setChallengeToken("");
     } finally {
       setLoadingChallenge(false);
@@ -288,19 +288,19 @@ export function BarangayEvaluationPage({
       credentials: "same-origin",
     })
       .then((res) => {
-        if (!res.ok) throw new Error("Could not load security check.");
-        return res.json() as Promise<{ prompt?: string; challengeToken?: string }>;
+        if (!res.ok) throw new Error("Could not load security code.");
+        return res.json() as Promise<{ captchaImage?: string; challengeToken?: string }>;
       })
       .then((json) => {
-        if (!cancelled && json.prompt && json.challengeToken) {
-          setChallengePrompt(json.prompt);
+        if (!cancelled && json.captchaImage && json.challengeToken) {
+          setCaptchaImage(json.captchaImage);
           setChallengeToken(json.challengeToken);
           setChallengeAnswer("");
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setChallengePrompt("");
+          setCaptchaImage("");
           setChallengeToken("");
         }
       });
@@ -974,7 +974,7 @@ export function BarangayEvaluationPage({
             </div>
           </div>
 
-          {/* Resident Verification (Zero PII: Purok Area + Residency Confirmation + Server-Signed Security Check) */}
+          {/* Resident Verification (Zero PII: Purok Area + Residency Confirmation + Alphanumeric CAPTCHA) */}
           {!verificationToken ? (
             <div className="eval-step-band">
               <div className="eval-step-band-head">
@@ -983,8 +983,8 @@ export function BarangayEvaluationPage({
                 </div>
               </div>
               <p className="eval-helper-text">
-                Confirm your area in Barangay {selectedBarangay.name} and answer the quick
-                security check. No name, email, phone number, or ID number is required.
+                Confirm your area in Barangay {selectedBarangay.name} and type the 6-character
+                security code shown below. No name, email, phone number, or ID number is required.
               </p>
 
               <form onSubmit={handleRequestVerification} className="eval-verify-inline-form" noValidate>
@@ -1017,37 +1017,58 @@ export function BarangayEvaluationPage({
                     />
                   </div>
 
-                  <label className="eval-challenge-field">
-                    <span>
-                      Quick Security Check{" "}
-                      <strong className="eval-challenge-prompt">
-                        {loadingChallenge ? "(Loading...)" : challengePrompt ? `— ${challengePrompt}` : ""}
-                      </strong>
-                    </span>
-                    <div className="eval-challenge-input-wrap">
+                  <div className="eval-captcha-field">
+                    <label htmlFor="eval-captcha-input" className="eval-field-label">
+                      Security Code (Letters &amp; Numbers)
+                    </label>
+                    <div className="eval-captcha-row">
+                      <div className="eval-captcha-visual">
+                        {captchaImage ? (
+                          <img
+                            src={captchaImage}
+                            alt="Security verification code — enter the 6 letters and numbers shown"
+                            className="eval-captcha-img"
+                            width={156}
+                            height={46}
+                            draggable={false}
+                          />
+                        ) : (
+                          <span className="eval-captcha-loading" role="status">
+                            Loading code...
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="eval-challenge-refresh-btn"
+                          aria-label="Generate a new security code"
+                          title="New security code"
+                          disabled={loadingChallenge}
+                          onClick={() => void loadSecurityChallenge(selectedBarangay.slug)}
+                        >
+                          <RefreshCw size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                       <input
+                        id="eval-captcha-input"
                         type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
+                        className="eval-captcha-input"
                         required
-                        maxLength={3}
+                        minLength={6}
+                        maxLength={6}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
                         aria-invalid={Boolean(verifyError)}
                         value={challengeAnswer}
-                        onChange={(e) => setChallengeAnswer(e.target.value.replace(/[^0-9]/g, ""))}
-                        placeholder="Enter answer"
+                        onChange={(e) =>
+                          setChallengeAnswer(
+                            e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6),
+                          )
+                        }
+                        placeholder="6-char code"
                       />
-                      <button
-                        type="button"
-                        className="eval-challenge-refresh-btn"
-                        aria-label="Get a new security check question"
-                        title="New security check"
-                        disabled={loadingChallenge}
-                        onClick={() => void loadSecurityChallenge(selectedBarangay.slug)}
-                      >
-                        <RefreshCw size={16} aria-hidden="true" />
-                      </button>
                     </div>
-                  </label>
+                  </div>
 
                   <div className="eval-verify-submit-wrap">
                     <button

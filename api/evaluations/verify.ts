@@ -1,4 +1,5 @@
 import { barangayMicrositeBySlug } from "../../src/barangayProfiles.js";
+import { createCaptchaChallenge } from "../../src/evaluation/captcha.js";
 import { hashIdentifier } from "../../src/evaluation/screening.js";
 import { verificationRequestSchema } from "../../src/evaluation/types.js";
 import {
@@ -24,17 +25,6 @@ export const config = {
   runtime: "edge",
 };
 
-function generateSecurityChallenge(): { prompt: string; answer: string } {
-  const arr = new Uint32Array(2);
-  globalThis.crypto.getRandomValues(arr);
-  const a = 2 + (arr[0] % 8); // 2..9
-  const b = 1 + (arr[1] % 9); // 1..9
-  return {
-    prompt: `What is ${a} + ${b}?`,
-    answer: String(a + b),
-  };
-}
-
 export async function GET(request: Request): Promise<Response> {
   if (!isAllowedEvaluationOrigin(request)) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
@@ -56,9 +46,9 @@ export async function GET(request: Request): Promise<Response> {
     ? { "set-cookie": device.setCookieHeader }
     : undefined;
 
-  const { prompt, answer } = generateSecurityChallenge();
-  const challengeId = `chk-${globalThis.crypto.randomUUID()}`;
-  const answerHash = await hashIdentifier(`${challengeId}:${answer}`, salt);
+  const { code, imageDataUri } = createCaptchaChallenge();
+  const challengeId = `cap-${globalThis.crypto.randomUUID()}`;
+  const answerHash = await hashIdentifier(`${challengeId}:${code.toUpperCase()}`, salt);
   const challengeToken = await issueHumanChallengeToken({
     id: challengeId,
     barangaySlug: barangay.slug,
@@ -78,12 +68,17 @@ export async function GET(request: Request): Promise<Response> {
     attempts: 0,
   });
 
+  // Never expose plaintext CAPTCHA codes in production or preview deployments.
+  const isLocalDevOrTest =
+    process.env.VERCEL_ENV !== "production" && process.env.VERCEL_ENV !== "preview";
+
   return jsonResponse(
     {
       ok: true,
       challengeId,
-      prompt,
+      captchaImage: imageDataUri,
       challengeToken,
+      ...(isLocalDevOrTest ? { devTestCode: code } : {}),
     },
     200,
     cookieHeader,
@@ -143,20 +138,20 @@ export async function POST(request: Request): Promise<Response> {
   const challengeClaims = await verifyHumanChallengeToken(challengeToken);
   if (!challengeClaims || challengeClaims.barangaySlug !== barangay.slug) {
     return jsonResponse(
-      { message: "Security check expired or invalid. Refresh the security check and try again." },
+      { message: "Security code expired or invalid. Refresh the code and try again." },
       400,
       cookieHeader,
     );
   }
 
-  // Enforce device/session binding so challenges cannot be harvested on one device and solved on another
+  // Enforce device/session binding so CAPTCHAs cannot be harvested on one device and solved on another
   const sameCookieDevice = timingSafeEqual(challengeClaims.deviceHash, device.deviceHash);
   const sameFingerprintFallback =
     !device.hasPersistedCookie &&
     timingSafeEqual(challengeClaims.fingerprintHash, device.fingerprintHash);
   if (!sameCookieDevice && !sameFingerprintFallback) {
     return jsonResponse(
-      { message: "Security check session changed. Refresh the security check and try again." },
+      { message: "Security code session changed. Refresh the code and try again." },
       400,
       cookieHeader,
     );
@@ -180,7 +175,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (challengeRecord.usedAt !== null) {
     return jsonResponse(
-      { message: "This security check was already used. Refresh and try again." },
+      { message: "This security code was already used. Refresh and try again." },
       400,
       cookieHeader,
     );
@@ -188,27 +183,28 @@ export async function POST(request: Request): Promise<Response> {
 
   if (challengeRecord.attempts >= 5) {
     return jsonResponse(
-      { message: "Too many incorrect security check attempts. Refresh for a new check." },
+      { message: "Too many incorrect attempts. Refresh for a new security code." },
       429,
       cookieHeader,
     );
   }
 
+  const normalizedAnswer = challengeAnswer.trim().toUpperCase();
   const submittedAnswerHash = await hashIdentifier(
-    `${challengeClaims.id}:${challengeAnswer.trim()}`,
+    `${challengeClaims.id}:${normalizedAnswer}`,
     salt,
   );
   if (!timingSafeEqual(submittedAnswerHash, challengeClaims.answerHash)) {
     const attempts = evaluationStore.incrementChallengeAttempts(challengeClaims.id);
     if (attempts >= 5) {
       return jsonResponse(
-        { message: "Too many incorrect security check attempts. Refresh for a new check." },
+        { message: "Too many incorrect attempts. Refresh for a new security code." },
         429,
         cookieHeader,
       );
     }
     return jsonResponse(
-      { message: "Incorrect security check answer. Please try again." },
+      { message: "Security code does not match. Check the letters and numbers and try again." },
       400,
       cookieHeader,
     );

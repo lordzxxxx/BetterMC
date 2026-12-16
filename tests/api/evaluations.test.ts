@@ -18,12 +18,6 @@ function jsonReq(url: string, method: string, body?: unknown, headers: Record<st
   });
 }
 
-function solveMathPrompt(prompt: string): string {
-  const match = prompt.match(/(\d+)\s*\+\s*(\d+)/);
-  if (!match) throw new Error(`Unexpected security prompt: ${prompt}`);
-  return String(Number(match[1]) + Number(match[2]));
-}
-
 async function completeResidentCheck(
   barangaySlug: string,
   purokArea = "Purok 2",
@@ -39,10 +33,17 @@ async function completeResidentCheck(
   );
   expect(challengeRes.status).toBe(200);
   const challengeJson = (await challengeRes.json()) as {
-    prompt: string;
+    captchaImage: string;
     challengeToken: string;
+    devTestCode: string;
   };
-  const answer = solveMathPrompt(challengeJson.prompt);
+  expect(challengeJson.captchaImage.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  const decodedSvg = atob(challengeJson.captchaImage.replace("data:image/svg+xml;base64,", ""));
+  expect(decodedSvg.toLowerCase()).not.toContain("<text");
+  expect(challengeJson.devTestCode).toMatch(/^[A-Z0-9]{6}$/);
+
+  // Verify case-insensitive matching works smoothly for residents
+  const answer = challengeJson.devTestCode.toLowerCase();
 
   const verifyRes = await verifyHandler(
     jsonReq(
@@ -310,7 +311,11 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     const ch1Res = await verifyHandler(
       jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify?barangay=aglayan", "GET", undefined, deviceA),
     );
-    const ch1 = (await ch1Res.json()) as { prompt: string; challengeToken: string };
+    const ch1 = (await ch1Res.json()) as {
+      captchaImage: string;
+      challengeToken: string;
+      devTestCode: string;
+    };
     const unconfirmed = await verifyHandler(
       jsonReq(
         "https://bettermalaybalay.cloud/api/evaluations/verify",
@@ -321,7 +326,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
           purokArea: "Purok 1",
           residencyConfirmed: false,
           challengeToken: ch1.challengeToken,
-          challengeAnswer: solveMathPrompt(ch1.prompt),
+          challengeAnswer: ch1.devTestCode,
         },
         deviceA,
       ),
@@ -339,7 +344,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
           purokArea: "Purok 1",
           residencyConfirmed: true,
           challengeToken: ch1.challengeToken,
-          challengeAnswer: solveMathPrompt(ch1.prompt),
+          challengeAnswer: ch1.devTestCode,
         },
         deviceB,
       ),
@@ -347,6 +352,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     expect(stolenChallenge.status).toBe(400);
 
     // 3. 5 wrong answers lock the challenge with 429
+    const wrongCode = ch1.devTestCode === "AAAAAA" ? "BBBBBB" : "AAAAAA";
     for (let i = 0; i < 4; i++) {
       const wrong = await verifyHandler(
         jsonReq(
@@ -358,7 +364,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
             purokArea: "Purok 1",
             residencyConfirmed: true,
             challengeToken: ch1.challengeToken,
-            challengeAnswer: "99",
+            challengeAnswer: wrongCode,
           },
           deviceA,
         ),
@@ -375,12 +381,28 @@ describe("SK & Barangay Evaluation API integration flow", () => {
           purokArea: "Purok 1",
           residencyConfirmed: true,
           challengeToken: ch1.challengeToken,
-          challengeAnswer: "99",
+          challengeAnswer: wrongCode,
         },
         deviceA,
       ),
     );
     expect(locked.status).toBe(429);
+
+    // 4. Production never exposes devTestCode in CAPTCHA response
+    process.env.VERCEL_ENV = "production";
+    process.env.EVALUATION_HASH_SALT = "prod-test-salt-value-123456";
+    const prodChRes = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify?barangay=aglayan", "GET", undefined, deviceA),
+    );
+    expect(prodChRes.status).toBe(200);
+    const prodCh = (await prodChRes.json()) as {
+      captchaImage: string;
+      devTestCode?: string;
+    };
+    expect(prodCh.captchaImage.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    expect(prodCh.devTestCode).toBeUndefined();
+    delete process.env.VERCEL_ENV;
+    delete process.env.EVALUATION_HASH_SALT;
 
     // 4. Single-use challenge cannot be replayed + verificationToken cannot be replayed from Device B
     const { verificationToken, challengeToken, answer } = await completeResidentCheck(
