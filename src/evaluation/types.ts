@@ -68,71 +68,50 @@ export function getCurrentPeriodKey(date: Date = new Date()): string {
   return `${year}-Q${quarter}`;
 }
 
-export const verificationRequestSchema = z
-  .object({
-    barangaySlug: z
-      .string()
-      .trim()
-      .min(1, "Select a barangay.")
-      .max(80)
-      .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
-    method: z.enum(["otp_code", "barangay_id_check"]),
-    residentIdentifier: z
-      .string()
-      .trim()
-      .min(4, "Enter at least 4 characters for residency check.")
-      .max(120, "Identifier must be 120 characters or fewer.")
-      .refine(
-        (val) => !/[<>]/.test(val),
-        "Identifier cannot contain < or > characters.",
-      ),
-    barangayIdLast4: z.string().trim().max(16).optional().default(""),
-    website: z.string().max(0, "Invalid submission.").optional().default(""),
-  })
-  .superRefine((data, ctx) => {
-    if (data.method === "barangay_id_check") {
-      if (!/^[a-z0-9]{4,16}$/i.test(data.barangayIdLast4)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["barangayIdLast4"],
-          message:
-            "Enter 4 to 16 alphanumeric characters from your Barangay ID or Voter Stub.",
-        });
-      }
-    } else if (data.method === "otp_code") {
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.residentIdentifier);
-      const isPhMobile = /^(?:\+?63|0)9\d{9}$/.test(
-        data.residentIdentifier.replace(/[\s.-]/g, ""),
-      );
-      if (!isEmail && !isPhMobile) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["residentIdentifier"],
-          message:
-            "Enter a valid Philippine mobile number (e.g. 09171234567).",
-        });
-      }
-    }
-  });
+export const PUROK_AREA_OPTIONS = [
+  "Purok 1",
+  "Purok 2",
+  "Purok 3",
+  "Purok 4",
+  "Purok 5",
+  "Purok 6",
+  "Purok 7",
+  "Purok 8",
+  "Purok 9",
+  "Purok 10",
+  "Purok 11",
+  "Purok 12",
+  "Poblacion / Proper",
+  "Sitio / Sub-village",
+  "Other area in barangay",
+] as const;
 
-export const verificationConfirmSchema = z.object({
-  step: z.literal("confirm").optional(),
+export const verificationRequestSchema = z.object({
   barangaySlug: z
     .string()
     .trim()
-    .min(1)
+    .min(1, "Select a barangay.")
     .max(80)
     .regex(/^[a-z0-9-]+$/, "Invalid barangay identifier."),
-  verificationId: z
+  method: z.literal("resident_check").default("resident_check"),
+  purokArea: z
     .string()
     .trim()
-    .min(4)
-    .max(120)
-    .regex(/^[a-z0-9-]+$/i, "Invalid verification session ID."),
-  code: z
+    .min(2, "Select your purok or area in the barangay.")
+    .max(60, "Area label is too long.")
+    .refine((val) => !/[<>]/.test(val), "Area cannot contain < or > characters."),
+  residencyConfirmed: z
+    .boolean()
+    .refine((val) => val === true, "Confirm that you live in this barangay to continue."),
+  challengeToken: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "Enter the 6-digit numeric verification code."),
+    .min(16, "Security check expired. Refresh the security check and try again."),
+  challengeAnswer: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "Enter the numeric answer to the security check."),
+  website: z.string().max(0, "Invalid submission.").optional().default(""),
 });
 
 export const submitEvaluationSchema = z.object({
@@ -276,7 +255,7 @@ export const DATA_PRIVACY_ACT_NOTICE = {
   whatWeStore:
     "Salted one-way SHA-256 verification hash, anonymous label (e.g. Resident #a3f9), office rating (1–5), and moderated feedback.",
   whyWeStoreIt:
-    "To verify barangay residency, enforce one rating per resident per office per quarter, and protect public accountability without exposing identities.",
+    "To confirm barangay residency, enforce one rating per resident per office per quarter, and protect public accountability without exposing identities.",
   neverStoredOrShown:
-    "Raw resident names, phone numbers, street addresses, ID numbers, and social links are never stored in public records or shown on the portal.",
+    "No names, emails, phone numbers, street addresses, or government ID numbers are collected or shown on the portal.",
 } as const;

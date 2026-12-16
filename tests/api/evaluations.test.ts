@@ -18,6 +18,56 @@ function jsonReq(url: string, method: string, body?: unknown, headers: Record<st
   });
 }
 
+function solveMathPrompt(prompt: string): string {
+  const match = prompt.match(/(\d+)\s*\+\s*(\d+)/);
+  if (!match) throw new Error(`Unexpected security prompt: ${prompt}`);
+  return String(Number(match[1]) + Number(match[2]));
+}
+
+async function completeResidentCheck(
+  barangaySlug: string,
+  purokArea = "Purok 2",
+  headers: Record<string, string> = {},
+): Promise<{ verificationToken: string; challengeToken: string; answer: string }> {
+  const challengeRes = await verifyHandler(
+    jsonReq(
+      `https://bettermalaybalay.cloud/api/evaluations/verify?barangay=${encodeURIComponent(barangaySlug)}`,
+      "GET",
+      undefined,
+      headers,
+    ),
+  );
+  expect(challengeRes.status).toBe(200);
+  const challengeJson = (await challengeRes.json()) as {
+    prompt: string;
+    challengeToken: string;
+  };
+  const answer = solveMathPrompt(challengeJson.prompt);
+
+  const verifyRes = await verifyHandler(
+    jsonReq(
+      "https://bettermalaybalay.cloud/api/evaluations/verify",
+      "POST",
+      {
+        barangaySlug,
+        method: "resident_check",
+        purokArea,
+        residencyConfirmed: true,
+        challengeToken: challengeJson.challengeToken,
+        challengeAnswer: answer,
+      },
+      headers,
+    ),
+  );
+  expect(verifyRes.status).toBe(200);
+  const verifyJson = (await verifyRes.json()) as { verificationToken: string };
+  return {
+    verificationToken: verifyJson.verificationToken,
+    challengeToken: challengeJson.challengeToken,
+    answer,
+  };
+}
+
 describe("SK & Barangay Evaluation API integration flow", () => {
   const originalEnv = process.env;
 
@@ -40,7 +90,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     process.env = originalEnv;
   });
 
-  it("enforces verify -> submit (pending) -> AI screening -> admin approve -> public anonymous display", async () => {
+  it("enforces resident check -> submit (pending) -> AI screening -> admin approve -> public anonymous display", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-ant-test-key";
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
@@ -59,41 +109,32 @@ describe("SK & Barangay Evaluation API integration flow", () => {
       ),
     );
 
-    // 1. Private verification via OTP
-    const otpReqRes = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        barangaySlug: "aglayan",
-        method: "otp_code",
-        residentIdentifier: "resident.aglayan@example.com",
-      }),
-    );
-    expect(otpReqRes.status).toBe(200);
-    const otpBody = (await otpReqRes.json()) as {
-      verificationId: string;
-      previewCode: string;
+    const deviceHeaders = {
+      cookie: "bmc_device_id=11111111-2222-3333-4444-555555555555",
+      "x-forwarded-for": "203.0.113.101",
     };
-    expect(otpBody.previewCode).toMatch(/^\d{6}$/);
 
-    const confirmRes = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        step: "confirm",
-        barangaySlug: "aglayan",
-        verificationId: otpBody.verificationId,
-        code: otpBody.previewCode,
-      }),
+    // 1. Zero-PII Resident Check (Purok + attestation + server-signed security check)
+    const { verificationToken } = await completeResidentCheck(
+      "aglayan",
+      "Purok 3",
+      deviceHeaders,
     );
-    expect(confirmRes.status).toBe(200);
-    const confirmBody = (await confirmRes.json()) as { verificationToken: string };
 
     // 2. Submit rating + comment -> starts as pending (auto-approve default OFF)
     const submitRes = await evaluationsHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations", "POST", {
-        barangaySlug: "aglayan",
-        officeUnit: "barangay_captain",
-        rating: 4,
-        comment: "Barangay hall staff assisted senior citizens promptly during morning hours.",
-        verificationToken: confirmBody.verificationToken,
-      }),
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          officeUnit: "barangay_captain",
+          rating: 4,
+          comment: "Barangay hall staff assisted senior citizens promptly during morning hours.",
+          verificationToken,
+        },
+        deviceHeaders,
+      ),
     );
     expect(submitRes.status).toBe(201);
     const submitJson = (await submitRes.json()) as {
@@ -117,13 +158,18 @@ describe("SK & Barangay Evaluation API integration flow", () => {
 
     // 4. Duplicate rating in the same period for same office type is rejected (409)
     const dupPeriodRes = await evaluationsHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations", "POST", {
-        barangaySlug: "aglayan",
-        officeUnit: "barangay_kagawads",
-        rating: 5,
-        comment: "Trying to rate the same office group twice in the same quarter.",
-        verificationToken: confirmBody.verificationToken,
-      }),
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          officeUnit: "barangay_kagawads",
+          rating: 5,
+          comment: "Trying to rate the same office group twice in the same quarter.",
+          verificationToken,
+        },
+        deviceHeaders,
+      ),
     );
     expect(dupPeriodRes.status).toBe(409);
 
@@ -158,30 +204,34 @@ describe("SK & Barangay Evaluation API integration flow", () => {
   });
 
   it("blocks name-dropping and contact details before saving", async () => {
-    const verifyRes = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        barangaySlug: "casisang",
-        method: "barangay_id_check",
-        residentIdentifier: "casisang-voter-1",
-        barangayIdLast4: "9812",
-      }),
+    const deviceHeaders = {
+      cookie: "bmc_device_id=22222222-3333-4444-5555-666666666666",
+      "x-forwarded-for": "203.0.113.102",
+    };
+    const { verificationToken } = await completeResidentCheck(
+      "casisang",
+      "Purok 1",
+      deviceHeaders,
     );
-    const { verificationToken } = (await verifyRes.json()) as { verificationToken: string };
 
     const blockedRes = await evaluationsHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations", "POST", {
-        barangaySlug: "casisang",
-        officeUnit: "barangay_captain",
-        rating: 1,
-        comment: "Gregorio Jaroy ignored our request, call me at 0917-555-1234.",
-        verificationToken,
-      }),
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "casisang",
+          officeUnit: "barangay_captain",
+          rating: 1,
+          comment: "Gregorio Jaroy ignored our request, call me at 0917-555-1234.",
+          verificationToken,
+        },
+        deviceHeaders,
+      ),
     );
     expect(blockedRes.status).toBe(422);
   });
 
   it("enforces right-of-reply permissions and admin approval before publishing", async () => {
-    // Add a low-rated approved evaluation for Sumpong Barangay Gov so it qualifies for right of reply
     evaluationStore.addEvaluation({
       id: "eval-test-sumpong-low-1",
       barangaySlug: "sumpong",
@@ -246,50 +296,132 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     expect(feedJson.replies.some((r) => r.id === replyJson.id)).toBe(true);
   });
 
-  it("enforces OTP format, 5-attempt lockout, XSS rejection, and fail-closed production tokens", async () => {
-    // 1. Invalid OTP identifier format rejected
-    const badOtpIdentifier = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        barangaySlug: "aglayan",
-        method: "otp_code",
-        residentIdentifier: "not-an-email-or-ph-mobile",
-      }),
-    );
-    expect(badOtpIdentifier.status).toBe(400);
+  it("enforces security check replay protection, 5-attempt lockout, device binding, and fail-closed production tokens", async () => {
+    const deviceA = {
+      cookie: "bmc_device_id=33333333-4444-5555-6666-777777777777",
+      "x-forwarded-for": "203.0.113.103",
+    };
+    const deviceB = {
+      cookie: "bmc_device_id=44444444-5555-6666-7777-888888888888",
+      "x-forwarded-for": "203.0.113.104",
+    };
 
-    // 2. Valid OTP flow locks after 5 wrong attempts
-    const otpReq = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        barangaySlug: "aglayan",
-        method: "otp_code",
-        residentIdentifier: "09171234567",
-      }),
+    // 1. Missing residency confirmation rejected (400)
+    const ch1Res = await verifyHandler(
+      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify?barangay=aglayan", "GET", undefined, deviceA),
     );
-    expect(otpReq.status).toBe(200);
-    const { verificationId } = (await otpReq.json()) as { verificationId: string };
+    const ch1 = (await ch1Res.json()) as { prompt: string; challengeToken: string };
+    const unconfirmed = await verifyHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/verify",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          method: "resident_check",
+          purokArea: "Purok 1",
+          residencyConfirmed: false,
+          challengeToken: ch1.challengeToken,
+          challengeAnswer: solveMathPrompt(ch1.prompt),
+        },
+        deviceA,
+      ),
+    );
+    expect(unconfirmed.status).toBe(400);
 
+    // 2. Challenge issued for Device A cannot be solved by Device B
+    const stolenChallenge = await verifyHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/verify",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          method: "resident_check",
+          purokArea: "Purok 1",
+          residencyConfirmed: true,
+          challengeToken: ch1.challengeToken,
+          challengeAnswer: solveMathPrompt(ch1.prompt),
+        },
+        deviceB,
+      ),
+    );
+    expect(stolenChallenge.status).toBe(400);
+
+    // 3. 5 wrong answers lock the challenge with 429
     for (let i = 0; i < 4; i++) {
       const wrong = await verifyHandler(
-        jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-          step: "confirm",
-          barangaySlug: "aglayan",
-          verificationId,
-          code: "000000",
-        }),
+        jsonReq(
+          "https://bettermalaybalay.cloud/api/evaluations/verify",
+          "POST",
+          {
+            barangaySlug: "aglayan",
+            method: "resident_check",
+            purokArea: "Purok 1",
+            residencyConfirmed: true,
+            challengeToken: ch1.challengeToken,
+            challengeAnswer: "99",
+          },
+          deviceA,
+        ),
       );
       expect(wrong.status).toBe(400);
     }
     const locked = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        step: "confirm",
-        barangaySlug: "aglayan",
-        verificationId,
-        code: "000000",
-      }),
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/verify",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          method: "resident_check",
+          purokArea: "Purok 1",
+          residencyConfirmed: true,
+          challengeToken: ch1.challengeToken,
+          challengeAnswer: "99",
+        },
+        deviceA,
+      ),
     );
     expect(locked.status).toBe(429);
 
-    // 3. Production fails closed when EVALUATION_ADMIN_TOKEN is unset
+    // 4. Single-use challenge cannot be replayed + verificationToken cannot be replayed from Device B
+    const { verificationToken, challengeToken, answer } = await completeResidentCheck(
+      "aglayan",
+      "Purok 2",
+      deviceA,
+    );
+    const replayChallenge = await verifyHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations/verify",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          method: "resident_check",
+          purokArea: "Purok 2",
+          residencyConfirmed: true,
+          challengeToken,
+          challengeAnswer: answer,
+        },
+        deviceA,
+      ),
+    );
+    expect(replayChallenge.status).toBe(400);
+
+    const crossDeviceSubmit = await evaluationsHandler(
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "aglayan",
+          officeUnit: "barangay_captain",
+          rating: 4,
+          comment: "Attempting to replay another device verification token.",
+          verificationToken,
+        },
+        deviceB,
+      ),
+    );
+    expect(crossDeviceSubmit.status).toBe(401);
+
+    // 5. Production fails closed when EVALUATION_ADMIN_TOKEN is unset
     process.env.VERCEL_ENV = "production";
     delete process.env.EVALUATION_ADMIN_TOKEN;
     const prodAdmin = await adminHandler(
@@ -313,25 +445,29 @@ describe("SK & Barangay Evaluation API integration flow", () => {
       }),
     );
 
-    const verifyRes = await verifyHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations/verify", "POST", {
-        barangaySlug: "casisang",
-        method: "barangay_id_check",
-        residentIdentifier: "purok-4-household-88",
-        barangayIdLast4: "4821",
-      }),
+    const deviceHeaders = {
+      cookie: "bmc_device_id=55555555-6666-7777-8888-999999999999",
+      "x-forwarded-for": "203.0.113.105",
+    };
+    const { verificationToken } = await completeResidentCheck(
+      "casisang",
+      "Purok 4",
+      deviceHeaders,
     );
-    expect(verifyRes.status).toBe(200);
-    const { verificationToken } = (await verifyRes.json()) as { verificationToken: string };
 
     const submitRes = await evaluationsHandler(
-      jsonReq("https://bettermalaybalay.cloud/api/evaluations", "POST", {
-        barangaySlug: "casisang",
-        officeUnit: "barangay_kagawads",
-        rating: 3,
-        comment: "Streetlight repair requests took two weeks to process.",
-        verificationToken,
-      }),
+      jsonReq(
+        "https://bettermalaybalay.cloud/api/evaluations",
+        "POST",
+        {
+          barangaySlug: "casisang",
+          officeUnit: "barangay_kagawads",
+          rating: 3,
+          comment: "Streetlight repair requests took two weeks to process.",
+          verificationToken,
+        },
+        deviceHeaders,
+      ),
     );
     expect(submitRes.status).toBe(201);
     const submitJson = (await submitRes.json()) as { id: string; emailDispatched: boolean };
@@ -381,7 +517,6 @@ describe("SK & Barangay Evaluation API integration flow", () => {
   });
 
   it("enforces max 2 reviews per 15 minutes per device and blocks scanner user-agents", async () => {
-    // Scanner UA rejected with 403
     const scannerRes = await evaluationsHandler(
       jsonReq(
         "https://bettermalaybalay.cloud/api/evaluations",
@@ -394,25 +529,10 @@ describe("SK & Barangay Evaluation API integration flow", () => {
 
     const deviceCookie = "bmc_device_id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
-    const makeVerifiedToken = async (barangaySlug: string, residentId: string, ip: string) => {
-      const res = await verifyHandler(
-        jsonReq(
-          "https://bettermalaybalay.cloud/api/evaluations/verify",
-          "POST",
-          {
-            barangaySlug,
-            method: "barangay_id_check",
-            residentIdentifier: residentId,
-            barangayIdLast4: "4821",
-          },
-          { "x-forwarded-for": ip, cookie: deviceCookie },
-        ),
-      );
-      expect(res.status).toBe(200);
-      return ((await res.json()) as { verificationToken: string }).verificationToken;
-    };
-
-    const t1 = await makeVerifiedToken("casisang", "purok-1-res-a", "203.0.113.51");
+    const { verificationToken: t1 } = await completeResidentCheck("casisang", "Purok 1", {
+      "x-forwarded-for": "203.0.113.51",
+      cookie: deviceCookie,
+    });
     const r1 = await evaluationsHandler(
       jsonReq(
         "https://bettermalaybalay.cloud/api/evaluations",
@@ -429,7 +549,10 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     );
     expect(r1.status).toBe(201);
 
-    const t2 = await makeVerifiedToken("aglayan", "purok-2-res-b", "203.0.113.52");
+    const { verificationToken: t2 } = await completeResidentCheck("aglayan", "Purok 2", {
+      "x-forwarded-for": "203.0.113.52",
+      cookie: deviceCookie,
+    });
     const r2 = await evaluationsHandler(
       jsonReq(
         "https://bettermalaybalay.cloud/api/evaluations",
@@ -447,7 +570,10 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     expect(r2.status).toBe(201);
 
     // 3rd review from the SAME device (even on a different IP and barangay) within 15 minutes must fail 429 + Retry-After
-    const t3 = await makeVerifiedToken("sumpong", "purok-3-res-c", "203.0.113.53");
+    const { verificationToken: t3 } = await completeResidentCheck("sumpong", "Purok 3", {
+      "x-forwarded-for": "203.0.113.53",
+      cookie: deviceCookie,
+    });
     const r3 = await evaluationsHandler(
       jsonReq(
         "https://bettermalaybalay.cloud/api/evaluations",

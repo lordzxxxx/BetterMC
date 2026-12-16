@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Lock,
+  RefreshCw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -25,9 +26,9 @@ import {
   DATA_PRIVACY_ACT_NOTICE,
   OFFICE_TYPE_LABELS,
   OFFICE_UNIT_META,
+  PUROK_AREA_OPTIONS,
   submitEvaluationSchema,
   submitRightOfReplySchema,
-  verificationConfirmSchema,
   verificationRequestSchema,
   type OfficePerformanceSummary,
   type OfficeType,
@@ -153,13 +154,13 @@ export function BarangayEvaluationPage({
   const [data, setData] = useState<EvaluationApiPayload | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Resident verification state (private)
-  const [verifyMethod, setVerifyMethod] = useState<"otp_code" | "barangay_id_check">("barangay_id_check");
-  const [residentIdentifier, setResidentIdentifier] = useState("");
-  const [barangayIdLast4, setBarangayIdLast4] = useState("");
-  const [otpVerificationId, setOtpVerificationId] = useState<string | null>(null);
-  const [otpPreviewHint, setOtpPreviewHint] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState("");
+  // Resident verification state (zero PII: Purok area + residency attestation + server-signed human check)
+  const [purokArea, setPurokArea] = useState<string>("Purok 1");
+  const [residencyConfirmed, setResidencyConfirmed] = useState<boolean>(false);
+  const [challengePrompt, setChallengePrompt] = useState<string>("");
+  const [challengeToken, setChallengeToken] = useState<string>("");
+  const [challengeAnswer, setChallengeAnswer] = useState<string>("");
+  const [loadingChallenge, setLoadingChallenge] = useState<boolean>(false);
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -256,15 +257,67 @@ export function BarangayEvaluationPage({
     };
   }, [sortBy, pushToast]);
 
+  const loadSecurityChallenge = useCallback(async (slug: string) => {
+    setLoadingChallenge(true);
+    setChallengeAnswer("");
+    try {
+      const response = await fetch(
+        `/api/evaluations/verify?barangay=${encodeURIComponent(slug)}`,
+        { credentials: "same-origin" },
+      );
+      if (!response.ok) throw new Error("Could not load security check.");
+      const json = (await response.json()) as {
+        prompt?: string;
+        challengeToken?: string;
+      };
+      if (json.prompt && json.challengeToken) {
+        setChallengePrompt(json.prompt);
+        setChallengeToken(json.challengeToken);
+      }
+    } catch {
+      setChallengePrompt("");
+      setChallengeToken("");
+    } finally {
+      setLoadingChallenge(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/evaluations/verify?barangay=${encodeURIComponent(selectedBarangay.slug)}`, {
+      credentials: "same-origin",
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Could not load security check.");
+        return res.json() as Promise<{ prompt?: string; challengeToken?: string }>;
+      })
+      .then((json) => {
+        if (!cancelled && json.prompt && json.challengeToken) {
+          setChallengePrompt(json.prompt);
+          setChallengeToken(json.challengeToken);
+          setChallengeAnswer("");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setChallengePrompt("");
+          setChallengeToken("");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBarangay.slug]);
+
   const selectBarangay = useCallback(
     (slug: string) => {
       const next = new URLSearchParams(searchParams);
       next.set("barangay", slug);
       setSearchParams(next);
       setVerificationToken(null);
-      setOtpVerificationId(null);
-      setOtpPreviewHint(null);
-      setOtpCode("");
+      setVerifyError(null);
+      setResidencyConfirmed(false);
+      setChallengeAnswer("");
     },
     [searchParams, setSearchParams],
   );
@@ -343,13 +396,15 @@ export function BarangayEvaluationPage({
     setFormError(null);
     const clientCheck = verificationRequestSchema.safeParse({
       barangaySlug: selectedBarangay.slug,
-      method: verifyMethod,
-      residentIdentifier,
-      barangayIdLast4,
+      method: "resident_check",
+      purokArea,
+      residencyConfirmed,
+      challengeToken,
+      challengeAnswer,
       website: honeypot,
     });
     if (!clientCheck.success) {
-      const msg = clientCheck.error.issues[0]?.message ?? "Check your verification details.";
+      const msg = clientCheck.error.issues[0]?.message ?? "Check your residency details.";
       setVerifyError(msg);
       pushToast("error", msg);
       return;
@@ -358,6 +413,7 @@ export function BarangayEvaluationPage({
     try {
       const response = await fetch("/api/evaluations/verify", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(clientCheck.data),
       });
@@ -365,65 +421,20 @@ export function BarangayEvaluationPage({
         message?: string;
         verified?: boolean;
         verificationToken?: string;
-        verificationId?: string;
-        previewCode?: string;
-      };
-      if (!response.ok) {
-        setVerifyError(json.message ?? "Verification failed.");
-        pushToast("error", json.message ?? "Verification failed.");
-        return;
-      }
-      if (json.verified && json.verificationToken) {
-        setVerificationToken(json.verificationToken);
-        pushToast("success", "Residency verified privately. You can now rate the office.");
-      } else if (json.verificationId) {
-        setOtpVerificationId(json.verificationId);
-        setOtpPreviewHint(json.previewCode ?? null);
-        pushToast("success", json.message ?? "Verification code generated.");
-      }
-    } catch {
-      pushToast("error", "Network error during verification.");
-    } finally {
-      setVerifying(false);
-    }
-  }
-
-  async function handleConfirmOtp(event: React.FormEvent) {
-    event.preventDefault();
-    setVerifyError(null);
-    if (!otpVerificationId) return;
-    const confirmCheck = verificationConfirmSchema.safeParse({
-      step: "confirm",
-      barangaySlug: selectedBarangay.slug,
-      verificationId: otpVerificationId,
-      code: otpCode,
-    });
-    if (!confirmCheck.success) {
-      const msg = confirmCheck.error.issues[0]?.message ?? "Enter the 6-digit numeric code.";
-      setVerifyError(msg);
-      pushToast("error", msg);
-      return;
-    }
-    setVerifying(true);
-    try {
-      const response = await fetch("/api/evaluations/verify", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(confirmCheck.data),
-      });
-      const json = (await response.json()) as {
-        message?: string;
-        verificationToken?: string;
       };
       if (!response.ok || !json.verificationToken) {
-        setVerifyError(json.message ?? "Invalid verification code.");
-        pushToast("error", json.message ?? "Invalid verification code.");
+        const errMsg = json.message ?? "Could not confirm residency. Please try again.";
+        setVerifyError(errMsg);
+        pushToast("error", errMsg);
+        if (response.status === 429 || /expired|used|changed/i.test(errMsg)) {
+          void loadSecurityChallenge(selectedBarangay.slug);
+        }
         return;
       }
       setVerificationToken(json.verificationToken);
-      pushToast("success", "One-time code verified. Your identity remains private.");
+      pushToast("success", "Residency confirmed privately. You can now rate the office.");
     } catch {
-      pushToast("error", "Could not confirm verification code.");
+      pushToast("error", "Network error during residency confirmation.");
     } finally {
       setVerifying(false);
     }
@@ -464,6 +475,7 @@ export function BarangayEvaluationPage({
     try {
       const response = await fetch("/api/evaluations", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(evalCheck.data),
       });
@@ -962,147 +974,120 @@ export function BarangayEvaluationPage({
             </div>
           </div>
 
-          {/* Residency Check */}
+          {/* Resident Verification (Zero PII: Purok Area + Residency Confirmation + Server-Signed Security Check) */}
           {!verificationToken ? (
             <div className="eval-step-band">
               <div className="eval-step-band-head">
                 <div className="eval-verify-head">
-                  <strong>Residency Check</strong>
-                </div>
-                <div className="eval-method-tabs" role="group" aria-label="Verification method">
-                  <button
-                    type="button"
-                    className={`eval-tab-btn${verifyMethod === "barangay_id_check" ? " is-active" : ""}`}
-                    onClick={() => setVerifyMethod("barangay_id_check")}
-                  >
-                    Barangay ID / Stub
-                  </button>
-                  <button
-                    type="button"
-                    className={`eval-tab-btn${verifyMethod === "otp_code" ? " is-active" : ""}`}
-                    onClick={() => setVerifyMethod("otp_code")}
-                  >
-                    Mobile One-Time Code
-                  </button>
+                  <strong>Resident Check</strong>
                 </div>
               </div>
               <p className="eval-helper-text">
-                Confirm you live in Barangay {selectedBarangay.name}. No email needed — your code
-                is hashed one-way to prevent duplicate ratings.
+                Confirm your area in Barangay {selectedBarangay.name} and answer the quick
+                security check. No name, email, phone number, or ID number is required.
               </p>
 
-              {!otpVerificationId ? (
-                <form onSubmit={handleRequestVerification} className="eval-verify-inline-form" noValidate>
-                  <input
-                    type="text"
-                    className="eval-honeypot"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                  />
-                  <div className="eval-verify-fields">
-                    <label>
-                      <span>
-                        {verifyMethod === "barangay_id_check"
-                          ? "Household or Voter Stub Code"
-                          : "Philippine Mobile Number"}
-                      </span>
-                      <input
-                        type="text"
-                        required
-                        minLength={4}
-                        maxLength={120}
-                        aria-invalid={Boolean(verifyError)}
-                        value={residentIdentifier}
-                        onChange={(e) => setResidentIdentifier(e.target.value)}
-                        placeholder={
-                          verifyMethod === "barangay_id_check"
-                            ? "e.g. Purok 3 household code"
-                            : "e.g. 09171234567"
-                        }
-                      />
-                    </label>
-                    {verifyMethod === "barangay_id_check" ? (
-                      <label>
-                        <span>Barangay ID / Voter Stub Last 4+ Characters</span>
-                        <input
-                          type="text"
-                          required
-                          minLength={4}
-                          maxLength={16}
-                          aria-invalid={Boolean(verifyError)}
-                          value={barangayIdLast4}
-                          onChange={(e) => setBarangayIdLast4(e.target.value)}
-                          placeholder="e.g. 4821"
-                        />
-                      </label>
-                    ) : null}
-                    <div className="eval-verify-submit-wrap">
-                      <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
-                        {verifying
-                          ? "Verifying..."
-                          : verifyMethod === "barangay_id_check"
-                            ? "Verify Residency Privately"
-                            : "Send One-Time Code"}
-                      </button>
-                    </div>
+              <form onSubmit={handleRequestVerification} className="eval-verify-inline-form" noValidate>
+                <input
+                  type="text"
+                  className="eval-honeypot"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+
+                <div className="eval-verify-fields">
+                  <div className="eval-field-block">
+                    <span id="eval-purok-area-label" className="eval-field-label">
+                      Your Purok / Area
+                    </span>
+                    <EvalDropdown
+                      ariaLabel="Your Purok or Area"
+                      labelledBy="eval-purok-area-label"
+                      value={purokArea}
+                      onChange={setPurokArea}
+                      searchable={false}
+                      options={PUROK_AREA_OPTIONS.map((area) => ({
+                        value: area,
+                        label: area,
+                      }))}
+                    />
                   </div>
-                  {verifyError ? (
-                    <div className="eval-inline-warning" role="alert">
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>
-                        <strong>Action required:</strong> {verifyError}
-                      </span>
-                    </div>
-                  ) : null}
-                </form>
-              ) : (
-                <form onSubmit={handleConfirmOtp} className="eval-verify-inline-form" noValidate>
-                  {otpPreviewHint ? (
-                    <p className="eval-info-banner" role="status">
-                      Preview/Dev One-Time Code: <strong>{otpPreviewHint}</strong>
-                    </p>
-                  ) : null}
-                  <div className="eval-verify-fields">
-                    <label>
-                      <span>Enter 6-Digit One-Time Code</span>
+
+                  <label className="eval-challenge-field">
+                    <span>
+                      Quick Security Check{" "}
+                      <strong className="eval-challenge-prompt">
+                        {loadingChallenge ? "(Loading...)" : challengePrompt ? `— ${challengePrompt}` : ""}
+                      </strong>
+                    </span>
+                    <div className="eval-challenge-input-wrap">
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="\d{6}"
+                        pattern="[0-9]*"
                         required
-                        minLength={6}
-                        maxLength={6}
+                        maxLength={3}
                         aria-invalid={Boolean(verifyError)}
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="6-digit numeric code"
+                        value={challengeAnswer}
+                        onChange={(e) => setChallengeAnswer(e.target.value.replace(/[^0-9]/g, ""))}
+                        placeholder="Enter answer"
                       />
-                    </label>
-                    <div className="eval-verify-submit-wrap">
-                      <button type="submit" className="button primary eval-cta-btn" disabled={verifying}>
-                        {verifying ? "Confirming..." : "Confirm Code"}
+                      <button
+                        type="button"
+                        className="eval-challenge-refresh-btn"
+                        aria-label="Get a new security check question"
+                        title="New security check"
+                        disabled={loadingChallenge}
+                        onClick={() => void loadSecurityChallenge(selectedBarangay.slug)}
+                      >
+                        <RefreshCw size={16} aria-hidden="true" />
                       </button>
                     </div>
+                  </label>
+
+                  <div className="eval-verify-submit-wrap">
+                    <button
+                      type="submit"
+                      className="button primary eval-cta-btn"
+                      disabled={verifying || loadingChallenge || !challengeToken}
+                    >
+                      {verifying ? "Confirming..." : "Confirm Residency"}
+                    </button>
                   </div>
-                  {verifyError ? (
-                    <div className="eval-inline-warning" role="alert">
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>
-                        <strong>Action required:</strong> {verifyError}
-                      </span>
-                    </div>
-                  ) : null}
-                </form>
-              )}
+                </div>
+
+                <label className="eval-residency-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={residencyConfirmed}
+                    onChange={(e) => setResidencyConfirmed(e.target.checked)}
+                  />
+                  <span>
+                    I confirm I live in <strong>Barangay {selectedBarangay.name}</strong> and am
+                    submitting honest feedback about the office.
+                  </span>
+                </label>
+
+                {verifyError ? (
+                  <div className="eval-inline-warning" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Action required:</strong> {verifyError}
+                    </span>
+                  </div>
+                ) : null}
+              </form>
             </div>
           ) : (
             <div className="eval-verified-pill" role="status">
               <CheckCircle2 size={16} aria-hidden="true" />
-              <span>Residency verified privately for {selectedBarangay.name}</span>
+              <span>
+                Residency verified privately for {selectedBarangay.name} ({purokArea})
+              </span>
             </div>
           )}
 
@@ -1225,13 +1210,6 @@ export function BarangayEvaluationPage({
                     </span>
                   </div>
                 ) : null}
-
-                <div className="eval-security-bar">
-                  <span>
-                    <strong>Anti-spam &amp; bot protection:</strong> Max 2 reviews per device every
-                    15 minutes.
-                  </span>
-                </div>
 
                 <div className="eval-submit-footer">
                   <button

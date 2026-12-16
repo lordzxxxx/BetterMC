@@ -29117,9 +29117,76 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 
 .eval-verify-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
   gap: 12px;
   align-items: end;
+}
+
+.eval-challenge-prompt {
+  color: var(--eval-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-challenge-input-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.eval-challenge-input-wrap input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.eval-challenge-refresh-btn {
+  flex: 0 0 46px;
+  width: 46px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(255, 255, 255, 0.88);
+  color: #1e3a8a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 180ms ease;
+}
+
+.eval-challenge-refresh-btn:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: var(--eval-accent);
+}
+
+.eval-challenge-refresh-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.eval-challenge-refresh-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.eval-residency-checkbox {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.eval-residency-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  margin-top: 1px;
+  accent-color: var(--eval-accent);
+  cursor: pointer;
 }
 
 .eval-verify-fields label {
@@ -30905,25 +30972,6 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   font-weight: 500;
   line-height: 1.55;
   color: var(--eval-muted);
-}
-
-.eval-security-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid hsl(218 40% 88%);
-  background: hsl(218 62% 97.5%);
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--eval-muted);
-}
-
-.eval-security-bar strong {
-  color: var(--eval-ink);
 }
 
 @media (max-width: 820px) {

@@ -20,11 +20,25 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
     ).toBeVisible();
 
-    // Verify residency privately using Barangay ID check (no email needed)
-    const uniqueKey = `e2e-${testInfo.project.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    await page.getByLabel(/Household or Voter Stub Code/i).fill(uniqueKey);
-    await page.getByLabel(/Barangay ID \/ Voter Stub/i).fill("4821");
-    await page.getByRole("button", { name: /Verify Residency Privately/i }).click();
+    // Confirm removed legacy fields & anti-spam notice bar are no longer displayed
+    await expect(page.getByText(/Household or Voter Stub Code/i)).toHaveCount(0);
+    await expect(page.getByText(/Barangay ID \/ Voter Stub/i)).toHaveCount(0);
+    await expect(page.getByText(/Anti-spam & bot protection/i)).toHaveCount(0);
+
+    // Verify residency via zero-PII Resident Check (Purok + server-signed math check + checkbox)
+    await page.getByRole("combobox", { name: /Your Purok \/ Area/i }).click();
+    await page.getByRole("option", { name: /^Purok 3$/i }).click();
+
+    const promptEl = page.locator(".eval-challenge-prompt");
+    await expect(promptEl).toContainText(/\d+\s*\+\s*\d+/);
+    const promptText = await promptEl.textContent();
+    const match = promptText?.match(/(\d+)\s*\+\s*(\d+)/);
+    expect(match).not.toBeNull();
+    const answer = String(Number(match![1]) + Number(match![2]));
+
+    await page.getByLabel(/Quick Security Check/i).fill(answer);
+    await page.getByLabel(/I confirm I live in Barangay Aglayan/i).check();
+    await page.getByRole("button", { name: /Confirm Residency/i }).click();
     await expect(page.getByText(/Residency verified privately for Aglayan/i)).toBeVisible();
 
     // Blocked comment with phone number / personal name must never appear publicly

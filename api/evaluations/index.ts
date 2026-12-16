@@ -187,6 +187,26 @@ export async function POST(request: Request): Promise<Response> {
     ? { "set-cookie": device.setCookieHeader }
     : undefined;
 
+  // Enforce device/session binding when token was issued with device identity
+  if (claims.deviceHash || claims.fingerprintHash) {
+    const matchesDevice = Boolean(claims.deviceHash && claims.deviceHash === device.deviceHash);
+    const matchesFingerprint = Boolean(
+      !device.hasPersistedCookie &&
+        claims.fingerprintHash &&
+        claims.fingerprintHash === device.fingerprintHash,
+    );
+    if (!matchesDevice && !matchesFingerprint) {
+      return jsonResponse(
+        {
+          message:
+            "Resident verification session does not match this device. Please confirm residency again.",
+        },
+        401,
+        cookieHeader,
+      );
+    }
+  }
+
   const deviceCheck = deviceSubmissionLimiter.check(device.deviceHash);
   if (!deviceCheck.allowed) {
     return jsonResponse(

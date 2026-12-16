@@ -51,6 +51,7 @@ function parseCookieHeader(cookieHeader: string | null): Map<string, string> {
 export type ResolvedDeviceIdentity = {
   deviceHash: string;
   fingerprintHash: string;
+  hasPersistedCookie: boolean;
   setCookieHeader?: string;
 };
 
@@ -94,7 +95,12 @@ export async function resolveDeviceIdentity(
     setCookieHeader = attrs.join("; ");
   }
 
-  return { deviceHash, fingerprintHash, setCookieHeader };
+  return {
+    deviceHash,
+    fingerprintHash,
+    hasPersistedCookie: isValidExisting,
+    setCookieHeader,
+  };
 }
 
 export function formatRetryMinutes(retryAfterSec: number): string {
@@ -217,20 +223,87 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export type HumanChallengeClaims = {
+  id: string;
+  barangaySlug: string;
+  deviceHash: string;
+  fingerprintHash: string;
+  answerHash: string;
+  iat: number;
+  exp: number;
+};
+
+export async function issueHumanChallengeToken(
+  claims: Omit<HumanChallengeClaims, "iat" | "exp">,
+  ttlMs = 10 * 60 * 1000,
+): Promise<string> {
+  const now = Date.now();
+  const fullClaims: HumanChallengeClaims = {
+    ...claims,
+    iat: now,
+    exp: now + ttlMs,
+  };
+  const encoded = btoa(JSON.stringify(fullClaims))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  const sig = await hmacSign(`challenge:${encoded}`, getHashSalt());
+  return `${encoded}.${sig}`;
+}
+
+export async function verifyHumanChallengeToken(
+  token: string,
+): Promise<HumanChallengeClaims | null> {
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = await hmacSign(`challenge:${encoded}`, getHashSalt());
+  if (!timingSafeEqual(sig, expectedSig)) return null;
+  try {
+    const padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(padded)) as HumanChallengeClaims;
+    if (
+      !claims ||
+      typeof claims.id !== "string" ||
+      typeof claims.barangaySlug !== "string" ||
+      typeof claims.deviceHash !== "string" ||
+      typeof claims.fingerprintHash !== "string" ||
+      typeof claims.answerHash !== "string" ||
+      typeof claims.iat !== "number" ||
+      typeof claims.exp !== "number" ||
+      claims.exp < Date.now()
+    ) {
+      return null;
+    }
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
 export type VerifiedResidentClaims = {
   barangaySlug: string;
   residentHash: string;
+  deviceHash?: string;
+  fingerprintHash?: string;
+  purokArea?: string;
   exp: number;
 };
 
 export async function issueResidentVerificationToken(
   barangaySlug: string,
   residentHash: string,
+  deviceHash?: string,
+  fingerprintHash?: string,
+  purokArea?: string,
   ttlMs = 30 * 60 * 1000,
 ): Promise<string> {
   const claims: VerifiedResidentClaims = {
     barangaySlug,
     residentHash,
+    ...(deviceHash ? { deviceHash } : {}),
+    ...(fingerprintHash ? { fingerprintHash } : {}),
+    ...(purokArea ? { purokArea } : {}),
     exp: Date.now() + ttlMs,
   };
   const encoded = btoa(JSON.stringify(claims))

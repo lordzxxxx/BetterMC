@@ -10,7 +10,7 @@ export type VerificationChallenge = {
   barangaySlug: string;
   residentHash: string;
   codeHash: string;
-  method: "otp_code" | "barangay_id_check";
+  method: "resident_check";
   expiresAt: number;
   usedAt: number | null;
   attempts: number;
