@@ -30364,6 +30364,348 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   color: var(--eval-muted);
 }
 
+/* Searchbar + Dropdown Barangay Combobox */
+.eval-selector-controls-single {
+  grid-template-columns: 1fr;
+}
+
+.eval-selector-panel:has(.eval-brgy-combo.is-open),
+.eval-embed-card:has(.eval-brgy-combo.is-open) {
+  position: relative;
+  z-index: 45;
+  overflow: visible;
+}
+
+.eval-embed-search-row {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid hsl(218 44% 89%);
+  background: hsl(218 66% 98%);
+}
+
+.eval-brgy-combo {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.eval-brgy-combo-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.eval-brgy-combo-label {
+  font-family: var(--eval-font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--eval-ink);
+}
+
+.eval-brgy-combo-hint {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--eval-muted);
+}
+
+.eval-brgy-combo-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 10px 0 14px;
+  border-radius: 12px;
+  border: 1px solid hsl(218 32% 80%);
+  background: #ffffff;
+  box-shadow: 0 2px 8px hsl(218 45% 20% / 0.05);
+  transition: border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.eval-brgy-combo-control:hover {
+  border-color: hsl(218 54% 64%);
+}
+
+.eval-brgy-combo.is-open .eval-brgy-combo-control,
+.eval-brgy-combo-control:focus-within {
+  border-color: hsl(218 76% 42%);
+  box-shadow: 0 0 0 3px hsl(218 80% 52% / 0.2);
+}
+
+.eval-brgy-combo-icon {
+  flex: none;
+  color: hsl(218 64% 40%);
+}
+
+.eval-brgy-combo-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--eval-ink);
+  font-family: var(--eval-font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  outline: none;
+  box-shadow: none;
+}
+
+.eval-brgy-combo-control input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.eval-brgy-combo-control input::placeholder {
+  color: var(--eval-muted);
+  font-weight: 500;
+}
+
+.eval-brgy-combo-clear,
+.eval-brgy-combo-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--eval-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.eval-brgy-combo-clear:hover,
+.eval-brgy-combo-toggle:hover {
+  background: hsl(218 46% 94%);
+  color: var(--eval-ink);
+}
+
+.eval-brgy-combo.is-open .eval-brgy-combo-toggle .eval-dropdown-chevron {
+  transform: rotate(180deg);
+  color: hsl(218 76% 36%);
+}
+
+.eval-brgy-combo-menu {
+  left: 0;
+  right: 0;
+  min-width: 100%;
+}
+
+.eval-brgy-combo-count {
+  padding: 4px 10px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid hsl(218 30% 92%);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--eval-muted);
+}
+
+.eval-brgy-combo-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.eval-brgy-combo-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: hsl(218 44% 95%);
+  color: var(--eval-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Embedded Widget Per-Barangay Results, Unit Breakdowns & Feedback Grid */
+.eval-embed-barangay-title {
+  display: grid;
+  gap: 2px;
+}
+
+.eval-embed-barangay-meta {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--eval-muted);
+}
+
+.eval-rate-pill-btn {
+  min-height: 40px;
+  padding: 8px 15px;
+  font-size: 0.84rem;
+}
+
+.eval-embed-unit-list {
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid hsl(218 36% 90%);
+  display: grid;
+  gap: 6px;
+}
+
+.eval-embed-unit-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.eval-embed-unit-list dt {
+  color: var(--eval-ink);
+  font-weight: 600;
+}
+
+.eval-embed-unit-list dd {
+  margin: 0;
+  color: var(--eval-muted);
+  font-weight: 600;
+}
+
+.eval-embed-replies {
+  display: grid;
+  gap: 10px;
+}
+
+.eval-embed-comments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.eval-embed-quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid hsl(218 36% 91%);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--eval-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-embed-more-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Standalone Evaluation Microsite Minimal Bar (evaluate.bettermalaybalay.cloud — No Main Navbar) */
+.eval-microsite-bar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  isolation: isolate;
+  background: rgba(239, 247, 255, 0.9);
+  border-bottom: 1px solid #dbe6f5;
+  box-shadow: 0 8px 26px hsl(218 55% 20% / 0.07);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.eval-microsite-bar.is-scrolled {
+  background: rgba(244, 249, 255, 0.95);
+  box-shadow: 0 12px 32px hsl(218 58% 18% / 0.11);
+}
+
+.eval-microsite-bar.is-scroll-hidden:not(:focus-within) {
+  transform: translate3d(0, -108%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 280ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 200ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.eval-microsite-bar-inner {
+  min-height: 70px;
+  padding-block: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.eval-microsite-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.eval-microsite-brand-copy {
+  display: grid;
+  gap: 1px;
+}
+
+.eval-microsite-brand-copy strong {
+  font-family: var(--eval-font-display);
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.15;
+  color: var(--eval-ink);
+}
+
+.eval-microsite-brand-copy small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--eval-muted);
+}
+
+.eval-microsite-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.eval-microsite-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 720px) {
+  .eval-embed-comments-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .eval-microsite-bar-actions {
+    width: 100%;
+  }
+
+  .eval-microsite-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eval-microsite-bar {
+    transition: opacity 120ms ease !important;
+  }
+}
+
 @media (max-width: 720px) {
   .eval-embed-grid {
     grid-template-columns: 1fr;

@@ -71,7 +71,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
 
     // Keyboard-only walkthrough: Tab to primary CTA and activate
     await page.keyboard.press("Tab");
-    const rateBtn = page.getByRole("button", { name: /Rate your barangay/i }).first();
+    const rateBtn = page.getByRole("button", { name: /Rate Barangay Casisang|Rate your barangay/i }).first();
     await rateBtn.focus();
     await expect(rateBtn).toBeFocused();
     await page.keyboard.press("Enter");
@@ -101,25 +101,65 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
   test("renders standalone subdomain mode, embedded homepage/barangay widgets, and chromeless embed route", async ({
     page,
   }) => {
-    // 1. Standalone subdomain preview (?evaluate=1)
-    await page.goto("/?evaluate=1");
+    // 1. Standalone subdomain preview (?evaluate=1&barangay=sumpong):
+    //    - Auto-selects Barangay Sumpong
+    //    - Removes main site navbar (.site-header = 0)
+    //    - Displays focused "Back to Barangay Sumpong" and "Check Your Barangay" buttons
+    await page.goto("/?evaluate=1&barangay=sumpong");
     await expect(
       page.getByText(/evaluate\.bettermalaybalay\.cloud · Standalone Evaluation Portal/i),
     ).toBeVisible();
+    await expect(page.locator("header.site-header")).toHaveCount(0);
+    await expect(page.locator("header.eval-microsite-bar")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^Barangay Sumpong$/i }),
+    ).toBeVisible();
+    const backBtn = page
+      .locator("header.eval-microsite-bar")
+      .getByRole("link", { name: /Back to Barangay Sumpong/i });
+    await expect(backBtn).toHaveAttribute("href", "https://sumpong.bettermalaybalay.cloud");
+    const checkBtn = page
+      .locator("header.eval-microsite-bar")
+      .getByRole("link", { name: /Check Your Barangay/i });
+    await expect(checkBtn).toHaveAttribute(
+      "href",
+      "https://www.bettermalaybalay.cloud/barangays/sumpong",
+    );
 
-    // 2. Embedded widget on Homepage
+    // 2. Embedded widget on Homepage keeps main navbar, has searchbar + dropdown + full barangay results + direct evaluate URL
     await page.goto("/");
+    await expect(page.locator("header.site-header")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Rate Your Barangay & SK Offices/i }),
     ).toBeVisible();
+    const homeCombo = page.getByRole("combobox", { name: /Search your barangay/i });
+    await expect(homeCombo).toBeVisible();
+    await homeCombo.click();
+    await homeCombo.fill("Sumpong");
+    await page.getByRole("option", { name: /Barangay Sumpong/i }).click();
+    await expect(
+      page.getByText(/Barangay Sumpong — Office Results & Ratings/i),
+    ).toBeVisible();
+    const directRateLink = page
+      .locator(".eval-embed-section")
+      .getByRole("link", { name: /Rate Barangay Sumpong/i })
+      .first();
+    await expect(directRateLink).toHaveAttribute(
+      "href",
+      "https://evaluate.bettermalaybalay.cloud/?barangay=sumpong#rate-form",
+    );
 
-    // 3. Embedded widget on Barangay Profile
+    // 3. In-site /evaluations keeps the full BetterMC navbar
+    await page.goto("/evaluations?barangay=casisang");
+    await expect(page.locator("header.site-header")).toBeVisible();
+
+    // 4. Embedded widget on Barangay Profile
     await page.goto("/barangays/casisang");
     await expect(
       page.getByRole("heading", { name: /Casisang Office Ratings/i }),
     ).toBeVisible();
 
-    // 4. Chromeless /evaluations/embed route
+    // 5. Chromeless /evaluations/embed route
     await page.goto("/evaluations/embed?barangay=casisang");
     await expect(
       page.getByRole("heading", { name: /^Barangay Casisang$/i }),

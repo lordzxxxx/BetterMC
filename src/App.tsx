@@ -125,6 +125,7 @@ import {
   barangayMicrositeBySlug,
   barangayMicrosites,
   barangaySlugFromHostname,
+  resolveBarangaySlug,
   BARANGAY_PROFILE_REVIEWED_ON,
   MAIN_BETTERMC_PORTAL,
   type BarangayMicrositeProfile,
@@ -1017,6 +1018,68 @@ function MobileAppTabBar() {
   );
 }
 
+function EvaluationMicrositeBar() {
+  const { pathname, search } = useLocation();
+  const { isHidden, isScrolled } = useScrollRevealHeader({
+    routeKey: `${pathname}${search}`,
+  });
+
+  const selectedBarangay = useMemo(() => {
+    const raw = new URLSearchParams(search).get("barangay")?.trim().toLowerCase() ?? "";
+    const resolved = raw ? resolveBarangaySlug(raw) ?? raw : "casisang";
+    return (
+      barangayMicrosites.find((b) => b.slug === resolved) ??
+      barangayMicrosites[0]
+    );
+  }, [search]);
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to main content
+      </a>
+      <header
+        className={`eval-microsite-bar${isScrolled ? " is-scrolled" : ""}${isHidden ? " is-scroll-hidden" : ""}`}
+        data-scroll-hidden={isHidden ? "true" : "false"}
+      >
+        <div className="container eval-microsite-bar-inner">
+          <a
+            className="eval-microsite-brand"
+            href={MAIN_BETTERMC_URL}
+            aria-label="BetterMC — Uswag Malaybalay"
+          >
+            <span className="microsite-brand-assets" aria-hidden="true">
+              <span className="microsite-brand-main" />
+              <span className="microsite-brand-wordmark" />
+            </span>
+            <span className="eval-microsite-brand-copy">
+              <strong>Uswag Malaybalay</strong>
+              <small>Barangay &amp; SK Evaluation Desk</small>
+            </span>
+          </a>
+
+          <div className="eval-microsite-bar-actions">
+            <a
+              className="button secondary eval-cta-btn eval-microsite-btn"
+              href={`https://${selectedBarangay.subdomainHost}`}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              Back to Barangay {selectedBarangay.name}
+            </a>
+            <a
+              className="button primary eval-cta-btn eval-microsite-btn"
+              href={`${MAIN_BETTERMC_URL}/barangays/${selectedBarangay.slug}`}
+            >
+              <MapPin size={15} aria-hidden="true" />
+              Check Your Barangay
+            </a>
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}
+
 function Layout({ children }: { children: ReactNode }) {
   const { pathname, search, hash } = useLocation();
   const navigationType = useNavigationType();
@@ -1165,13 +1228,23 @@ function Layout({ children }: { children: ReactNode }) {
     updateDocumentMeta("og:url", canonical, true);
     document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute("href", canonical);
   }, [pathname, search]);
+  const evaluationMicrosite =
+    typeof window !== "undefined" &&
+    isEvaluationSubdomain(window.location.hostname, search);
+
   return (
     <>
-      {standaloneMicrosite ? <MicrositeHeader context={standaloneMicrosite} /> : <Header />}
+      {evaluationMicrosite ? (
+        <EvaluationMicrositeBar />
+      ) : standaloneMicrosite ? (
+        <MicrositeHeader context={standaloneMicrosite} />
+      ) : (
+        <Header />
+      )}
       {showProfileEmergencyBar ? <ProfileEmergencyBar /> : null}
       <main id="main">{children}</main>
       <Footer standaloneMicrosite={standaloneMicrosite} />
-      {standaloneMicrosite ? null : <MobileAppTabBar />}
+      {standaloneMicrosite || evaluationMicrosite ? null : <MobileAppTabBar />}
     </>
   );
 }

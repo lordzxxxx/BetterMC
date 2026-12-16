@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { BarangaySearchCombo } from "./BarangaySearchCombo";
 import { EvalDropdown } from "./EvalDropdown";
 import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
-  Globe,
   Lock,
-  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
-import { barangayMicrosites } from "../barangayProfiles";
+import { barangayMicrosites, resolveBarangaySlug } from "../barangayProfiles";
 import {
   getPerformanceStatusLabel,
   getPerformanceTone,
@@ -110,7 +109,8 @@ export function BarangayEvaluationPage({
   embedded?: boolean;
 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialBarangay = searchParams.get("barangay") || "casisang";
+  const rawBarangayParam = (searchParams.get("barangay") || "").trim().toLowerCase();
+  const initialBarangay = (rawBarangayParam ? resolveBarangaySlug(rawBarangayParam) ?? rawBarangayParam : "casisang");
   const selectedBarangay = useMemo(
     () =>
       barangayMicrosites.find((b) => b.slug === initialBarangay) ??
@@ -118,7 +118,6 @@ export function BarangayEvaluationPage({
     [initialBarangay],
   );
 
-  const [barangayQuery, setBarangayQuery] = useState("");
   const [activeOfficeTab, setActiveOfficeTab] = useState<OfficeType>("barangay_government");
   const [sortBy, setSortBy] = useState<"newest" | "highest" | "lowest">("newest");
   const [loading, setLoading] = useState(true);
@@ -224,13 +223,15 @@ export function BarangayEvaluationPage({
 
   const selectBarangay = useCallback(
     (slug: string) => {
-      setSearchParams({ barangay: slug });
+      const next = new URLSearchParams(searchParams);
+      next.set("barangay", slug);
+      setSearchParams(next);
       setVerificationToken(null);
       setOtpVerificationId(null);
       setOtpPreviewHint(null);
       setOtpCode("");
     },
-    [setSearchParams],
+    [searchParams, setSearchParams],
   );
 
   const selectOfficeTab = useCallback((type: OfficeType) => {
@@ -238,13 +239,27 @@ export function BarangayEvaluationPage({
     setOfficeUnit(type === "sk" ? "sk_chairperson" : "barangay_captain");
   }, []);
 
-  const filteredBarangays = useMemo(() => {
-    const q = barangayQuery.trim().toLowerCase();
-    if (!q) return barangayMicrosites;
-    return barangayMicrosites.filter((b) =>
-      `${b.name} ${b.subdomainLabel}`.toLowerCase().includes(q),
-    );
-  }, [barangayQuery]);
+  const comboOptions = useMemo(() => {
+    const ratingBySlug = new Map<string, { sum: number; count: number }>();
+    for (const s of data?.summaries ?? []) {
+      if (s.reviewCount > 0 && s.averageRating !== null) {
+        const cur = ratingBySlug.get(s.barangaySlug) ?? { sum: 0, count: 0 };
+        cur.sum += s.averageRating * s.reviewCount;
+        cur.count += s.reviewCount;
+        ratingBySlug.set(s.barangaySlug, cur);
+      }
+    }
+    return barangayMicrosites.map((b) => {
+      const agg = ratingBySlug.get(b.slug);
+      return {
+        slug: b.slug,
+        name: b.name,
+        classification: b.classification,
+        averageRating: agg && agg.count > 0 ? agg.sum / agg.count : null,
+        reviewCount: agg?.count ?? 0,
+      };
+    });
+  }, [data]);
 
   const selectedSummaries = useMemo(() => {
     const all = data?.summaries ?? [];
@@ -527,7 +542,7 @@ export function BarangayEvaluationPage({
                   className="button primary eval-cta-btn eval-hero-primary-btn"
                   onClick={scrollToRatingForm}
                 >
-                  Rate your barangay
+                  Rate Barangay {selectedBarangay.name}
                 </button>
                 <Link
                   className="button secondary eval-cta-btn eval-hero-glass-btn"
@@ -536,15 +551,7 @@ export function BarangayEvaluationPage({
                   <ShieldCheck size={16} aria-hidden="true" />
                   Moderation Queue
                 </Link>
-                {standalone ? (
-                  <a
-                    className="button secondary eval-cta-btn eval-hero-glass-btn"
-                    href="https://www.bettermalaybalay.cloud"
-                  >
-                    <Globe size={16} aria-hidden="true" />
-                    Main BetterMC Portal
-                  </a>
-                ) : (
+                {standalone ? null : (
                   <a
                     className="button secondary eval-cta-btn eval-hero-glass-btn"
                     href={evaluationSubdomainUrlForBarangay(selectedBarangay.slug)}
@@ -584,32 +591,15 @@ export function BarangayEvaluationPage({
             </span>
           </div>
 
-          <div className="eval-selector-controls">
-            <label className="eval-search-field">
-              <span className="sr-only">Search barangays</span>
-              <Search size={18} aria-hidden="true" />
-              <input
-                type="search"
-                value={barangayQuery}
-                onChange={(e) => setBarangayQuery(e.target.value)}
-                placeholder="Filter 46 barangays (e.g. Casisang, Brgy 1, Sumpong)..."
-                aria-label="Filter barangays"
-              />
-            </label>
-
-            <div className="eval-select-field">
-              <EvalDropdown
-                ariaLabel="Select barangay"
-                value={selectedBarangay.slug}
-                onChange={(val) => selectBarangay(val)}
-                searchable
-                searchPlaceholder="Search 46 barangays..."
-                options={filteredBarangays.map((b) => ({
-                  value: b.slug,
-                  label: `${b.name} (${b.classification})`,
-                }))}
-              />
-            </div>
+          <div className="eval-selector-controls eval-selector-controls-single">
+            <BarangaySearchCombo
+              value={selectedBarangay.slug}
+              options={comboOptions}
+              onChange={(slug) => selectBarangay(slug)}
+              label="Search your barangay"
+              hint="Type a barangay name (e.g. Casisang, Brgy 1, Sumpong) or click to browse all 46"
+              placeholder="Search your barangay (e.g. Casisang, Sumpong, Brgy 1)..."
+            />
           </div>
         </section>
 
