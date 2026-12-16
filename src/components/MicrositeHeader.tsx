@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { MAIN_BETTERMC_URL } from "../governmentOffices";
+import { useScrollRevealHeader } from "../hooks/useScrollRevealHeader";
 import { type MicrositeHeaderContext } from "../micrositeContext";
 
 type SectionNavLink = {
@@ -80,7 +81,11 @@ export function MicrositeHeader({ context }: { context: MicrositeHeaderContext }
   const headerRef = useRef<HTMLElement>(null);
   const desktopNavRef = useRef<HTMLElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const { isHidden: isHeaderHidden, isScrolled: isHeaderScrolled } = useScrollRevealHeader({
+    locked: menuOpen,
+    routeKey: `${pathname}${search}`,
+  });
   const meta = useMemo(() => resolveHeaderMeta(context), [context]);
   const [activeSectionId, setActiveSectionId] = useState<string>(
     () => meta.sectionLinks[0]?.id ?? "",
@@ -179,7 +184,12 @@ export function MicrositeHeader({ context }: { context: MicrositeHeaderContext }
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <header ref={headerRef} className="microsite-header" data-microsite-kind={context.kind}>
+      <header
+        ref={headerRef}
+        className={`microsite-header${isHeaderScrolled ? " is-scrolled" : ""}${isHeaderHidden ? " is-scroll-hidden" : ""}`}
+        data-microsite-kind={context.kind}
+        data-scroll-hidden={isHeaderHidden ? "true" : "false"}
+      >
         <div className="container microsite-header-inner">
           <a
             className="microsite-brand"

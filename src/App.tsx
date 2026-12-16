@@ -129,6 +129,7 @@ import {
   MAIN_BETTERMC_PORTAL,
   type BarangayMicrositeProfile,
 } from "./barangayProfiles";
+import { useScrollRevealHeader } from "./hooks/useScrollRevealHeader";
 import {
   governmentOffices,
   governmentOfficeBySlug,
@@ -633,6 +634,10 @@ function Header() {
   const headerRef = useRef<HTMLElement>(null);
   const pageAccessRef = useRef<HTMLDivElement>(null);
   const { pathname, search } = useLocation();
+  const { isHidden: isHeaderHidden, isScrolled: isHeaderScrolled } = useScrollRevealHeader({
+    locked: open || pagesOpen,
+    routeKey: `${pathname}${search}`,
+  });
 
   useEffect(() => {
     if (!open && !pagesOpen) return;
@@ -687,7 +692,11 @@ function Header() {
           <MalaybalayClock />
         </div>
       </div>
-      <header ref={headerRef} className="site-header">
+      <header
+        ref={headerRef}
+        className={`site-header${isHeaderScrolled ? " is-scrolled" : ""}${isHeaderHidden ? " is-scroll-hidden" : ""}`}
+        data-scroll-hidden={isHeaderHidden ? "true" : "false"}
+      >
         <div className="container header-inner">
           <Brand title="Uswag Malaybalay" subtitle="" />
           <nav className="desktop-nav" aria-label="Primary navigation">
