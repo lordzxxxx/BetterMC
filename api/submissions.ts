@@ -17,7 +17,7 @@ const DAILY_EMAIL_SAFETY_CAP = 80
 const DEVICE_COOKIE_NAME = 'bmc_device_id'
 const DEVICE_ID_REGEX = /^[a-f0-9-]{16,64}$/i
 const ABUSIVE_BOT_UA_REGEX =
-  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei)\b/i
+  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei|burpsuite|ffuf|feroxbuster|wfuzz|commix|whatweb|nessus|openvas|metasploit)\b/i
 
 const ipLimiter = new SlidingWindowRateLimiter(RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS)
 const deviceLimiter = new SlidingWindowRateLimiter(RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS)
@@ -117,7 +117,7 @@ function isAllowedOrigin(request: Request): boolean {
       host.endsWith('.bettermc.ph') ||
       host === 'localhost' ||
       host.endsWith('.localhost') ||
-      /^(bettermc|bettermalaybalay)(-[a-z0-9-]+)?\.vercel\.app$/.test(host)
+      /^(bettermc|bettermalaybalay|better-mc)(-[a-z0-9-]+)?\.vercel\.app$/.test(host)
     ) {
       return true
     }
@@ -157,6 +157,8 @@ function checkRateLimit(request: Request): {
   setCookieHeader?: string
 } {
   const ip =
+    request.headers.get('cf-connecting-ip')?.trim() ||
+    request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
     request.headers.get('x-real-ip')?.trim() ||
     'unknown'

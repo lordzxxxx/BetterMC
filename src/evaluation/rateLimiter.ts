@@ -26,6 +26,16 @@ export class SlidingWindowRateLimiter {
         this.buckets.set(k, fresh);
       }
     }
+    // Hard cap against distributed IP/key floods where all keys are still active: evict oldest entries
+    if (this.buckets.size >= MAX_TRACKED_KEYS) {
+      const overflow = this.buckets.size - Math.floor(MAX_TRACKED_KEYS * 0.85);
+      let removed = 0;
+      for (const k of this.buckets.keys()) {
+        this.buckets.delete(k);
+        removed += 1;
+        if (removed >= overflow) break;
+      }
+    }
   }
 
   check(key: string, now = Date.now()): RateLimitCheckResult {

@@ -1,6 +1,10 @@
 import { barangayMicrositeBySlug, barangayMicrosites } from "../../src/barangayProfiles.js";
 import { aggregateOfficePerformance } from "../../src/evaluation/aggregation.js";
-import { hashIdentifier, sanitizeCommentText } from "../../src/evaluation/screening.js";
+import {
+  hashIdentifier,
+  sanitizeCommentText,
+  screenEvaluationComment,
+} from "../../src/evaluation/screening.js";
 import {
   getCurrentPeriodKey,
   submitRightOfReplySchema,
@@ -17,6 +21,7 @@ import {
   isAuthorizedOfficeReply,
   isJsonContentType,
   jsonResponse,
+  officeAuthFailureLimiter,
   readBoundedJson,
   replySubmissionLimiter,
   resolveDeviceIdentity,
@@ -44,6 +49,17 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!isAuthorizedOfficeReply(request)) {
+    const failCheck = officeAuthFailureLimiter.check(`office-fail:${getClientIp(request)}`);
+    if (!failCheck.allowed) {
+      return jsonResponse(
+        {
+          message: `Too many failed office authorization attempts. Try again in ${formatRetryMinutes(failCheck.retryAfterSec)}.`,
+          retryAfterSec: failCheck.retryAfterSec,
+        },
+        429,
+        { "retry-after": String(failCheck.retryAfterSec) },
+      );
+    }
     return jsonResponse(
       { message: "Office reply authorization token is required." },
       401,
@@ -124,6 +140,18 @@ export async function POST(request: Request): Promise<Response> {
           "Right of reply is available to offices flagged as low-rated or needing attention.",
       },
       403,
+    );
+  }
+
+  const explanationScreen = screenEvaluationComment({ comment: data.explanation });
+  const planScreen = screenEvaluationComment({ comment: data.improvementPlan });
+  if (explanationScreen.blocked || planScreen.blocked) {
+    const flag =
+      explanationScreen.flags.find((f) => f.severity === "block") ??
+      planScreen.flags.find((f) => f.severity === "block");
+    return jsonResponse(
+      { message: flag?.message ?? "Official reply violates safety or privacy guidelines." },
+      422,
     );
   }
 

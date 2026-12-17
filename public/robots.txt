@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /evaluations/admin
+Disallow: /admin
 
 Sitemap: https://www.bettermalaybalay.cloud/sitemap.xml

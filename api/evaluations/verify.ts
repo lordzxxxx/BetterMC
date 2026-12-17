@@ -4,6 +4,7 @@ import { hashIdentifier } from "../../src/evaluation/screening.js";
 import { verificationRequestSchema } from "../../src/evaluation/types.js";
 import {
   BodyTooLargeError,
+  captchaIssueLimiter,
   formatRetryMinutes,
   getClientIp,
   getHashSalt,
@@ -41,10 +42,37 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const salt = getHashSalt();
-  const device = await resolveDeviceIdentity(request, salt);
+  const [ipHash, device] = await Promise.all([
+    hashIdentifier(getClientIp(request), salt),
+    resolveDeviceIdentity(request, salt),
+  ]);
   const cookieHeader = device.setCookieHeader
     ? { "set-cookie": device.setCookieHeader }
     : undefined;
+
+  // Throttle CAPTCHA generation to prevent automated CPU/invocation floods
+  const capIpCheck = captchaIssueLimiter.check(ipHash);
+  if (!capIpCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Too many security code requests. Please try again in ${formatRetryMinutes(capIpCheck.retryAfterSec)}.`,
+        retryAfterSec: capIpCheck.retryAfterSec,
+      },
+      429,
+      { ...cookieHeader, "retry-after": String(capIpCheck.retryAfterSec) },
+    );
+  }
+  const capDevCheck = captchaIssueLimiter.check(`dev:${device.deviceHash}`);
+  if (!capDevCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Too many security code requests from this device. Please try again in ${formatRetryMinutes(capDevCheck.retryAfterSec)}.`,
+        retryAfterSec: capDevCheck.retryAfterSec,
+      },
+      429,
+      { ...cookieHeader, "retry-after": String(capDevCheck.retryAfterSec) },
+    );
+  }
 
   const { code, imageDataUri } = createCaptchaChallenge();
   const challengeId = `cap-${globalThis.crypto.randomUUID()}`;
@@ -86,7 +114,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isAllowedEvaluationOrigin(request)) {
+  if (!isAllowedEvaluationOrigin(request, { requireBrowserOrigin: true })) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
   }
   if (isAbusiveBotUserAgent(request)) {
@@ -139,6 +167,20 @@ export async function POST(request: Request): Promise<Response> {
   if (!challengeClaims || challengeClaims.barangaySlug !== barangay.slug) {
     return jsonResponse(
       { message: "Security code expired or invalid. Refresh the code and try again." },
+      400,
+      cookieHeader,
+    );
+  }
+
+  // Reject impossible future timestamps or sub-second bot submissions in deployed environments
+  const elapsedMs = Date.now() - challengeClaims.iat;
+  if (
+    elapsedMs < -5_000 ||
+    ((process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview") &&
+      elapsedMs < 800)
+  ) {
+    return jsonResponse(
+      { message: "Please take a moment to review the security code and try again." },
       400,
       cookieHeader,
     );

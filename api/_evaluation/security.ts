@@ -6,7 +6,7 @@ export const DEVICE_COOKIE_NAME = "bmc_device_id";
 export const FIFTEEN_MINUTES_MS = 15 * 60 * 1_000;
 const DEVICE_ID_REGEX = /^[a-f0-9-]{16,64}$/i;
 const ABUSIVE_BOT_UA_REGEX =
-  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei)\b/i;
+  /\b(sqlmap|nikto|masscan|nmap|scrapy|zgrab|dirbuster|gobuster|wpscan|acunetix|hydra|nuclei|burpsuite|ffuf|feroxbuster|wfuzz|commix|whatweb|nessus|openvas|metasploit)\b/i;
 
 export function jsonResponse(
   body: unknown,
@@ -19,7 +19,9 @@ export function jsonResponse(
       "cache-control": "no-store",
       "content-type": "application/json; charset=utf-8",
       "cross-origin-resource-policy": "same-origin",
+      "vary": "Origin",
       "x-content-type-options": "nosniff",
+      "x-robots-tag": "noindex, nofollow",
       ...extraHeaders,
     },
   });
@@ -134,11 +136,20 @@ export async function readBoundedJson(request: Request): Promise<unknown> {
   return JSON.parse(raw);
 }
 
-export function isAllowedEvaluationOrigin(request: Request): boolean {
+export function isAllowedEvaluationOrigin(
+  request: Request,
+  options: { requireBrowserOrigin?: boolean } = {},
+): boolean {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite === "cross-site") return false;
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  if (!origin) {
+    if (options.requireBrowserOrigin && process.env.VERCEL_ENV === "production") {
+      // Allow same-origin browser requests even if a proxy strips Origin, and explicit Bearer auth tools
+      return fetchSite === "same-origin" || Boolean(request.headers.get("authorization"));
+    }
+    return true;
+  }
   try {
     const originUrl = new URL(origin);
     const requestUrl = new URL(request.url);
@@ -168,9 +179,12 @@ export function getHashSalt(): string {
 }
 
 export function getClientIp(request: Request): string {
+  // Prefer trusted platform-injected edge headers that cannot be spoofed by clients
   return (
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() ||
     request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
     "127.0.0.1"
   );
 }
@@ -185,7 +199,11 @@ export const deviceFingerprintLimiter = new SlidingWindowRateLimiter(FIFTEEN_MIN
 export const ipSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
 export const userSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
 export const verificationLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 4);
+export const captchaIssueLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 20);
 export const replySubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);
+export const adminAuthFailureLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 5);
+export const officeAuthFailureLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 5);
+export const publicReadLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 120);
 
 export function clearAllEvaluationLimiters(): void {
   deviceSubmissionLimiter.clear();
@@ -193,7 +211,11 @@ export function clearAllEvaluationLimiters(): void {
   ipSubmissionLimiter.clear();
   userSubmissionLimiter.clear();
   verificationLimiter.clear();
+  captchaIssueLimiter.clear();
   replySubmissionLimiter.clear();
+  adminAuthFailureLimiter.clear();
+  officeAuthFailureLimiter.clear();
+  publicReadLimiter.clear();
 }
 
 async function hmacSign(payload: string, secret: string): Promise<string> {
@@ -215,10 +237,12 @@ async function hmacSign(payload: string, secret: string): Promise<string> {
 }
 
 export function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
   }
   return diff === 0;
 }

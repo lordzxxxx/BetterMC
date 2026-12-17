@@ -8,10 +8,14 @@ import { isAutoApproveSafeEnabled } from "../_evaluation/aiModeration.js";
 import { sendModerationDecisionToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
+  adminAuthFailureLimiter,
+  formatRetryMinutes,
   getClientIp,
   getHashSalt,
+  isAbusiveBotUserAgent,
   isAllowedEvaluationOrigin,
   isAuthorizedAdmin,
+  isJsonContentType,
   jsonResponse,
   readBoundedJson,
 } from "../_evaluation/security.js";
@@ -21,11 +25,36 @@ export const config = {
   runtime: "edge",
 };
 
-export async function GET(request: Request): Promise<Response> {
-  const auth = isAuthorizedAdmin(request);
-  if (!auth.authorized || auth.role !== "admin") {
-    return jsonResponse({ message: "Admin authentication required." }, 401);
+async function checkAdminAccess(request: Request): Promise<Response | null> {
+  if (!isAllowedEvaluationOrigin(request)) {
+    return jsonResponse({ message: "Origin not permitted." }, 403);
   }
+  if (isAbusiveBotUserAgent(request)) {
+    return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
+  }
+  const auth = isAuthorizedAdmin(request);
+  if (auth.authorized && auth.role === "admin") {
+    return null;
+  }
+  const ip = getClientIp(request);
+  const ipKey = `admin-fail:${ip}`;
+  const failCheck = adminAuthFailureLimiter.check(ipKey);
+  if (!failCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Too many failed admin authentication attempts. Try again in ${formatRetryMinutes(failCheck.retryAfterSec)}.`,
+        retryAfterSec: failCheck.retryAfterSec,
+      },
+      429,
+      { "retry-after": String(failCheck.retryAfterSec) },
+    );
+  }
+  return jsonResponse({ message: "Admin authentication required." }, 401);
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const denied = await checkAdminAccess(request);
+  if (denied) return denied;
 
   return jsonResponse({
     ok: true,
@@ -37,13 +66,10 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  if (!isAllowedEvaluationOrigin(request)) {
-    return jsonResponse({ message: "Origin not permitted." }, 403);
-  }
-
-  const auth = isAuthorizedAdmin(request);
-  if (!auth.authorized || auth.role !== "admin") {
-    return jsonResponse({ message: "Admin authentication required." }, 401);
+  const denied = await checkAdminAccess(request);
+  if (denied) return denied;
+  if (!isJsonContentType(request)) {
+    return jsonResponse({ message: "Expected an application/json request." }, 415);
   }
 
   let body: unknown;

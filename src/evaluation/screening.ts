@@ -21,13 +21,18 @@ export function formatAnonymousLabel(residentHash: string): string {
 }
 
 /**
- * Strips control characters and normalizes whitespace before storage/display.
+ * Strips invisible/zero-width Unicode bypass characters, control characters,
+ * and normalizes whitespace before screening, storage, or display.
  */
 export function sanitizeCommentText(input: string): string {
+  const withoutInvisible = input.replace(
+    /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,
+    "",
+  );
   let cleaned = "";
-  for (let i = 0; i < input.length; i++) {
-    const code = input.charCodeAt(i);
-    cleaned += code <= 31 || code === 127 ? " " : input[i];
+  for (let i = 0; i < withoutInvisible.length; i++) {
+    const code = withoutInvisible.charCodeAt(i);
+    cleaned += code <= 31 || code === 127 ? " " : withoutInvisible[i];
   }
   return cleaned.replace(/\s+/g, " ").trim();
 }
@@ -40,9 +45,12 @@ const PHONE_PATTERNS = [
 ];
 
 const XSS_OR_INJECTION_PATTERNS = [
-  /<\s*\/?\s*(?:script|iframe|object|embed|svg|img|a|style|link|meta)\b/i,
-  /\b(?:javascript|vbscript|data:text\/html)\s*:/i,
-  /\bon(?:error|load|click|mouseover|focus)\s*=/i,
+  /<\s*\/?\s*[a-z][^>]*>/i,
+  /<\s*\/?\s*(?:script|iframe|object|embed|svg|img|a|style|link|meta|form|input|base|math)\b/i,
+  /\b(?:javascript|vbscript|data)\s*:/i,
+  /\bon[a-z]{3,20}\s*=/i,
+  /\bexpression\s*\(/i,
+  /\{\{[\s\S]*?\}\}|\$\{[\s\S]*?\}/,
 ];
 
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
@@ -141,10 +149,10 @@ const THREAT_TERMS = [
   "banta",
 ];
 
-// Trolling / harassment / spam indicators
+// Trolling / harassment / spam / Philippine phishing indicators
 const SPAM_PATTERNS = [
   /(.)\1{5,}/i, // e.g., aaaaaaa or !!!!!!!
-  /\b(?:buy now|free money|crypto|casino|betting|loan now|click here|pm me|dm me)\b/i,
+  /\b(?:buy now|free money|crypto|casino|betting|loan now|click here|pm me|dm me|gcash\s+free|free\s+gcash|scatter|online\s+sabong|e-?sabong|color\s+game|jili|pogo|earn\s+from\s+home|work\s+from\s+home\s+daily|bit\.ly|tinyurl\.com|tinyurl|t\.co|wa\.me)\b/i,
 ];
 
 function escapeRegExp(value: string): string {

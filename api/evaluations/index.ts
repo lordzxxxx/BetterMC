@@ -33,6 +33,7 @@ import {
   isAllowedEvaluationOrigin,
   isJsonContentType,
   jsonResponse,
+  publicReadLimiter,
   readBoundedJson,
   resolveDeviceIdentity,
   userSubmissionLimiter,
@@ -59,6 +60,21 @@ function toPublicComment(record: StoredEvaluationRecord): PublicEvaluationCommen
 }
 
 export async function GET(request: Request): Promise<Response> {
+  if (isAbusiveBotUserAgent(request)) {
+    return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
+  }
+  const readCheck = publicReadLimiter.check(`read:${getClientIp(request)}`);
+  if (!readCheck.allowed) {
+    return jsonResponse(
+      {
+        message: `Too many requests. Please try again in ${formatRetryMinutes(readCheck.retryAfterSec)}.`,
+        retryAfterSec: readCheck.retryAfterSec,
+      },
+      429,
+      { "retry-after": String(readCheck.retryAfterSec) },
+    );
+  }
+
   const url = new URL(request.url);
   const barangayFilter = url.searchParams.get("barangay")?.trim().toLowerCase() || "";
   const officeTypeFilter = url.searchParams.get("officeType")?.trim().toLowerCase() || "";
@@ -128,7 +144,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isAllowedEvaluationOrigin(request)) {
+  if (!isAllowedEvaluationOrigin(request, { requireBrowserOrigin: true })) {
     return jsonResponse({ message: "Origin not permitted." }, 403);
   }
   if (isAbusiveBotUserAgent(request)) {

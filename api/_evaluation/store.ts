@@ -121,6 +121,23 @@ class InMemoryEvaluationStore {
   }
 
   saveChallenge(challenge: VerificationChallenge): void {
+    const now = Date.now();
+    if (this.verifications.size >= 1_500) {
+      for (const [id, entry] of this.verifications.entries()) {
+        if (entry.expiresAt < now || entry.usedAt !== null) {
+          this.verifications.delete(id);
+        }
+      }
+      if (this.verifications.size >= 2_000) {
+        const overflow = this.verifications.size - 1_500;
+        let removed = 0;
+        for (const id of this.verifications.keys()) {
+          this.verifications.delete(id);
+          removed += 1;
+          if (removed >= overflow) break;
+        }
+      }
+    }
     this.verifications.set(challenge.id, challenge);
   }
 
@@ -146,6 +163,9 @@ class InMemoryEvaluationStore {
 
   logAudit(entry: AuditLogEntry): void {
     this.auditLogs.unshift(entry);
+    if (this.auditLogs.length > 500) {
+      this.auditLogs.length = 500;
+    }
   }
 }
 
