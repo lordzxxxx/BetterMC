@@ -1007,7 +1007,7 @@ export function BarangayEvaluationPage({
                       aria-invalid={Boolean(verifyError)}
                       value={purokArea}
                       onChange={(e) => setPurokArea(e.target.value)}
-                      placeholder="e.g. Purok 3, Sitio Kalabugao, or Zone 2"
+                      placeholder="e.g. Purok 3 or Zone 2"
                     />
                   </div>
 
