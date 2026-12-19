@@ -8,7 +8,9 @@ import { isAutoApproveSafeEnabled } from "../_evaluation/aiModeration.js";
 import { sendModerationDecisionToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
+  FIFTEEN_MINUTES_MS,
   adminAuthFailureLimiter,
+  checkSharedRateLimit,
   formatRetryMinutes,
   getClientIp,
   getHashSalt,
@@ -38,7 +40,13 @@ async function checkAdminAccess(request: Request): Promise<Response | null> {
   }
   const ip = getClientIp(request);
   const ipKey = `admin-fail:${ip}`;
-  const failCheck = adminAuthFailureLimiter.check(ipKey);
+  const failCheck = await checkSharedRateLimit(
+    adminAuthFailureLimiter,
+    "admin-auth",
+    ipKey,
+    FIFTEEN_MINUTES_MS,
+    5,
+  );
   if (!failCheck.allowed) {
     return jsonResponse(
       {
@@ -56,12 +64,19 @@ export async function GET(request: Request): Promise<Response> {
   const denied = await checkAdminAccess(request);
   if (denied) return denied;
 
+  const [evaluations, replies, auditLogs] = await Promise.all([
+    evaluationStore.listEvaluations(),
+    evaluationStore.listReplies(),
+    evaluationStore.listAuditLogs(50),
+  ]);
+
   return jsonResponse({
     ok: true,
+    storageMode: evaluationStore.isPersistent() ? "supabase" : "memory",
     autoApproveSafeEnabled: isAutoApproveSafeEnabled(),
-    evaluations: evaluationStore.listEvaluations(),
-    replies: evaluationStore.listReplies(),
-    auditLogs: evaluationStore.auditLogs.slice(0, 50),
+    evaluations,
+    replies,
+    auditLogs,
   });
 }
 
@@ -115,7 +130,7 @@ export async function PATCH(request: Request): Promise<Response> {
     const nextStatus =
       action === "approve" ? "approved" : action === "reject" ? "rejected" : undefined;
     const sanitizedReason = reason ? sanitizeCommentText(reason) : undefined;
-    const updated = evaluationStore.updateEvaluation(id, {
+    const updated = await evaluationStore.updateEvaluation(id, {
       ...(nextStatus ? { status: nextStatus, moderatedBy: "admin", moderatedAt: nowIso } : {}),
       ...(action === "reject" && sanitizedReason ? { rejectionReason: sanitizedReason } : {}),
       ...(action === "approve" ? { rejectionReason: null } : {}),
@@ -126,7 +141,7 @@ export async function PATCH(request: Request): Promise<Response> {
       return jsonResponse({ message: "Evaluation record not found." }, 404);
     }
 
-    evaluationStore.logAudit({
+    await evaluationStore.logAudit({
       id: `audit-${globalThis.crypto.randomUUID()}`,
       actorHash,
       actorRole: "admin",
@@ -158,7 +173,7 @@ export async function PATCH(request: Request): Promise<Response> {
   const nextReplyStatus =
     action === "approve" ? "approved" : action === "reject" ? "rejected" : undefined;
   const sanitizedReplyReason = reason ? sanitizeCommentText(reason) : undefined;
-  const updatedReply = evaluationStore.updateReply(id, {
+  const updatedReply = await evaluationStore.updateReply(id, {
     ...(nextReplyStatus
       ? { status: nextReplyStatus, moderatedBy: "admin", moderatedAt: nowIso }
       : {}),
@@ -175,7 +190,7 @@ export async function PATCH(request: Request): Promise<Response> {
     return jsonResponse({ message: "Reply record not found." }, 404);
   }
 
-  evaluationStore.logAudit({
+  await evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash,
     actorRole: "admin",

@@ -84,6 +84,9 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     delete process.env.RESEND_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.EVALUATION_EMAIL_NOTIFICATIONS_ENABLED;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SECRET_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
   afterEach(() => {
@@ -233,7 +236,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
   });
 
   it("enforces right-of-reply permissions and admin approval before publishing", async () => {
-    evaluationStore.addEvaluation({
+    await evaluationStore.addEvaluation({
       id: "eval-test-sumpong-low-1",
       barangaySlug: "sumpong",
       officeType: "barangay_government",

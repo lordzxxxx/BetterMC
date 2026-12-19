@@ -25,6 +25,9 @@ describe("Security hardening & anti-abuse defenses", () => {
     };
     delete process.env.VERCEL_ENV;
     delete process.env.EVALUATION_HASH_SALT;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SECRET_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
   afterEach(() => {
@@ -154,7 +157,7 @@ describe("Security hardening & anti-abuse defenses", () => {
   });
 
   it("blocks unsafe/XSS official right-of-reply submissions and locks out brute-force office auth", async () => {
-    evaluationStore.addEvaluation({
+    await evaluationStore.addEvaluation({
       id: "eval-sec-low",
       barangaySlug: "sumpong",
       officeType: "barangay_government",

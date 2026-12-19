@@ -1,4 +1,9 @@
 import { hashIdentifier } from "../../src/evaluation/screening.js";
+import {
+  SlidingWindowRateLimiter,
+  type RateLimitCheckResult,
+} from "../../src/evaluation/rateLimiter.js";
+import { getSupabaseConfig, supabaseRest } from "./supabaseClient.js";
 
 const MAX_BODY_BYTES = 24_576;
 const DEFAULT_DEV_SALT = "bettermc-local-eval-salt-change-in-production";
@@ -189,9 +194,44 @@ export function getClientIp(request: Request): string {
   );
 }
 
-import { SlidingWindowRateLimiter } from "../../src/evaluation/rateLimiter.js";
-
 export { SlidingWindowRateLimiter };
+
+/**
+ * Checks a sliding-window rate limit using Supabase's atomic Postgres RPC when configured,
+ * falling back to the local SlidingWindowRateLimiter in tests or on transient network errors.
+ */
+export async function checkSharedRateLimit(
+  localLimiter: SlidingWindowRateLimiter,
+  bucketPrefix: string,
+  key: string,
+  windowMs: number,
+  maxRequests: number,
+): Promise<RateLimitCheckResult> {
+  if (getSupabaseConfig()) {
+    try {
+      const rows = await supabaseRest<
+        Array<{ allowed: boolean; retry_after_sec: number; remaining: number }>
+      >("rpc/check_evaluation_rate_limit", {
+        method: "POST",
+        body: {
+          p_bucket_key: `${bucketPrefix}:${key}`,
+          p_window_ms: windowMs,
+          p_max_requests: maxRequests,
+        },
+      });
+      if (rows && rows[0]) {
+        return {
+          allowed: Boolean(rows[0].allowed),
+          retryAfterSec: Number(rows[0].retry_after_sec ?? 0),
+          remaining: Number(rows[0].remaining ?? 0),
+        };
+      }
+    } catch {
+      // Fall through to local limiter so rate limiting never fails open
+    }
+  }
+  return localLimiter.check(key);
+}
 
 // Strict anti-spam / anti-bot rate limits: max 2 reviews per 15 minutes per device, IP, and resident
 export const deviceSubmissionLimiter = new SlidingWindowRateLimiter(FIFTEEN_MINUTES_MS, 2);

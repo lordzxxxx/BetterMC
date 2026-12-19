@@ -12,6 +12,8 @@ import {
 } from "../../src/evaluation/types.js";
 import {
   BodyTooLargeError,
+  FIFTEEN_MINUTES_MS,
+  checkSharedRateLimit,
   formatRetryMinutes,
   getClientIp,
   getExpectedOfficeToken,
@@ -49,7 +51,13 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (!isAuthorizedOfficeReply(request)) {
-    const failCheck = officeAuthFailureLimiter.check(`office-fail:${getClientIp(request)}`);
+    const failCheck = await checkSharedRateLimit(
+      officeAuthFailureLimiter,
+      "office-auth",
+      `office-fail:${getClientIp(request)}`,
+      FIFTEEN_MINUTES_MS,
+      5,
+    );
     if (!failCheck.allowed) {
       return jsonResponse(
         {
@@ -75,7 +83,13 @@ export async function POST(request: Request): Promise<Response> {
     ? { "set-cookie": device.setCookieHeader }
     : undefined;
 
-  const ipCheck = replySubmissionLimiter.check(ipHash);
+  const ipCheck = await checkSharedRateLimit(
+    replySubmissionLimiter,
+    "reply-ip",
+    ipHash,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!ipCheck.allowed) {
     return jsonResponse(
       {
@@ -86,7 +100,13 @@ export async function POST(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
     );
   }
-  const devCheck = replySubmissionLimiter.check(`dev:${device.deviceHash}`);
+  const devCheck = await checkSharedRateLimit(
+    replySubmissionLimiter,
+    "reply-dev",
+    `dev:${device.deviceHash}`,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!devCheck.allowed) {
     return jsonResponse(
       {
@@ -126,9 +146,10 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ message: "Unknown barangay selected." }, 404);
   }
 
+  const allEvals = await evaluationStore.listEvaluations();
   const summaries = aggregateOfficePerformance(
     barangayMicrosites.map((b) => ({ slug: b.slug, name: b.name })),
-    evaluationStore.listEvaluations(),
+    allEvals,
   );
   const officeSummary = summaries.find(
     (s) => s.barangaySlug === barangay.slug && s.officeType === data.officeType,
@@ -176,8 +197,8 @@ export async function POST(request: Request): Promise<Response> {
     originUrl: new URL(request.url).origin,
   });
 
-  evaluationStore.addReply(reply);
-  evaluationStore.logAudit({
+  await evaluationStore.addReply(reply);
+  await evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash: ipHash,
     actorRole: data.officeType,

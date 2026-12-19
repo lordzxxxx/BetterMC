@@ -23,6 +23,8 @@ import { isAutoApproveSafeEnabled, screenWithClaude } from "../_evaluation/aiMod
 import { sendEvaluationToBetterMcInbox } from "../_evaluation/emailNotify.js";
 import {
   BodyTooLargeError,
+  FIFTEEN_MINUTES_MS,
+  checkSharedRateLimit,
   deviceFingerprintLimiter,
   deviceSubmissionLimiter,
   formatRetryMinutes,
@@ -40,6 +42,7 @@ import {
   verifyResidentVerificationToken,
 } from "../_evaluation/security.js";
 import { evaluationStore } from "../_evaluation/store.js";
+import { SupabaseHttpError } from "../_evaluation/supabaseClient.js";
 
 export const config = {
   runtime: "edge",
@@ -63,7 +66,13 @@ export async function GET(request: Request): Promise<Response> {
   if (isAbusiveBotUserAgent(request)) {
     return jsonResponse({ message: "Automated scanner requests are not permitted." }, 403);
   }
-  const readCheck = publicReadLimiter.check(`read:${getClientIp(request)}`);
+  const readCheck = await checkSharedRateLimit(
+    publicReadLimiter,
+    "read",
+    getClientIp(request),
+    FIFTEEN_MINUTES_MS,
+    120,
+  );
   if (!readCheck.allowed) {
     return jsonResponse(
       {
@@ -80,7 +89,10 @@ export async function GET(request: Request): Promise<Response> {
   const officeTypeFilter = url.searchParams.get("officeType")?.trim().toLowerCase() || "";
   const sort = url.searchParams.get("sort")?.trim().toLowerCase() || "newest";
 
-  const allEvaluations = evaluationStore.listEvaluations();
+  const [allEvaluations, rawApprovedReplies] = await Promise.all([
+    evaluationStore.listEvaluations(),
+    evaluationStore.listReplies({ status: "approved", barangaySlug: barangayFilter || undefined }),
+  ]);
   const directoryRefs = barangayMicrosites.map((b) => ({ slug: b.slug, name: b.name }));
   const summaries = aggregateOfficePerformance(directoryRefs, allEvaluations);
 
@@ -103,8 +115,7 @@ export async function GET(request: Request): Promise<Response> {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
-  const approvedReplies: PublicRightOfReply[] = evaluationStore
-    .listReplies({ status: "approved", barangaySlug: barangayFilter || undefined })
+  const approvedReplies: PublicRightOfReply[] = rawApprovedReplies
     .filter(
       (r) =>
         !(officeTypeFilter === "sk" || officeTypeFilter === "barangay_government") ||
@@ -223,7 +234,13 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  const deviceCheck = deviceSubmissionLimiter.check(device.deviceHash);
+  const deviceCheck = await checkSharedRateLimit(
+    deviceSubmissionLimiter,
+    "submit-dev",
+    device.deviceHash,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!deviceCheck.allowed) {
     return jsonResponse(
       {
@@ -234,7 +251,13 @@ export async function POST(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(deviceCheck.retryAfterSec) },
     );
   }
-  const fpCheck = deviceFingerprintLimiter.check(device.fingerprintHash);
+  const fpCheck = await checkSharedRateLimit(
+    deviceFingerprintLimiter,
+    "submit-fp",
+    device.fingerprintHash,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!fpCheck.allowed) {
     return jsonResponse(
       {
@@ -245,7 +268,13 @@ export async function POST(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(fpCheck.retryAfterSec) },
     );
   }
-  const ipCheck = ipSubmissionLimiter.check(ipHash);
+  const ipCheck = await checkSharedRateLimit(
+    ipSubmissionLimiter,
+    "submit-ip",
+    ipHash,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!ipCheck.allowed) {
     return jsonResponse(
       {
@@ -256,7 +285,13 @@ export async function POST(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
     );
   }
-  const userCheck = userSubmissionLimiter.check(claims.residentHash);
+  const userCheck = await checkSharedRateLimit(
+    userSubmissionLimiter,
+    "submit-user",
+    claims.residentHash,
+    FIFTEEN_MINUTES_MS,
+    2,
+  );
   if (!userCheck.allowed) {
     return jsonResponse(
       {
@@ -272,7 +307,7 @@ export async function POST(request: Request): Promise<Response> {
   const periodKey = getCurrentPeriodKey();
 
   if (
-    evaluationStore.hasResidentRatedInPeriod(
+    await evaluationStore.hasResidentRatedInPeriod(
       claims.residentHash,
       barangay.slug,
       officeType,
@@ -289,7 +324,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const roster = barangayRosterBySlug.get(barangay.slug);
   const knownOfficialNames = roster ? roster.officials.map((o) => o.name) : [];
-  const recentComments = evaluationStore.getRecentCommentsForBarangay(barangay.slug);
+  const recentComments = await evaluationStore.getRecentCommentsForBarangay(barangay.slug);
 
   const screening = screenEvaluationComment({
     comment: data.comment,
@@ -355,8 +390,20 @@ export async function POST(request: Request): Promise<Response> {
   });
   record.emailDispatched = emailResult.dispatched;
 
-  evaluationStore.addEvaluation(record);
-  evaluationStore.logAudit({
+  try {
+    await evaluationStore.addEvaluation(record);
+  } catch (error) {
+    if (error instanceof SupabaseHttpError && (error.status === 409 || error.code === "23505")) {
+      return jsonResponse(
+        {
+          message: `You have already submitted an evaluation for ${barangay.name} (${officeType === "sk" ? "SK" : "Barangay Government"}) in ${periodKey}.`,
+        },
+        409,
+      );
+    }
+    throw error;
+  }
+  await evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash: claims.residentHash,
     actorRole: "resident",

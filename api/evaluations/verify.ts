@@ -4,7 +4,9 @@ import { hashIdentifier } from "../../src/evaluation/screening.js";
 import { verificationRequestSchema } from "../../src/evaluation/types.js";
 import {
   BodyTooLargeError,
+  FIFTEEN_MINUTES_MS,
   captchaIssueLimiter,
+  checkSharedRateLimit,
   formatRetryMinutes,
   getClientIp,
   getHashSalt,
@@ -51,7 +53,13 @@ export async function GET(request: Request): Promise<Response> {
     : undefined;
 
   // Throttle CAPTCHA generation to prevent automated CPU/invocation floods
-  const capIpCheck = captchaIssueLimiter.check(ipHash);
+  const capIpCheck = await checkSharedRateLimit(
+    captchaIssueLimiter,
+    "cap-ip",
+    ipHash,
+    FIFTEEN_MINUTES_MS,
+    20,
+  );
   if (!capIpCheck.allowed) {
     return jsonResponse(
       {
@@ -62,7 +70,13 @@ export async function GET(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(capIpCheck.retryAfterSec) },
     );
   }
-  const capDevCheck = captchaIssueLimiter.check(`dev:${device.deviceHash}`);
+  const capDevCheck = await checkSharedRateLimit(
+    captchaIssueLimiter,
+    "cap-dev",
+    `dev:${device.deviceHash}`,
+    FIFTEEN_MINUTES_MS,
+    20,
+  );
   if (!capDevCheck.allowed) {
     return jsonResponse(
       {
@@ -85,7 +99,7 @@ export async function GET(request: Request): Promise<Response> {
     answerHash,
   });
 
-  evaluationStore.saveChallenge({
+  await evaluationStore.saveChallenge({
     id: challengeId,
     barangaySlug: barangay.slug,
     residentHash: device.deviceHash,
@@ -199,8 +213,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  // Track single-use replay protection & 5-attempt lockout on this isolate
-  let challengeRecord = evaluationStore.getChallenge(challengeClaims.id);
+  // Track single-use replay protection & 5-attempt lockout across isolates
+  let challengeRecord = await evaluationStore.getChallenge(challengeClaims.id);
   if (!challengeRecord) {
     challengeRecord = {
       id: challengeClaims.id,
@@ -212,7 +226,7 @@ export async function POST(request: Request): Promise<Response> {
       usedAt: null,
       attempts: 0,
     };
-    evaluationStore.saveChallenge(challengeRecord);
+    await evaluationStore.saveChallenge(challengeRecord);
   }
 
   if (challengeRecord.usedAt !== null) {
@@ -237,7 +251,7 @@ export async function POST(request: Request): Promise<Response> {
     salt,
   );
   if (!timingSafeEqual(submittedAnswerHash, challengeClaims.answerHash)) {
-    const attempts = evaluationStore.incrementChallengeAttempts(challengeClaims.id);
+    const attempts = await evaluationStore.incrementChallengeAttempts(challengeClaims.id);
     if (attempts >= 5) {
       return jsonResponse(
         { message: "Too many incorrect attempts. Refresh for a new security code." },
@@ -253,7 +267,13 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // Enforce 15-minute verification throttle on successful verifications
-  const ipCheck = verificationLimiter.check(ipHash);
+  const ipCheck = await checkSharedRateLimit(
+    verificationLimiter,
+    "ver-ip",
+    ipHash,
+    FIFTEEN_MINUTES_MS,
+    4,
+  );
   if (!ipCheck.allowed) {
     return jsonResponse(
       {
@@ -264,7 +284,13 @@ export async function POST(request: Request): Promise<Response> {
       { ...cookieHeader, "retry-after": String(ipCheck.retryAfterSec) },
     );
   }
-  const devCheck = verificationLimiter.check(`dev:${device.deviceHash}`);
+  const devCheck = await checkSharedRateLimit(
+    verificationLimiter,
+    "ver-dev",
+    `dev:${device.deviceHash}`,
+    FIFTEEN_MINUTES_MS,
+    4,
+  );
   if (!devCheck.allowed) {
     return jsonResponse(
       {
@@ -276,7 +302,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  evaluationStore.markChallengeUsed(challengeClaims.id);
+  await evaluationStore.markChallengeUsed(challengeClaims.id);
 
   // Derive a salted one-way resident hash from device cookie + fingerprint (zero PII collected)
   const residentSeed = device.hasPersistedCookie
@@ -291,7 +317,7 @@ export async function POST(request: Request): Promise<Response> {
     purokArea,
   );
 
-  evaluationStore.logAudit({
+  await evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash: residentHash,
     actorRole: "resident",
