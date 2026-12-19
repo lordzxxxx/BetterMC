@@ -1,0 +1,25 @@
+{
+  "name": "BetterMC — Better Malaybalay City",
+  "short_name": "BetterMC",
+  "description": "Independent civic technology platform for Malaybalay City public services, offices, barangays, procurement transparency, and anonymous SK & Barangay office evaluations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#123e9b",
+  "background_color": "#f4f8ff",
+  "icons": [
+    {
+      "src": "/favicon-bettermc.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon-bettermc.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

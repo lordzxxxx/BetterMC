@@ -1274,7 +1274,7 @@ kbd {
   font-size: 1.05rem;
 }
 .disclosure-meta small {
-  color: #667896;
+  color: #52647f;
   font-size: 0.75rem;
 }
 .disclosure-row > svg {
@@ -1965,7 +1965,7 @@ kbd {
   align-items: center;
   gap: 8px;
   margin-top: 7px;
-  color: #667896;
+  color: #52647f;
   font-size: 0.84rem;
 }
 .contact-unavailable svg {
@@ -2087,7 +2087,7 @@ kbd {
   width: 14px;
 }
 .leader-sources small {
-  color: #667896;
+  color: #52647f;
 }
 .directory-list {
   display: grid;
@@ -2922,7 +2922,7 @@ kbd {
 }
 .civic-records > article > small {
   margin-top: 10px;
-  color: #667896;
+  color: #52647f;
   line-height: 1.45;
 }
 .civic-record-link {
@@ -3143,7 +3143,7 @@ kbd {
   background: rgba(255, 255, 255, 0.58);
 }
 .project-grid dt {
-  color: #667896;
+  color: #52647f;
   font-size: 0.69rem;
   text-transform: uppercase;
 }
@@ -3219,7 +3219,7 @@ kbd {
   gap: 2px;
 }
 .barangay-card-heading small {
-  color: #667896;
+  color: #52647f;
   font-size: 0.66rem;
   letter-spacing: 0;
   text-transform: none;
@@ -3468,7 +3468,7 @@ kbd {
   flex: none;
 }
 .barangay-source-card small {
-  color: #667896;
+  color: #52647f;
 }
 .barangay-leadership-grid {
   display: grid;
@@ -3556,7 +3556,7 @@ kbd {
 .barangay-committee-grid p,
 .barangay-services-grid p {
   margin: 6px 0 0;
-  color: #667896;
+  color: #52647f;
   font-size: 0.78rem;
   line-height: 1.45;
 }
@@ -13226,7 +13226,7 @@ body {
 
 .barangay-bid-item-card > a > small {
   grid-column: 1 / -1;
-  color: #607b9c;
+  color: #456080;
   font-size: 0.67rem;
   line-height: 1.35;
 }
@@ -15882,7 +15882,7 @@ body {
 .noah-map-controls-stack .noah-zoom-indicator {
   font-size: 0.65rem;
   font-weight: 800;
-  color: #64748b;
+  color: #475569;
   padding: 3px 4px;
   border-bottom: 1px solid rgba(226, 232, 240, 0.85);
   line-height: 1.2;
@@ -31320,7 +31320,446 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   }
 }
 
+/* ==========================================================================
+   BetterMC Native Mobile App Experience & Responsive QA Polish
+   Applies across all core pages, procurement/livestreams, sub-domain
+   microsites (city offices, barangays, schools, evaluations), and embeds.
+   ========================================================================== */
+
+.microsite-mobile-pill-rail {
+  display: none;
+}
+
+.barangay-hero,
+.barangay-profile-hero,
+.page-hero {
+  overflow-x: clip;
+}
+
+.transparency-hub-page,
+.sk-disclosure-register,
+.procurement-page,
+.bac-livestream-page,
+.hearings-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sk-register-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 960px) {
+  .microsite-mobile-pill-rail {
+    display: block;
+    width: 100%;
+    border-top: 1px solid hsl(218 38% 88% / 0.72);
+    background: rgba(248, 251, 255, 0.88);
+  }
+
+  .microsite-mobile-pill-track {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 7px 14px 9px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 14px;
+    scrollbar-width: none;
+  }
+
+  .microsite-mobile-pill-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .microsite-mobile-pill-track a {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid hsl(218 36% 84%);
+    background: #ffffff;
+    color: #1e3a5f;
+    font-size: 0.78rem;
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 140ms ease;
+  }
+
+  .microsite-mobile-pill-track a.is-active {
+    background: #123e9b;
+    border-color: #123e9b;
+    color: #ffffff;
+    box-shadow: 0 4px 12px hsl(218 79% 28% / 0.22);
+  }
+
+  .microsite-mobile-pill-track a:active {
+    transform: scale(0.96);
+  }
+}
+
+@media (max-width: 760px) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer {
+    padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Native Frosted-Glass Bottom App Dock (zero clipped labels at 360px+) */
+  .mobile-bottom-app-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 2px;
+    height: auto;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid hsl(218 42% 84% / 0.9);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 -8px 24px hsl(218 52% 18% / 0.08);
+  }
+
+  .mobile-bottom-app-bar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 5px 2px;
+    border-radius: 12px;
+    color: #4a607d;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-bottom-app-bar a span {
+    display: block;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .mobile-bottom-app-bar a svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  .mobile-bottom-app-bar a.active {
+    color: #123e9b;
+    background: hsl(218 86% 95%);
+    font-weight: 700;
+  }
+
+  .mobile-bottom-app-bar a:active {
+    transform: scale(0.94);
+  }
+
+  /* Fix ALL Horizontal Segmented Tab Bars & Filter Strips (zero left-clipping!) */
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]),
+  .hearings-page .procurement-page-nav,
+  .bac-livestream-page .procurement-page-nav,
+  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 8px !important;
+    border: 1px solid hsl(218 42% 84%);
+    border-radius: 16px;
+    background: hsl(218 72% 96.5%);
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 8px;
+    scrollbar-width: none;
+  }
+
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"])::-webkit-scrollbar,
+  .hearings-page .procurement-page-nav::-webkit-scrollbar,
+  .bac-livestream-page .procurement-page-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a,
+  .hearings-page .procurement-page-nav a,
+  .bac-livestream-page .procurement-page-nav a,
+  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 44px;
+    padding: 10px 14px !important;
+    border-radius: 11px;
+    white-space: nowrap !important;
+    text-align: center !important;
+    font-size: 0.82rem;
+    font-weight: 700;
+    scroll-snap-align: start;
+  }
+
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a.active,
+  .hearings-page .procurement-page-nav a.active,
+  .bac-livestream-page .procurement-page-nav a.active {
+    background: #123e9b !important;
+    border-color: #123e9b !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px hsl(218 79% 28% / 0.24);
+  }
+
+  .legislation-tabs,
+  .news-category-filter-bar,
+  .barangay-disclosure-tabs,
+  .barangay-local-nav .container,
+  .directory-toolbar .tabs,
+  .noah-timeline-pills,
+  .weather-hour-list,
+  .wx-hourly-strip {
+    justify-content: flex-start !important;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .legislation-tabs::-webkit-scrollbar,
+  .barangay-disclosure-tabs::-webkit-scrollbar,
+  .directory-toolbar .tabs::-webkit-scrollbar,
+  .noah-timeline-pills::-webkit-scrollbar,
+  .weather-hour-list::-webkit-scrollbar,
+  .wx-hourly-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Contain horizontal news & weather tracks cleanly inside cards */
+  .newsletter-section,
+  .weather-panel,
+  .wx-card,
+  .wx-hourly-section,
+  .barangay-profile-main,
+  .office-profile-main,
+  .microsite-main {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* App-like Mobile Menu Sheet */
+  .mobile-nav-shell {
+    border-radius: 18px;
+    border: 1px solid hsl(218 42% 84%);
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: 0 18px 44px hsl(218 52% 14% / 0.16);
+  }
+
+  .mobile-nav-primary a {
+    border-radius: 12px;
+    transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .mobile-nav-primary a:active {
+    transform: scale(0.97);
+  }
+
+  /* Consistent Mobile App Card Surfaces & Balanced Grids */
+  .procurement-page-summary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .procurement-index-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Native Mobile Bottom-Sheet Modals */
+  .record-dialog-backdrop {
+    align-items: end;
+    justify-items: stretch;
+    padding: 0;
+    background: rgba(8, 22, 44, 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .record-dialog {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 8px);
+    box-shadow: 0 -16px 48px rgba(5, 20, 45, 0.28);
+  }
+
+  .record-dialog::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+
+  .record-dialog-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 14px 16px;
+  }
+
+  .record-dialog-head button {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+  }
+
+  .record-dialog-body {
+    padding: 16px;
+  }
+
+  .record-dialog-links {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .record-dialog-links a {
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid hsl(218 42% 84%);
+    border-radius: 12px;
+    background: hsl(218 72% 97%);
+    text-decoration: none;
+  }
+
+  /* Balanced Full-Width Action Buttons Across All Pages & Microsites */
+  .bac-doc-downloads,
+  .hero-actions,
+  .welcome-card-actions,
+  .barangay-hero-actions,
+  .office-hero-actions,
+  .microsite-hero-actions,
+  .civic-recordings-heading-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .bac-doc-downloads .button,
+  .hero-actions .button,
+  .welcome-card-actions .button,
+  .barangay-hero-actions .button,
+  .office-hero-actions .button,
+  .microsite-hero-actions .button,
+  .civic-recordings-heading-actions .button,
+  .civic-recordings-heading-actions button {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  /* WCAG 2.2 AA Touch Targets on Microsite Emergency & Source Links */
+  .profile-emergency-source {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 2px;
+  }
+
+  .profile-emergency-call {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Tactile Mobile App Touch Feedback */
+  .button:active:not(:disabled),
+  .welcome-pillar-card:active,
+  .civic-recording-card:active,
+  .directory-card:active,
+  .service-card:active {
+    transform: scale(0.985);
+  }
+}
+
+@media (max-width: 390px) {
+  .mobile-bottom-app-bar {
+    padding: 6px 3px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-app-bar a {
+    font-size: 0.61rem;
+    letter-spacing: -0.02em;
+    padding: 5px 1px;
+  }
+
+  .mobile-bottom-app-bar a svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .microsite-mobile-pill-track a,
+  .mobile-bottom-app-bar a,
+  .mobile-nav-primary a,
+  .button,
+  .welcome-pillar-card,
+  .civic-recording-card,
+  .directory-card,
+  .service-card,
   .page-route-stage,
   .eval-barangay-stage,
   .eval-cta-btn,

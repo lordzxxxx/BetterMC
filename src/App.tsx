@@ -1334,6 +1334,9 @@ function GlobalSearch() {
       <input
         ref={inputRef}
         id="site-search"
+        type="search"
+        role="combobox"
+        aria-autocomplete="list"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search offices, barangays, services…"
