@@ -215,9 +215,21 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       .analyze();
     expect(homeAxe.violations).toEqual([]);
 
-    // Clicking "View All 46 Barangays" opens /evaluations smoothly
+    // Clicking "View All 46 Barangays" opens /evaluations without preselecting Casisang
     await spotlightSection.getByRole("link", { name: /^View All 46 Barangays$/i }).click();
-    await expect(page).toHaveURL(/\/evaluations/);
+    await expect(page).toHaveURL(/\/evaluations$/);
+    await expect(page.locator("#eval-selector-heading")).toHaveText("Choose or search your barangay");
+    const brgyCombo = page.getByRole("combobox", { name: "Search your barangay" });
+    await expect(brgyCombo).toHaveValue("");
+    await expect(page.locator("#rate-form")).toHaveCount(0);
+
+    // Searching & picking a barangay reveals its ratings, comments, and form
+    await brgyCombo.click();
+    await brgyCombo.fill("Bangcud");
+    await brgyCombo.press("Enter");
+    await expect(page).toHaveURL(/\/evaluations\?barangay=bangcud/);
+    await expect(page.locator("#eval-selector-heading")).toHaveText("Barangay Bangcud");
+    await expect(page.locator("#rate-form")).toBeVisible();
 
     // 2. Verify plain neutral badges (no online dot), equal heights, bigger stroke-free stars, and alignment
     await page.goto("/evaluations?barangay=casisang");

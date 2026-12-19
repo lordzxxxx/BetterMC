@@ -31813,6 +31813,77 @@ body,
   }
 }
 
+/* Evaluation Unselected Barangay Prompt & Quick-Rated Picks */
+.eval-pick-prompt {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid hsl(218 36% 88%);
+  display: grid;
+  gap: 12px;
+}
+
+.eval-pick-prompt > p {
+  margin: 0;
+  color: #3a506e;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.eval-quick-rated-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.eval-quick-rated-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1f3c68;
+  letter-spacing: 0.01em;
+}
+
+.eval-quick-rated-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eval-quick-rated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid hsl(218 38% 82%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #102a4e;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 140ms ease;
+}
+
+.eval-quick-rated-pill:hover {
+  border-color: #123e9b;
+  background: hsl(218 82% 96%);
+}
+
+.eval-quick-rated-pill:active {
+  transform: scale(0.97);
+}
+
+.eval-quick-rated-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #123e9b;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .microsite-mobile-pill-track a,
   .mobile-bottom-app-bar a,

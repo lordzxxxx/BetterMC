@@ -46,7 +46,7 @@ export function BarangaySearchCombo({
   const hintId = `${baseId}-hint`;
 
   const selected = useMemo(
-    () => options.find((opt) => opt.slug === value) ?? options[0],
+    () => (value ? options.find((opt) => opt.slug === value) ?? null : null),
     [options, value],
   );
 

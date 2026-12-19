@@ -135,12 +135,12 @@ export function BarangayEvaluationPage({
 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawBarangayParam = (searchParams.get("barangay") || "").trim().toLowerCase();
-  const initialBarangay = (rawBarangayParam ? resolveBarangaySlug(rawBarangayParam) ?? rawBarangayParam : "casisang");
+  const resolvedSlug = rawBarangayParam
+    ? resolveBarangaySlug(rawBarangayParam) ?? rawBarangayParam
+    : "";
   const selectedBarangay = useMemo(
-    () =>
-      barangayMicrosites.find((b) => b.slug === initialBarangay) ??
-      barangayMicrosites[0],
-    [initialBarangay],
+    () => (resolvedSlug ? barangayMicrosites.find((b) => b.slug === resolvedSlug) ?? null : null),
+    [resolvedSlug],
   );
 
   const [activeOfficeTab, setActiveOfficeTab] = useState<OfficeType>("barangay_government");
@@ -180,12 +180,17 @@ export function BarangayEvaluationPage({
     message: string;
   } | null>(null);
 
+  const selectorSectionRef = useRef<HTMLElement | null>(null);
   const formSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (embedded) return;
-    const title = `Barangay ${selectedBarangay.name} Office Evaluation · BetterMC`;
-    const description = `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${selectedBarangay.name}, Malaybalay City.`;
+    const title = selectedBarangay
+      ? `Barangay ${selectedBarangay.name} Office Evaluation · BetterMC`
+      : "SK & Barangay Office Evaluation · BetterMC";
+    const description = selectedBarangay
+      ? `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${selectedBarangay.name}, Malaybalay City.`
+      : "Choose your Malaybalay City barangay to view SK and Barangay Government ratings, read anonymous community feedback, and submit your evaluation.";
     document.title = title;
     const setMeta = (selector: string, value: string) => {
       const el = document.querySelector(selector);
@@ -196,7 +201,7 @@ export function BarangayEvaluationPage({
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[name="twitter:title"]', title);
     setMeta('meta[name="twitter:description"]', description);
-  }, [embedded, selectedBarangay.name]);
+  }, [embedded, selectedBarangay]);
 
   const pushToast = useCallback((kind: "success" | "error", text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -269,6 +274,7 @@ export function BarangayEvaluationPage({
   }, []);
 
   useEffect(() => {
+    if (!selectedBarangay) return;
     let cancelled = false;
     fetch(`/api/evaluations/verify?barangay=${encodeURIComponent(selectedBarangay.slug)}`, {
       credentials: "same-origin",
@@ -293,7 +299,7 @@ export function BarangayEvaluationPage({
     return () => {
       cancelled = true;
     };
-  }, [selectedBarangay.slug]);
+  }, [selectedBarangay]);
 
   const selectBarangay = useCallback(
     (slug: string) => {
@@ -337,6 +343,9 @@ export function BarangayEvaluationPage({
   }, [data]);
 
   const selectedSummaries = useMemo(() => {
+    if (!selectedBarangay) {
+      return { barangay_government: undefined, sk: undefined };
+    }
     const all = data?.summaries ?? [];
     return {
       barangay_government: all.find(
@@ -346,16 +355,27 @@ export function BarangayEvaluationPage({
         (s) => s.barangaySlug === selectedBarangay.slug && s.officeType === "sk",
       ),
     };
-  }, [data, selectedBarangay.slug]);
+  }, [data, selectedBarangay]);
 
   const visibleComments = useMemo(
     () =>
-      (data?.comments ?? []).filter(
-        (c) =>
-          c.barangaySlug === selectedBarangay.slug &&
-          c.officeType === activeOfficeTab,
-      ),
-    [data, selectedBarangay.slug, activeOfficeTab],
+      selectedBarangay
+        ? (data?.comments ?? []).filter(
+            (c) =>
+              c.barangaySlug === selectedBarangay.slug &&
+              c.officeType === activeOfficeTab,
+          )
+        : [],
+    [data, selectedBarangay, activeOfficeTab],
+  );
+
+  const ratedBarangayQuickPicks = useMemo(
+    () =>
+      comboOptions
+        .filter((opt) => (opt.reviewCount ?? 0) > 0)
+        .sort((a, b) => (b.reviewCount ?? 0) - (a.reviewCount ?? 0))
+        .slice(0, 8),
+    [comboOptions],
   );
 
   const liveClientScreening = useMemo(() => {
@@ -363,12 +383,28 @@ export function BarangayEvaluationPage({
     return screenEvaluationComment({ comment });
   }, [comment]);
 
+  const scrollToBarangaySelector = () => {
+    selectorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      selectorSectionRef.current?.querySelector<HTMLInputElement>("input[role='combobox']")?.focus();
+    }, 280);
+  };
+
   const scrollToRatingForm = () => {
+    if (!selectedBarangay) {
+      scrollToBarangaySelector();
+      return;
+    }
     formSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   async function handleRequestVerification(event: React.FormEvent) {
     event.preventDefault();
+    if (!selectedBarangay) {
+      setVerifyError("Please search and choose your barangay first.");
+      scrollToBarangaySelector();
+      return;
+    }
     setVerifyError(null);
     setFormError(null);
     const clientCheck = verificationRequestSchema.safeParse({
@@ -419,6 +455,11 @@ export function BarangayEvaluationPage({
 
   async function handleSubmitEvaluation(event: React.FormEvent) {
     event.preventDefault();
+    if (!selectedBarangay) {
+      setFormError("Please search and choose your barangay first.");
+      scrollToBarangaySelector();
+      return;
+    }
     setFormError(null);
     const recentDevice = readRecentDeviceSubmissions();
     if (recentDevice.length >= DEVICE_MAX_REVIEWS) {
@@ -539,12 +580,16 @@ export function BarangayEvaluationPage({
                   className="button primary eval-cta-btn eval-hero-primary-btn"
                   onClick={scrollToRatingForm}
                 >
-                  Rate Barangay {selectedBarangay.name}
+                  {selectedBarangay ? `Rate Barangay ${selectedBarangay.name}` : "Choose Your Barangay"}
                 </button>
                 {standalone ? null : (
                   <a
                     className="button secondary eval-cta-btn eval-hero-glass-btn"
-                    href={evaluationSubdomainUrlForBarangay(selectedBarangay.slug)}
+                    href={
+                      selectedBarangay
+                        ? evaluationSubdomainUrlForBarangay(selectedBarangay.slug)
+                        : `https://${EVALUATION_SUBDOMAIN_HOST}`
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -568,31 +613,78 @@ export function BarangayEvaluationPage({
 
       <main className="section container eval-main">
         {/* Barangay Selector with Search */}
-        <section className="eval-selector-panel bettermc-surface-card" aria-labelledby="eval-selector-heading">
+        <section
+          ref={selectorSectionRef}
+          className="eval-selector-panel bettermc-surface-card"
+          aria-labelledby="eval-selector-heading"
+        >
           <div className="eval-selector-header">
             <div>
-              <span className="office-section-eyebrow">Barangay Directory</span>
+              <span className="office-section-eyebrow">
+                {selectedBarangay ? "Barangay Directory" : "Step 1 · Select Your Barangay"}
+              </span>
               <h2 id="eval-selector-heading">
-                Barangay {selectedBarangay.name}
+                {selectedBarangay
+                  ? `Barangay ${selectedBarangay.name}`
+                  : "Choose or search your barangay"}
               </h2>
             </div>
             <span className="eval-meta-text">
-              {selectedBarangay.classification} · {data?.periodKey ?? "2026-Q4"}
+              {selectedBarangay
+                ? `${selectedBarangay.classification} · ${data?.periodKey ?? "2026-Q4"}`
+                : `46 Barangays · ${data?.periodKey ?? "2026-Q4"}`}
             </span>
           </div>
 
           <div className="eval-selector-controls eval-selector-controls-single">
             <BarangaySearchCombo
-              value={selectedBarangay.slug}
+              value={selectedBarangay?.slug ?? ""}
               options={comboOptions}
               onChange={(slug) => selectBarangay(slug)}
               label="Search your barangay"
-              hint="Type a barangay name (e.g. Casisang, Brgy 1, Sumpong) or click to browse all 46"
-              placeholder="Search your barangay (e.g. Casisang, Sumpong, Brgy 1)..."
+              hint="Type a barangay name (e.g. Aglayan, Bangcud, Sumpong, Brgy 1) or click to browse all 46"
+              placeholder="Search or choose your barangay (46 Malaybalay barangays)..."
             />
           </div>
+
+          {!selectedBarangay ? (
+            <div className="eval-pick-prompt">
+              <p>
+                Select your barangay above to view its Barangay Government and SK ratings, read
+                anonymous community comments, and submit your evaluation.
+              </p>
+              {ratedBarangayQuickPicks.length > 0 ? (
+                <div className="eval-quick-rated-wrap">
+                  <span className="eval-quick-rated-label">
+                    Barangays with active community ratings:
+                  </span>
+                  <div className="eval-quick-rated-row">
+                    {ratedBarangayQuickPicks.map((item) => (
+                      <button
+                        key={item.slug}
+                        type="button"
+                        className="eval-quick-rated-pill"
+                        onClick={() => selectBarangay(item.slug)}
+                      >
+                        <span>Barangay {item.name}</span>
+                        {item.averageRating !== null && item.averageRating !== undefined ? (
+                          <span className="eval-quick-rated-score">
+                            {item.averageRating.toFixed(1)}
+                            <CleanStarIcon size={13} />
+                            <span>({item.reviewCount})</span>
+                          </span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
+        {selectedBarangay ? (
+          <>
         {/* Separate SK & Barangay Government Aggregate Cards (smooth glide on barangay switch) */}
         <section
           key={`offices-${selectedBarangay.slug}`}
@@ -1062,6 +1154,8 @@ export function BarangayEvaluationPage({
             </div>
           </form>
         </section>
+          </>
+        ) : null}
 
         {/* Citywide Leaderboard & Flagged Offices */}
         {!embedded ? (
@@ -1143,7 +1237,7 @@ export function BarangayEvaluationPage({
           className="button primary eval-cta-btn"
           onClick={scrollToRatingForm}
         >
-          Rate your barangay
+          {selectedBarangay ? `Rate Barangay ${selectedBarangay.name}` : "Choose your barangay"}
         </button>
       </div>
     </div>

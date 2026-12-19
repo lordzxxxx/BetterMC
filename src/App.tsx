@@ -1026,11 +1026,9 @@ function EvaluationMicrositeBar() {
 
   const selectedBarangay = useMemo(() => {
     const raw = new URLSearchParams(search).get("barangay")?.trim().toLowerCase() ?? "";
-    const resolved = raw ? resolveBarangaySlug(raw) ?? raw : "casisang";
-    return (
-      barangayMicrosites.find((b) => b.slug === resolved) ??
-      barangayMicrosites[0]
-    );
+    if (!raw) return null;
+    const resolved = resolveBarangaySlug(raw) ?? raw;
+    return barangayMicrosites.find((b) => b.slug === resolved) ?? null;
   }, [search]);
 
   return (
@@ -1059,20 +1057,41 @@ function EvaluationMicrositeBar() {
           </a>
 
           <div className="eval-microsite-bar-actions">
-            <a
-              className="button secondary eval-cta-btn eval-microsite-btn"
-              href={`https://${selectedBarangay.subdomainHost}`}
-            >
-              <ArrowLeft size={15} aria-hidden="true" />
-              Back to Barangay {selectedBarangay.name}
-            </a>
-            <a
-              className="button primary eval-cta-btn eval-microsite-btn"
-              href={`${MAIN_BETTERMC_URL}/barangays/${selectedBarangay.slug}`}
-            >
-              <MapPin size={15} aria-hidden="true" />
-              Check Your Barangay
-            </a>
+            {selectedBarangay ? (
+              <>
+                <a
+                  className="button secondary eval-cta-btn eval-microsite-btn"
+                  href={`https://${selectedBarangay.subdomainHost}`}
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  Back to Barangay {selectedBarangay.name}
+                </a>
+                <a
+                  className="button primary eval-cta-btn eval-microsite-btn"
+                  href={`${MAIN_BETTERMC_URL}/barangays/${selectedBarangay.slug}`}
+                >
+                  <MapPin size={15} aria-hidden="true" />
+                  Check Your Barangay
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  className="button secondary eval-cta-btn eval-microsite-btn"
+                  href={MAIN_BETTERMC_URL}
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  Back to BetterMC
+                </a>
+                <a
+                  className="button primary eval-cta-btn eval-microsite-btn"
+                  href={`${MAIN_BETTERMC_URL}/barangays`}
+                >
+                  <MapPin size={15} aria-hidden="true" />
+                  Browse All Barangays
+                </a>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -1194,16 +1213,25 @@ function Layout({ children }: { children: ReactNode }) {
         isEvaluationSubdomain(window.location.hostname, search) &&
         pathname !== "/admin");
     const evalBarangayParam = isEvalRoute
-      ? new URLSearchParams(search).get("barangay") || "casisang"
-      : null;
-    const evalBarangay = evalBarangayParam
-      ? barangayMicrositeBySlug.get(evalBarangayParam) ?? barangayMicrosites[0]
+      ? (new URLSearchParams(search).get("barangay") || "").trim().toLowerCase()
+      : "";
+    const resolvedEvalSlug = evalBarangayParam
+      ? resolveBarangaySlug(evalBarangayParam) ?? evalBarangayParam
+      : "";
+    const evalBarangay = resolvedEvalSlug
+      ? barangayMicrositeBySlug.get(resolvedEvalSlug)
       : undefined;
-    const metadata = isEvalRoute && evalBarangay
-      ? {
-          title: `Barangay ${evalBarangay.name} Office Evaluation · BetterMC`,
-          description: `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${evalBarangay.name}, Malaybalay City.`,
-        }
+    const metadata = isEvalRoute
+      ? evalBarangay
+        ? {
+            title: `Barangay ${evalBarangay.name} Office Evaluation · BetterMC`,
+            description: `Anonymous SK and Barangay Government ratings and moderated community feedback for Barangay ${evalBarangay.name}, Malaybalay City.`,
+          }
+        : {
+            title: "SK & Barangay Office Evaluation · BetterMC",
+            description:
+              "Choose your Malaybalay City barangay to view SK and Barangay Government ratings, read anonymous community feedback, and submit your evaluation.",
+          }
       : pathname === "/evaluations/admin"
         ? {
             title: "Evaluation Moderation Queue · BetterMC",
