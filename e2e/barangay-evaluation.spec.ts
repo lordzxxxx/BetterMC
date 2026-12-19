@@ -20,10 +20,11 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
       page.getByRole("heading", { name: /SK & Barangay Office Evaluation/i }),
     ).toBeVisible();
 
-    // Confirm removed legacy fields & anti-spam notice bar are no longer displayed
+    // Confirm removed legacy fields, anti-spam notice bar, and public Moderation Queue button are not shown
     await expect(page.getByText(/Household or Voter Stub Code/i)).toHaveCount(0);
     await expect(page.getByText(/Barangay ID \/ Voter Stub/i)).toHaveCount(0);
     await expect(page.getByText(/Anti-spam & bot protection/i)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Moderation Queue/i })).toHaveCount(0);
 
     // Verify residency via zero-PII Resident Check (free-text Purok input + alphanumeric CAPTCHA + checkbox)
     await expect(page.getByRole("combobox", { name: /Your Purok/i })).toHaveCount(0);

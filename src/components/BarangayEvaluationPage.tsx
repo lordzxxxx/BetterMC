@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { BarangaySearchCombo } from "./BarangaySearchCombo";
 import { EvalDropdown } from "./EvalDropdown";
 import {
@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Lock,
   RefreshCw,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { barangayMicrosites, resolveBarangaySlug } from "../barangayProfiles";
@@ -611,13 +610,6 @@ export function BarangayEvaluationPage({
                 >
                   Rate Barangay {selectedBarangay.name}
                 </button>
-                <Link
-                  className="button secondary eval-cta-btn eval-hero-glass-btn"
-                  to={standalone ? "/admin" : "/evaluations/admin"}
-                >
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  Moderation Queue
-                </Link>
                 {standalone ? null : (
                   <a
                     className="button secondary eval-cta-btn eval-hero-glass-btn"
@@ -1206,7 +1198,7 @@ export function BarangayEvaluationPage({
                   <div className="eval-comment-meta-bar">
                     <span className="eval-char-counter">{comment.length} / 800</span>
                     <span className="eval-inbox-hint">
-                      Queued in BetterMC Moderation Desk
+                      Auto-checked for safety &amp; privacy
                     </span>
                   </div>
                 </label>

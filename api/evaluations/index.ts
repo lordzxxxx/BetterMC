@@ -383,11 +383,15 @@ export async function POST(request: Request): Promise<Response> {
     createdAt: nowIso,
   };
 
-  const emailResult = await sendEvaluationToBetterMcInbox({
-    record,
-    barangayName: barangay.name,
-    originUrl: new URL(request.url).origin,
-  });
+  const shouldEmailInbox =
+    record.status === "pending" || process.env.EVALUATION_EMAIL_ALL === "true";
+  const emailResult = shouldEmailInbox
+    ? await sendEvaluationToBetterMcInbox({
+        record,
+        barangayName: barangay.name,
+        originUrl: new URL(request.url).origin,
+      })
+    : { dispatched: false, recipient: "", reason: "Auto-approved safe comment; email skipped to preserve quota" };
   record.emailDispatched = emailResult.dispatched;
 
   try {

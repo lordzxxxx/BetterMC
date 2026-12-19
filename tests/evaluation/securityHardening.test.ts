@@ -11,6 +11,7 @@ import {
 import { evaluationStore } from "../../api/_evaluation/store";
 import { SlidingWindowRateLimiter } from "../../src/evaluation/rateLimiter";
 import { sanitizeCommentText, screenEvaluationComment } from "../../src/evaluation/screening";
+import { screenWithClaude } from "../../api/_evaluation/aiModeration";
 
 describe("Security hardening & anti-abuse defenses", () => {
   const originalEnv = process.env;
@@ -273,5 +274,45 @@ describe("Security hardening & anti-abuse defenses", () => {
       );
       expect(res.status).toBe(400);
     }
+  });
+
+  it("flags gibberish, repetitive spam, and brief 1-star drive-by reviews as needs_review while approving genuine feedback", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+
+    const gibberish = await screenWithClaude({
+      barangayName: "Casisang",
+      officeUnit: "barangay_captain",
+      rating: 4,
+      comment: "asdfghjkl zxcvbnm qwertyuiop test review",
+      automatedFlags: [],
+    });
+    expect(gibberish.label).toBe("needs_review");
+
+    const repetitive = await screenWithClaude({
+      barangayName: "Casisang",
+      officeUnit: "barangay_captain",
+      rating: 5,
+      comment: "good good good good good good good",
+      automatedFlags: [],
+    });
+    expect(repetitive.label).toBe("needs_review");
+
+    const briefOneStar = await screenWithClaude({
+      barangayName: "Casisang",
+      officeUnit: "barangay_captain",
+      rating: 1,
+      comment: "very bad office service here",
+      automatedFlags: [],
+    });
+    expect(briefOneStar.label).toBe("needs_review");
+
+    const constructive = await screenWithClaude({
+      barangayName: "Casisang",
+      officeUnit: "barangay_captain",
+      rating: 4,
+      comment: "Barangay clearance processing was organized and staff assisted residents promptly.",
+      automatedFlags: [],
+    });
+    expect(constructive.label).toBe("approve");
   });
 });

@@ -19,8 +19,44 @@ export function isAutoApproveSafeEnabled(): boolean {
   return process.env.EVALUATION_AUTO_APPROVE_SAFE === "true";
 }
 
+function looksLikeGibberishOrLowEffort(comment: string): string | null {
+  const trimmed = comment.trim();
+  if (trimmed.length < 24) {
+    return "Short comment queued for human verification.";
+  }
+
+  const words = trimmed
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-z0-9]/g, ""))
+    .filter((w) => w.length >= 2);
+
+  if (words.length < 4) {
+    return "Comment needs more detail before auto-publishing; queued for review.";
+  }
+
+  // Flag repeated identical words (e.g. "good good good good good")
+  const uniqueRatio = new Set(words).size / words.length;
+  if (words.length >= 5 && uniqueRatio < 0.5) {
+    return "Repetitive wording detected; queued for human verification.";
+  }
+
+  // Flag keyboard mash / random consonant strings lacking vowels (e.g. "asdfghjkl", "zxcvbnm")
+  const gibberishWords = words.filter(
+    (w) =>
+      w.length >= 6 &&
+      (/^[a-z]+$/.test(w) && (!/[aeiou]/.test(w) || /[bcdfghjklmnpqrstvwxyz]{6,}/.test(w))),
+  );
+  if (gibberishWords.length > 0) {
+    return "Unrecognized or gibberish text detected; queued for human verification.";
+  }
+
+  return null;
+}
+
 function deterministicFallback(
   comment: string,
+  rating: number,
   flags: readonly ScreeningFlag[],
 ): AiScreeningDecision {
   if (flags.some((f) => f.severity === "block")) {
@@ -37,10 +73,19 @@ function deterministicFallback(
       provider: "deterministic-fallback",
     };
   }
-  if (comment.trim().length < 20) {
+  const qualityReason = looksLikeGibberishOrLowEffort(comment);
+  if (qualityReason) {
     return {
       label: "needs_review",
-      reason: "Short comment queued for human verification.",
+      reason: qualityReason,
+      provider: "deterministic-fallback",
+    };
+  }
+  const wordCount = comment.trim().split(/\s+/).filter(Boolean).length;
+  if (rating === 1 && wordCount < 6) {
+    return {
+      label: "needs_review",
+      reason: "Brief 1-star review queued for moderator verification.",
       provider: "deterministic-fallback",
     };
   }
@@ -64,7 +109,7 @@ export async function screenWithClaude(options: {
 }): Promise<AiScreeningDecision> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return deterministicFallback(options.comment, options.automatedFlags);
+    return deterministicFallback(options.comment, options.rating, options.automatedFlags);
   }
 
   const systemPrompt = [
@@ -102,7 +147,7 @@ export async function screenWithClaude(options: {
     });
 
     if (!response.ok) {
-      return deterministicFallback(options.comment, options.automatedFlags);
+      return deterministicFallback(options.comment, options.rating, options.automatedFlags);
     }
 
     const payload = (await response.json()) as {
@@ -111,12 +156,12 @@ export async function screenWithClaude(options: {
     const rawText = payload.content?.find((c) => c.type === "text")?.text ?? "";
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return deterministicFallback(options.comment, options.automatedFlags);
+      return deterministicFallback(options.comment, options.rating, options.automatedFlags);
     }
     const parsed = JSON.parse(jsonMatch[0]) as { label?: string; reason?: string };
     const labelResult = aiModerationLabelSchema.safeParse(parsed.label);
     if (!labelResult.success || typeof parsed.reason !== "string") {
-      return deterministicFallback(options.comment, options.automatedFlags);
+      return deterministicFallback(options.comment, options.rating, options.automatedFlags);
     }
     return {
       label: labelResult.data,
@@ -124,6 +169,6 @@ export async function screenWithClaude(options: {
       provider: "claude",
     };
   } catch {
-    return deterministicFallback(options.comment, options.automatedFlags);
+    return deterministicFallback(options.comment, options.rating, options.automatedFlags);
   }
 }
