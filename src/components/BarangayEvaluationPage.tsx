@@ -26,13 +26,11 @@ import {
   OFFICE_TYPE_LABELS,
   OFFICE_UNIT_META,
   submitEvaluationSchema,
-  submitRightOfReplySchema,
   verificationRequestSchema,
   type OfficePerformanceSummary,
   type OfficeType,
   type OfficeUnit,
   type PublicEvaluationComment,
-  type PublicRightOfReply,
 } from "../evaluation/types";
 
 type EvaluationApiPayload = {
@@ -46,7 +44,6 @@ type EvaluationApiPayload = {
   };
   flaggedOffices: OfficePerformanceSummary[];
   comments: PublicEvaluationComment[];
-  replies: PublicRightOfReply[];
 };
 
 const DEVICE_STORAGE_KEY = "bettermc_eval_device_timestamps_v1";
@@ -182,15 +179,6 @@ export function BarangayEvaluationPage({
     status: string;
     message: string;
   } | null>(null);
-
-  // Right-of-reply form state
-  const [replyDrawerOpen, setReplyDrawerOpen] = useState(false);
-  const [replyOfficeType, setReplyOfficeType] = useState<OfficeType>("barangay_government");
-  const [replyToken, setReplyToken] = useState("");
-  const [replyExplanation, setReplyExplanation] = useState("");
-  const [replyPlan, setReplyPlan] = useState("");
-  const [replyError, setReplyError] = useState<string | null>(null);
-  const [submittingReply, setSubmittingReply] = useState(false);
 
   const formSectionRef = useRef<HTMLElement | null>(null);
 
@@ -370,16 +358,6 @@ export function BarangayEvaluationPage({
     [data, selectedBarangay.slug, activeOfficeTab],
   );
 
-  const visibleReplies = useMemo(
-    () =>
-      (data?.replies ?? []).filter(
-        (r) =>
-          r.barangaySlug === selectedBarangay.slug &&
-          r.officeType === activeOfficeTab,
-      ),
-    [data, selectedBarangay.slug, activeOfficeTab],
-  );
-
   const liveClientScreening = useMemo(() => {
     if (comment.trim().length < 5) return null;
     return screenEvaluationComment({ comment });
@@ -513,53 +491,6 @@ export function BarangayEvaluationPage({
       pushToast("error", "Network error while submitting feedback.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleSubmitReply(event: React.FormEvent) {
-    event.preventDefault();
-    setReplyError(null);
-    if (!replyToken.trim()) {
-      setReplyError("Office verification token is required.");
-      return;
-    }
-    const replyCheck = submitRightOfReplySchema.safeParse({
-      barangaySlug: selectedBarangay.slug,
-      officeType: replyOfficeType,
-      explanation: replyExplanation,
-      improvementPlan: replyPlan,
-      website: honeypot,
-    });
-    if (!replyCheck.success) {
-      const msg = replyCheck.error.issues[0]?.message ?? "Check your explanation and plan.";
-      setReplyError(msg);
-      pushToast("error", msg);
-      return;
-    }
-    setSubmittingReply(true);
-    try {
-      const response = await fetch("/api/evaluations/reply", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${replyToken.trim()}`,
-        },
-        body: JSON.stringify(replyCheck.data),
-      });
-      const json = (await response.json()) as { message?: string };
-      if (!response.ok) {
-        setReplyError(json.message ?? "Could not submit official reply.");
-        pushToast("error", json.message ?? "Could not submit official reply.");
-        return;
-      }
-      setReplyExplanation("");
-      setReplyPlan("");
-      setReplyDrawerOpen(false);
-      pushToast("success", json.message ?? "Official reply submitted for approval.");
-    } catch {
-      pushToast("error", "Network error submitting reply.");
-    } finally {
-      setSubmittingReply(false);
     }
   }
 
@@ -748,108 +679,11 @@ export function BarangayEvaluationPage({
                   >
                     {isActive ? "Viewing Feedback" : `View ${type === "sk" ? "SK" : "Barangay"} Feedback`}
                   </button>
-                  {summary?.canSubmitReply ? (
-                    <button
-                      type="button"
-                      className="button secondary eval-cta-btn"
-                      onClick={() => {
-                        setReplyOfficeType(type);
-                        setReplyDrawerOpen(true);
-                      }}
-                    >
-                      Office Right of Reply
-                    </button>
-                  ) : null}
                 </div>
               </article>
             );
           })}
         </section>
-
-        {/* Right of Reply Drawer for Low-Rated Offices */}
-        {replyDrawerOpen ? (
-          <section className="eval-reply-drawer bettermc-surface-card" aria-labelledby="reply-drawer-title">
-            <div className="eval-drawer-head">
-              <div>
-                <span className="office-section-eyebrow">Right of Reply</span>
-                <h2 id="reply-drawer-title">
-                  Submit Official Explanation &amp; Improvement Plan — {selectedBarangay.name} (
-                  {OFFICE_TYPE_LABELS[replyOfficeType]})
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="eval-icon-btn"
-                aria-label="Close right of reply form"
-                onClick={() => setReplyDrawerOpen(false)}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-            <p className="eval-helper-text">
-              Official replies are reviewed by moderators before publishing alongside community feedback.
-            </p>
-            <form onSubmit={handleSubmitReply} className="eval-form-grid" noValidate>
-              <input
-                type="text"
-                className="eval-honeypot"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden="true"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-              />
-              <label>
-                <span>Office Verification Token</span>
-                <input
-                  type="password"
-                  required
-                  value={replyToken}
-                  onChange={(e) => setReplyToken(e.target.value)}
-                  placeholder="Enter office reply token"
-                />
-              </label>
-              <label>
-                <span>Explanation (20–1000 characters)</span>
-                <textarea
-                  required
-                  minLength={20}
-                  maxLength={1000}
-                  rows={3}
-                  value={replyExplanation}
-                  onChange={(e) => setReplyExplanation(e.target.value)}
-                  placeholder="Explain service delays or context factually without blaming residents..."
-                />
-                <span className="eval-char-counter">{replyExplanation.length} / 1000 characters</span>
-              </label>
-              <label>
-                <span>Concrete Improvement Plan (20–1000 characters)</span>
-                <textarea
-                  required
-                  minLength={20}
-                  maxLength={1000}
-                  rows={3}
-                  value={replyPlan}
-                  onChange={(e) => setReplyPlan(e.target.value)}
-                  placeholder="Specify timelines, posted schedules, or actions the office will take..."
-                />
-                <span className="eval-char-counter">{replyPlan.length} / 1000 characters</span>
-              </label>
-              {replyError ? (
-                <div className="eval-inline-warning" role="alert">
-                  <AlertTriangle size={16} aria-hidden="true" />
-                  <span>{replyError}</span>
-                </div>
-              ) : null}
-              <div className="eval-form-actions">
-                <button type="submit" className="button primary eval-cta-btn" disabled={submittingReply}>
-                  {submittingReply ? "Submitting..." : "Submit Official Reply for Approval"}
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : null}
 
         {/* Separate Anonymous Community Comments Section */}
         <section
@@ -882,24 +716,6 @@ export function BarangayEvaluationPage({
               </div>
             </div>
           </div>
-
-          {visibleReplies.length > 0 ? (
-            <div className="eval-official-replies" aria-label="Approved official office replies">
-              {visibleReplies.map((reply) => (
-                <article key={reply.id} className="eval-reply-card">
-                  <div className="eval-reply-badge">
-                    <strong>Official Office Right of Reply · {reply.periodKey}</strong>
-                  </div>
-                  <p>
-                    <strong>Explanation:</strong> {reply.explanation}
-                  </p>
-                  <p>
-                    <strong>Improvement Plan:</strong> {reply.improvementPlan}
-                  </p>
-                </article>
-              ))}
-            </div>
-          ) : null}
 
           {loading ? (
             <div className="eval-skeleton" aria-label="Loading feedback" />

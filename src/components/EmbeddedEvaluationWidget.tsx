@@ -17,7 +17,6 @@ import {
   type OfficePerformanceSummary,
   type OfficeUnit,
   type PublicEvaluationComment,
-  type PublicRightOfReply,
 } from "../evaluation/types";
 
 function EmbedStarIcon({ size = 20, filled = true }: { size?: number; filled?: boolean }) {
@@ -39,7 +38,6 @@ type EmbeddedPayload = {
   periodKey: string;
   summaries: OfficePerformanceSummary[];
   comments: PublicEvaluationComment[];
-  replies?: PublicRightOfReply[];
 };
 
 type EmbeddedEvaluationWidgetProps = {
@@ -307,9 +305,6 @@ export function EmbeddedEvaluationWidget({
   const barangayComments = (payload?.comments ?? []).filter(
     (c) => c.barangaySlug === activeSlug,
   );
-  const barangayReplies = (payload?.replies ?? []).filter(
-    (r) => r.barangaySlug === activeSlug,
-  );
   const visibleComments = showAllComments
     ? barangayComments
     : barangayComments.slice(0, 4);
@@ -442,26 +437,6 @@ export function EmbeddedEvaluationWidget({
           <span className="eval-embed-block-label">
             Community Feedback &amp; Comments · Barangay {activeBarangay.name} ({barangayComments.length})
           </span>
-
-          {barangayReplies.length > 0 ? (
-            <div className="eval-embed-replies" aria-label="Approved official office replies">
-              {barangayReplies.map((reply) => (
-                <div key={reply.id} className="eval-reply-card">
-                  <div className="eval-reply-badge">
-                    <strong>
-                      Official Right of Reply · {OFFICE_TYPE_LABELS[reply.officeType]} · {reply.periodKey}
-                    </strong>
-                  </div>
-                  <p>
-                    <strong>Explanation:</strong> {reply.explanation}
-                  </p>
-                  <p>
-                    <strong>Improvement Plan:</strong> {reply.improvementPlan}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
 
           {visibleComments.length > 0 ? (
             <>
