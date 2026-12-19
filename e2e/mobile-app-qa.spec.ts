@@ -94,8 +94,8 @@ async function assertCleanMobileLayout(
   routeLabel: string,
   options: { expectBottomDock?: boolean; expectMicrositePillRail?: boolean } = {},
 ) {
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(180);
+  await page.locator("main, header, h1").first().waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(120);
 
   const diagnostics = await page.evaluate((scrollerSelectors) => {
     const docEl = document.documentElement;
@@ -104,6 +104,27 @@ async function assertCleanMobileLayout(
     const bodyOverflow = document.body.scrollWidth - docEl.clientWidth;
 
     const scrollerIssues: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("*"))) {
+      if (el === document.documentElement || el === document.body) continue;
+      if (el.closest(".leaflet-container") || el.classList.contains("leaflet-container")) continue;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const ox = style.overflowX;
+      if (
+        (ox === "auto" || ox === "scroll") &&
+        el.clientWidth > 0 &&
+        el.clientHeight > 0 &&
+        el.scrollWidth > el.clientWidth + 2
+      ) {
+        const cls =
+          typeof el.className === "string"
+            ? el.className.trim().split(/\s+/).slice(0, 3).join(".")
+            : "";
+        scrollerIssues.push(
+          `${el.tagName.toLowerCase()}.${cls} scrolls sideways (+${Math.round(el.scrollWidth - el.clientWidth)}px)`,
+        );
+      }
+    }
     for (const sel of scrollerSelectors) {
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
         const style = getComputedStyle(el);
@@ -111,23 +132,10 @@ async function assertCleanMobileLayout(
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) continue;
 
-        const isOverflowing = el.scrollWidth > el.clientWidth + 2;
-        if (isOverflowing) {
-          if (style.justifyContent === "center") {
-            scrollerIssues.push(
-              `${sel} uses justify-content: center while overflowing (${el.scrollWidth}px > ${el.clientWidth}px)`,
-            );
-          }
-          const firstChild = el.firstElementChild as HTMLElement | null;
-          if (firstChild) {
-            const firstRect = firstChild.getBoundingClientRect();
-            const padLeft = Number.parseFloat(style.paddingLeft) || 0;
-            if (firstRect.left < rect.left + padLeft - 4) {
-              scrollerIssues.push(
-                `${sel} first item is clipped on the left (${Math.round(firstRect.left)}px < ${Math.round(rect.left + padLeft)}px)`,
-              );
-            }
-          }
+        if (el.scrollWidth > el.clientWidth + 2) {
+          scrollerIssues.push(
+            `${sel} overflows horizontally (${el.scrollWidth}px > ${el.clientWidth}px)`,
+          );
         }
         if (rect.right > viewportWidth + 2) {
           scrollerIssues.push(
@@ -253,24 +261,19 @@ test.describe("BetterMC Native Mobile App QA Suite", () => {
       const nav = page.locator(".procurement-page-nav").first();
       await expect(nav).toBeVisible();
 
-      // First pill ("BAC records & recordings") must be completely visible on the left (no left clip)
-      const firstPill = nav.locator("a").first();
-      await expect(firstPill).toContainText("BAC records");
-      const [navBox, firstBox] = await Promise.all([
-        nav.boundingBox(),
-        firstPill.boundingBox(),
-      ]);
+      // All procurement tabs must be visible inside viewport with zero sideways scroll
+      const navBox = await nav.boundingBox();
       expect(navBox).not.toBeNull();
-      expect(firstBox).not.toBeNull();
-      expect(firstBox!.x).toBeGreaterThanOrEqual(navBox!.x - 2);
-      expect(firstBox!.height).toBeGreaterThanOrEqual(42);
-
-      // Should scroll horizontally all the way to the last pill ("Goods and services awards")
-      const lastPill = nav.locator("a").last();
-      await lastPill.scrollIntoViewIfNeeded();
-      const lastBox = await lastPill.boundingBox();
-      expect(lastBox).not.toBeNull();
-      expect(lastBox!.x + lastBox!.width).toBeLessThanOrEqual(width + 2);
+      const pills = nav.locator("a");
+      const pillCount = await pills.count();
+      expect(pillCount).toBeGreaterThanOrEqual(4);
+      for (let i = 0; i < pillCount; i++) {
+        const pillBox = await pills.nth(i).boundingBox();
+        expect(pillBox).not.toBeNull();
+        expect(pillBox!.x).toBeGreaterThanOrEqual(navBox!.x - 2);
+        expect(pillBox!.x + pillBox!.width).toBeLessThanOrEqual(width + 2);
+        expect(pillBox!.height).toBeGreaterThanOrEqual(42);
+      }
     }
 
     // Open a record modal at 390px and verify native bottom-sheet drawer presentation
@@ -309,7 +312,33 @@ test.describe("BetterMC Native Mobile App QA Suite", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("Zero horizontal overflow & clean mobile UX across ALL pages, microsites, and embeds (360px & 390px)", async ({
+  test("Zero sideways scroll & clean responsive UX across ALL pages, microsites, and embeds (desktop 1280px & tablet 768px)", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const port = new URL(page.url()).port;
+    const portSuffix = port ? `:${port}` : "";
+
+    const viewports = [
+      { width: 1280, height: 800, isCompact: false },
+      { width: 768, height: 1024, isCompact: true },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      for (const target of MAIN_AND_MICROSITE_ROUTES) {
+        await page.goto(target.url(portSuffix), { waitUntil: "domcontentloaded" });
+        await assertCleanMobileLayout(page, `${target.label} @ ${vp.width}px`, {
+          expectBottomDock: false,
+          expectMicrositePillRail: vp.isCompact && target.expectMicrositePillRail,
+        });
+      }
+    }
+  });
+
+  test("Zero sideways scroll & clean mobile UX across ALL pages, microsites, and embeds (mobile 390px & 360px)", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -318,7 +347,7 @@ test.describe("BetterMC Native Mobile App QA Suite", () => {
     const port = new URL(page.url()).port;
     const portSuffix = port ? `:${port}` : "";
 
-    for (const width of [360, 390]) {
+    for (const width of [390, 360]) {
       await page.setViewportSize({ width, height: 844 });
       for (const target of MAIN_AND_MICROSITE_ROUTES) {
         await page.goto(target.url(portSuffix), { waitUntil: "domcontentloaded" });

@@ -31326,6 +31326,13 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
    microsites (city offices, barangays, schools, evaluations), and embeds.
    ========================================================================== */
 
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .microsite-mobile-pill-rail {
   display: none;
 }
@@ -31345,11 +31352,41 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
   max-width: 100%;
 }
 
+/* Zero sideways scroll on SK Register & disclosure tables (desktop + tablet + mobile) */
 .sk-register-table-wrap {
   width: 100%;
   max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: visible;
+}
+
+.sk-register-table {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Zero sideways scroll on news filter chips, disclosure tabs, legislation tabs, and weather strips across ALL viewports */
+.news-category-filter-bar,
+.legislation-tabs,
+.barangay-disclosure-tabs,
+.barangay-local-nav .container,
+.directory-toolbar .tabs,
+.noah-timeline-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: visible !important;
+}
+
+.weather-hour-list,
+.wx-hourly-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)) !important;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: visible !important;
 }
 
 @media (max-width: 960px) {
@@ -31357,46 +31394,38 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
     display: block;
     width: 100%;
     border-top: 1px solid hsl(218 38% 88% / 0.72);
-    background: rgba(248, 251, 255, 0.88);
+    background: rgba(248, 251, 255, 0.92);
   }
 
   .microsite-mobile-pill-track {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: flex-start;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     width: 100%;
     max-width: 100%;
     padding: 7px 14px 9px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 14px;
-    scrollbar-width: none;
-  }
-
-  .microsite-mobile-pill-track::-webkit-scrollbar {
-    display: none;
+    overflow-x: visible;
   }
 
   .microsite-mobile-pill-track a {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
-    padding: 6px 13px;
+    min-height: 34px;
+    padding: 5px 10px;
     border-radius: 999px;
     border: 1px solid hsl(218 36% 84%);
     background: #ffffff;
     color: #1e3a5f;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 650;
-    line-height: 1;
+    line-height: 1.15;
     white-space: nowrap;
+    text-align: center;
     text-decoration: none;
-    scroll-snap-align: start;
     transition:
       background-color 160ms ease,
       border-color 160ms ease,
@@ -31413,6 +31442,120 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
 
   .microsite-mobile-pill-track a:active {
     transform: scale(0.96);
+  }
+
+  /* Transform SK Register table into stacked cards at <= 960px (zero sideways scroll) */
+  .sk-register-table-wrap {
+    border: 0;
+    border-radius: 0;
+    overflow-x: visible !important;
+  }
+
+  .sk-register-table,
+  .sk-register-table tbody {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sk-register-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sk-register-table tbody tr {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid #dbe5f0;
+    border-radius: 14px;
+    background: #ffffff !important;
+    box-shadow: 0 2px 8px hsl(218 42% 18% / 0.04);
+  }
+
+  .sk-register-table tbody th {
+    display: block;
+    padding: 0 0 6px;
+    border-bottom: 1px solid #e7edf4;
+    white-space: normal;
+    font-size: 0.96rem;
+  }
+
+  .sk-register-table tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 2px 0;
+    border-bottom: 0;
+    font-size: 0.84rem;
+  }
+
+  .sk-register-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #34445b;
+    letter-spacing: 0.01em;
+  }
+
+  /* Wrapped responsive pill grid for Procurement & Hearings nav (zero sideways scroll) */
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]),
+  .hearings-page .procurement-page-nav,
+  .bac-livestream-page .procurement-page-nav,
+  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px !important;
+    border: 1px solid hsl(218 42% 84%);
+    border-radius: 16px;
+    background: hsl(218 72% 96.5%);
+    overflow-x: visible !important;
+    overflow-y: visible;
+  }
+
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a,
+  .hearings-page .procurement-page-nav a,
+  .bac-livestream-page .procurement-page-nav a,
+  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a {
+    flex: 1 1 calc(50% - 6px) !important;
+    min-width: 132px;
+    width: auto !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px !important;
+    border-radius: 11px;
+    white-space: normal !important;
+    text-align: center !important;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a.active,
+  .hearings-page .procurement-page-nav a.active,
+  .bac-livestream-page .procurement-page-nav a.active {
+    background: #123e9b !important;
+    border-color: #123e9b !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px hsl(218 79% 28% / 0.24);
   }
 }
 
@@ -31496,88 +31639,7 @@ body.noah-map-fullscreen-open { overflow: hidden !important; }
     transform: scale(0.94);
   }
 
-  /* Fix ALL Horizontal Segmented Tab Bars & Filter Strips (zero left-clipping!) */
-  .procurement-page-nav:not([aria-label="Transparency and budget sections"]),
-  .hearings-page .procurement-page-nav,
-  .bac-livestream-page .procurement-page-nav,
-  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    max-width: 100%;
-    padding: 6px 8px !important;
-    border: 1px solid hsl(218 42% 84%);
-    border-radius: 16px;
-    background: hsl(218 72% 96.5%);
-    overflow-x: auto !important;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 8px;
-    scrollbar-width: none;
-  }
-
-  .procurement-page-nav:not([aria-label="Transparency and budget sections"])::-webkit-scrollbar,
-  .hearings-page .procurement-page-nav::-webkit-scrollbar,
-  .bac-livestream-page .procurement-page-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a,
-  .hearings-page .procurement-page-nav a,
-  .bac-livestream-page .procurement-page-nav a,
-  .procurement-page > .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    max-width: none !important;
-    min-height: 44px;
-    padding: 10px 14px !important;
-    border-radius: 11px;
-    white-space: nowrap !important;
-    text-align: center !important;
-    font-size: 0.82rem;
-    font-weight: 700;
-    scroll-snap-align: start;
-  }
-
-  .procurement-page-nav:not([aria-label="Transparency and budget sections"]) a.active,
-  .hearings-page .procurement-page-nav a.active,
-  .bac-livestream-page .procurement-page-nav a.active {
-    background: #123e9b !important;
-    border-color: #123e9b !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px hsl(218 79% 28% / 0.24);
-  }
-
-  .legislation-tabs,
-  .news-category-filter-bar,
-  .barangay-disclosure-tabs,
-  .barangay-local-nav .container,
-  .directory-toolbar .tabs,
-  .noah-timeline-pills,
-  .weather-hour-list,
-  .wx-hourly-strip {
-    justify-content: flex-start !important;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-
-  .legislation-tabs::-webkit-scrollbar,
-  .barangay-disclosure-tabs::-webkit-scrollbar,
-  .directory-toolbar .tabs::-webkit-scrollbar,
-  .noah-timeline-pills::-webkit-scrollbar,
-  .weather-hour-list::-webkit-scrollbar,
-  .wx-hourly-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Contain horizontal news & weather tracks cleanly inside cards */
+  /* Contain cards cleanly with zero horizontal overflow */
   .newsletter-section,
   .weather-panel,
   .wx-card,
