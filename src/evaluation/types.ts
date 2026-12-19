@@ -68,24 +68,6 @@ export function getCurrentPeriodKey(date: Date = new Date()): string {
   return `${year}-Q${quarter}`;
 }
 
-export const PUROK_AREA_OPTIONS = [
-  "Purok 1",
-  "Purok 2",
-  "Purok 3",
-  "Purok 4",
-  "Purok 5",
-  "Purok 6",
-  "Purok 7",
-  "Purok 8",
-  "Purok 9",
-  "Purok 10",
-  "Purok 11",
-  "Purok 12",
-  "Poblacion / Proper",
-  "Sitio / Sub-village",
-  "Other area in barangay",
-] as const;
-
 export const verificationRequestSchema = z.object({
   barangaySlug: z
     .string()
@@ -97,9 +79,19 @@ export const verificationRequestSchema = z.object({
   purokArea: z
     .string()
     .trim()
-    .min(2, "Select your purok or area in the barangay.")
-    .max(60, "Area label is too long.")
-    .refine((val) => !/[<>]/.test(val), "Area cannot contain < or > characters."),
+    .transform((val) => val.replace(/\s+/g, " "))
+    .refine((val) => val.length >= 2, "Enter your purok, sitio, or zone (at least 2 characters).")
+    .refine((val) => val.length <= 60, "Purok or area must be 60 characters or fewer.")
+    .refine(
+      (val) => /^[a-zA-Z0-9\s.,'/-]+$/.test(val),
+      "Use only letters, numbers, spaces, and basic punctuation for your purok or sitio.",
+    )
+    .refine(
+      (val) =>
+        !/@/.test(val) &&
+        !/(?:\+?63|0)\s*9[\s.-]?\d{2}[\s.-]?\d{3}[\s.-]?\d{4}/.test(val),
+      "Enter only your purok, sitio, or zone — do not include phone numbers or email addresses.",
+    ),
   residencyConfirmed: z
     .boolean()
     .refine((val) => val === true, "Confirm that you live in this barangay to continue."),

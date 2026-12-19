@@ -26,7 +26,6 @@ import {
   DATA_PRIVACY_ACT_NOTICE,
   OFFICE_TYPE_LABELS,
   OFFICE_UNIT_META,
-  PUROK_AREA_OPTIONS,
   submitEvaluationSchema,
   submitRightOfReplySchema,
   verificationRequestSchema,
@@ -154,8 +153,8 @@ export function BarangayEvaluationPage({
   const [data, setData] = useState<EvaluationApiPayload | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Resident verification state (zero PII: Purok area + residency attestation + alphanumeric SVG CAPTCHA)
-  const [purokArea, setPurokArea] = useState<string>("Purok 1");
+  // Resident verification state (zero PII: Purok/Sitio text input + residency attestation + alphanumeric SVG CAPTCHA)
+  const [purokArea, setPurokArea] = useState<string>("");
   const [residencyConfirmed, setResidencyConfirmed] = useState<boolean>(false);
   const [captchaImage, setCaptchaImage] = useState<string>("");
   const [challengeToken, setChallengeToken] = useState<string>("");
@@ -316,6 +315,7 @@ export function BarangayEvaluationPage({
       setSearchParams(next);
       setVerificationToken(null);
       setVerifyError(null);
+      setPurokArea("");
       setResidencyConfirmed(false);
       setChallengeAnswer("");
     },
@@ -983,8 +983,9 @@ export function BarangayEvaluationPage({
                 </div>
               </div>
               <p className="eval-helper-text">
-                Confirm your area in Barangay {selectedBarangay.name} and type the 6-character
-                security code shown below. No name, email, phone number, or ID number is required.
+                Type your purok, sitio, or zone in Barangay {selectedBarangay.name} and enter the
+                6-character security code shown below. No name, email, phone number, or ID number
+                is required.
               </p>
 
               <form onSubmit={handleRequestVerification} className="eval-verify-inline-form" noValidate>
@@ -1001,19 +1002,20 @@ export function BarangayEvaluationPage({
 
                 <div className="eval-verify-fields">
                   <div className="eval-field-block">
-                    <span id="eval-purok-area-label" className="eval-field-label">
-                      Your Purok / Area
-                    </span>
-                    <EvalDropdown
-                      ariaLabel="Your Purok or Area"
-                      labelledBy="eval-purok-area-label"
+                    <label htmlFor="eval-purok-input" className="eval-field-label">
+                      Your Purok / Sitio / Zone
+                    </label>
+                    <input
+                      id="eval-purok-input"
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={60}
+                      autoComplete="off"
+                      aria-invalid={Boolean(verifyError)}
                       value={purokArea}
-                      onChange={setPurokArea}
-                      searchable={false}
-                      options={PUROK_AREA_OPTIONS.map((area) => ({
-                        value: area,
-                        label: area,
-                      }))}
+                      onChange={(e) => setPurokArea(e.target.value)}
+                      placeholder="e.g. Purok 3, Sitio Kalabugao, or Zone 2"
                     />
                   </div>
 

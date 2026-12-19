@@ -233,4 +233,42 @@ describe("Security hardening & anti-abuse defenses", () => {
     // Still operates cleanly without throwing or unbounded growth
     expect(limiter.allow("flood-ip-2499", now)).toBe(false);
   });
+
+  it("rejects XSS, phone numbers, and emails inside free-text purokArea input", async () => {
+    const headers = {
+      origin: "https://bettermalaybalay.cloud",
+      cookie: "bmc_device_id=77777777-6666-5555-4444-333333333333",
+      "x-forwarded-for": "198.51.100.40",
+    };
+    const chRes = await verifyHandler(
+      new Request("https://bettermalaybalay.cloud/api/evaluations/verify?barangay=casisang", {
+        method: "GET",
+        headers,
+      }),
+    );
+    const ch = (await chRes.json()) as { challengeToken: string; devTestCode: string };
+
+    for (const badPurok of [
+      "<script>alert(1)</script>",
+      "Purok 3 09171234567",
+      "user@example.com",
+      "X",
+    ]) {
+      const res = await verifyHandler(
+        new Request("https://bettermalaybalay.cloud/api/evaluations/verify", {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({
+            barangaySlug: "casisang",
+            method: "resident_check",
+            purokArea: badPurok,
+            residencyConfirmed: true,
+            challengeToken: ch.challengeToken,
+            challengeAnswer: ch.devTestCode,
+          }),
+        }),
+      );
+      expect(res.status).toBe(400);
+    }
+  });
 });

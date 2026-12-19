@@ -25,9 +25,9 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await expect(page.getByText(/Barangay ID \/ Voter Stub/i)).toHaveCount(0);
     await expect(page.getByText(/Anti-spam & bot protection/i)).toHaveCount(0);
 
-    // Verify residency via zero-PII Resident Check (Purok + alphanumeric CAPTCHA image + checkbox)
-    await page.getByRole("combobox", { name: /Your Purok \/ Area/i }).click();
-    await page.getByRole("option", { name: /^Purok 3$/i }).click();
+    // Verify residency via zero-PII Resident Check (free-text Purok input + alphanumeric CAPTCHA + checkbox)
+    await expect(page.getByRole("combobox", { name: /Your Purok/i })).toHaveCount(0);
+    await page.getByLabel(/Your Purok \/ Sitio \/ Zone/i).fill("Purok 3B");
 
     await expect(page.locator(".eval-captcha-img")).toBeVisible();
     // Click refresh to verify regeneration and synchronize with the active CAPTCHA token
