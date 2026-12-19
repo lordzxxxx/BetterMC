@@ -2301,7 +2301,7 @@ body.is-microsite [tabindex="-1"]:focus-visible {
 .barangay-official-contact-list a { display: inline-flex; align-items: center; min-height: 32px; color: #17499a; text-decoration: none; overflow-wrap: anywhere; }
 .barangay-official-contact-list a:hover,
 .barangay-official-contact-list a:focus-visible { color: #0d3a82; text-decoration: underline; text-underline-offset: 3px; }
-.barangay-contact-muted { color: #697b91; font-size: 0.78rem; }
+.barangay-contact-muted { color: #52647f; font-size: 0.78rem; }
 .barangay-official-table td:last-child { text-align: right; }
 .barangay-official-action {
   min-height: 40px;
@@ -2409,7 +2409,7 @@ body.is-microsite [tabindex="-1"]:focus-visible {
   .barangay-official-table td::before {
     display: block;
     margin-bottom: 2px;
-    color: #697b91;
+    color: #52647f;
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -2468,17 +2468,30 @@ body.is-microsite [tabindex="-1"]:focus-visible {
     grid-column: 2;
     grid-row: 2;
     justify-self: end;
-    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 2px;
     white-space: nowrap;
     font-size: 0.72rem;
+  }
+
+  .profile-emergency-actions .profile-emergency-call {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 2px;
   }
 
   .profile-emergency-actions .profile-emergency-source {
     grid-column: 1 / -1;
     grid-row: 3;
     justify-self: start;
-    min-height: 0;
-    font-size: 0.64rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 2px;
+    font-size: 0.68rem;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }

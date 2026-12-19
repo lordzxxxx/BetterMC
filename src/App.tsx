@@ -1334,6 +1334,9 @@ function GlobalSearch() {
       <input
         ref={inputRef}
         id="site-search"
+        type="search"
+        role="combobox"
+        aria-autocomplete="list"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search offices, barangays, services…"
@@ -3851,10 +3854,10 @@ function TransparencyPage() {
                 {barangayMicrosites.map((item) => (
                   <tr key={item.code}>
                     <th scope="row"><Link to={`/barangays/${item.slug}`}>{item.name}</Link></th>
-                    <td>Not yet verified here</td>
-                    <td>Not yet verified here</td>
-                    <td>Not yet verified here</td>
-                    <td><a href={item.subdomainUrl} target="_blank" rel="noreferrer">Barangay public-information page <ExternalLink aria-hidden="true" /></a></td>
+                    <td data-label="Approved SK budget">Not yet verified here</td>
+                    <td data-label="Supplemental budget">Not yet verified here</td>
+                    <td data-label="Quarterly financial reports">Not yet verified here</td>
+                    <td data-label="Source / status"><a href={item.subdomainUrl} target="_blank" rel="noreferrer">Barangay public-information page <ExternalLink aria-hidden="true" /></a></td>
                   </tr>
                 ))}
               </tbody>

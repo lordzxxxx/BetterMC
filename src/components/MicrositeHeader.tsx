@@ -90,6 +90,23 @@ export function MicrositeHeader({ context }: { context: MicrositeHeaderContext }
   const [activeSectionId, setActiveSectionId] = useState<string>(
     () => meta.sectionLinks[0]?.id ?? "",
   );
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia("(max-width: 960px)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mq = window.matchMedia("(max-width: 960px)");
+    const sync = () => setIsCompactViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const inProfilePage =
     pathname === "/" ||
@@ -245,6 +262,30 @@ export function MicrositeHeader({ context }: { context: MicrositeHeaderContext }
             </button>
           </div>
         </div>
+
+        {inProfilePage && isCompactViewport && meta.sectionLinks.length > 0 ? (
+          <nav
+            className="microsite-mobile-pill-rail"
+            aria-label={`${meta.title} quick sections`}
+          >
+            <div className="microsite-mobile-pill-track">
+              {meta.sectionLinks.map((section) => {
+                const isActive = resolvedActiveSectionId === section.id;
+                return (
+                  <a
+                    key={`pill-${section.id}`}
+                    href={`#${section.id}`}
+                    className={isActive ? "is-active" : undefined}
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => setActiveSectionId(section.id)}
+                  >
+                    {section.label}
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+        ) : null}
 
         <div
           id="microsite-mobile-nav"

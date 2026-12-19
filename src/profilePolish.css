@@ -271,8 +271,8 @@
   .barangay-disclosure-archive p { font-size: 0.9rem; }
   .barangay-disclosure-archive-links a { min-height: 44px; font-size: 0.86rem; }
   .barangay-disclosure-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .barangay-disclosure-tabs { overflow-x: auto; flex-wrap: nowrap; padding: 2px 2px 5px; }
-  .barangay-disclosure-tabs button { flex: 0 0 auto; min-height: 42px; font-size: 0.84rem; }
+  .barangay-disclosure-tabs { display: flex; flex-wrap: wrap; overflow-x: visible; gap: 6px; padding: 2px 0; }
+  .barangay-disclosure-tabs button { flex: 1 1 auto; min-height: 42px; font-size: 0.84rem; }
   .barangay-disclosure-search { width: 100%; max-width: none; min-height: 46px; }
   .barangay-disclosure-search input { font-size: 1rem; }
   .barangay-disclosure-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }

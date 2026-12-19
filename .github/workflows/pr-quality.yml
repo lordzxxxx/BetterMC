@@ -37,6 +37,9 @@ jobs:
       - name: Run Evaluation E2E & Accessibility Tests
         run: npx playwright test e2e/barangay-evaluation.spec.ts --project=desktop --project=tablet --project=mobile
 
+      - name: Run Strict Mobile App QA & WCAG 2.2 AA Tests
+        run: npx playwright test e2e/mobile-app-qa.spec.ts --project=mobile
+
       - name: Start Preview Server for Lighthouse
         run: |
           nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite-preview.log 2>&1 &
