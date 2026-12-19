@@ -13,7 +13,15 @@ export async function hashIdentifier(rawValue: string, salt: string): Promise<st
 }
 
 /**
- * Derives a deterministic, non-reversible anonymous label such as "Resident #a3f9".
+ * Formats a citywide sequential, zero-padded anonymous label (e.g. "Resident #0001").
+ */
+export function formatSequentialResidentLabel(sequenceNumber: number): string {
+  const safeNumber = Math.max(1, Math.floor(Number.isFinite(sequenceNumber) ? sequenceNumber : 1));
+  return `Resident #${String(safeNumber).padStart(4, "0")}`;
+}
+
+/**
+ * Legacy helper: derives a deterministic, non-reversible 4-hex label from a hash.
  */
 export function formatAnonymousLabel(residentHash: string): string {
   const suffix = residentHash.slice(0, 4) || "0000";

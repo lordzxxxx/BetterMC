@@ -9,6 +9,7 @@ import {
 } from "./evaluation/aggregation";
 import {
   formatAnonymousLabel,
+  formatSequentialResidentLabel,
   hashIdentifier,
   screenEvaluationComment,
 } from "./evaluation/screening";
@@ -33,6 +34,9 @@ describe("SK & Barangay Evaluation unit tests", () => {
     expect(hashA).not.toBe(hashB);
     expect(hashA).not.toContain("resident");
     expect(formatAnonymousLabel(hashA)).toMatch(/^Resident #[a-f0-9]{4}$/);
+    expect(formatSequentialResidentLabel(1)).toBe("Resident #0001");
+    expect(formatSequentialResidentLabel(42)).toBe("Resident #0042");
+    expect(formatSequentialResidentLabel(10005)).toBe("Resident #10005");
   });
 
   it("blocks personal names, accusing individuals, phone numbers, addresses, and social links", () => {

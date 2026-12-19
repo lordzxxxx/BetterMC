@@ -1,3 +1,4 @@
+import { formatSequentialResidentLabel } from "../../src/evaluation/screening.js";
 import {
   type AiModerationLabel,
   type EvaluationStatus,
@@ -167,6 +168,7 @@ class EvaluationStore {
   replies: StoredRightOfReply[] = [];
   verifications: Map<string, VerificationChallenge> = new Map();
   auditLogs: AuditLogEntry[] = [];
+  private nextResidentNumber = 1;
 
   isPersistent(): boolean {
     return getSupabaseConfig() !== null;
@@ -177,6 +179,7 @@ class EvaluationStore {
     this.replies = [];
     this.verifications.clear();
     this.auditLogs = [];
+    this.nextResidentNumber = 1;
   }
 
   async hasResidentRatedInPeriod(
@@ -231,11 +234,11 @@ class EvaluationStore {
       .map((e) => e.comment);
   }
 
-  async addEvaluation(record: StoredEvaluationRecord): Promise<void> {
+  async addEvaluation(record: StoredEvaluationRecord): Promise<StoredEvaluationRecord> {
     if (this.isPersistent()) {
-      await supabaseRest("barangay_evaluations", {
+      const rows = await supabaseRest<EvaluationRow[] | null>("barangay_evaluations", {
         method: "POST",
-        prefer: "return=minimal",
+        prefer: "return=representation",
         body: {
           id: record.id,
           barangay_slug: record.barangaySlug,
@@ -258,10 +261,19 @@ class EvaluationStore {
           created_at: record.createdAt,
         },
       });
-      return;
+      if (Array.isArray(rows) && rows[0]) {
+        return rowToEvaluation(rows[0]);
+      }
+      return record;
     }
 
-    this.evaluations.unshift(record);
+    const assignedLabel =
+      !record.anonymousLabel || record.anonymousLabel === "AUTO"
+        ? formatSequentialResidentLabel(this.nextResidentNumber++)
+        : record.anonymousLabel;
+    const saved: StoredEvaluationRecord = { ...record, anonymousLabel: assignedLabel };
+    this.evaluations.unshift(saved);
+    return saved;
   }
 
   async updateEvaluation(
@@ -269,7 +281,13 @@ class EvaluationStore {
     updates: Partial<
       Pick<
         StoredEvaluationRecord,
-        "status" | "comment" | "moderatedBy" | "moderatedAt" | "aiReason" | "rejectionReason"
+        | "status"
+        | "comment"
+        | "moderatedBy"
+        | "moderatedAt"
+        | "aiReason"
+        | "rejectionReason"
+        | "emailDispatched"
       >
     >,
   ): Promise<StoredEvaluationRecord | null> {
@@ -281,6 +299,7 @@ class EvaluationStore {
       if (updates.moderatedAt !== undefined) payload.moderated_at = updates.moderatedAt;
       if (updates.aiReason !== undefined) payload.ai_reason = updates.aiReason;
       if (updates.rejectionReason !== undefined) payload.rejection_reason = updates.rejectionReason;
+      if (updates.emailDispatched !== undefined) payload.email_dispatched = updates.emailDispatched;
 
       const qs = new URLSearchParams({ id: `eq.${id}`, select: "*" });
       const rows = await supabaseRest<EvaluationRow[]>(

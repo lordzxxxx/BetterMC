@@ -248,7 +248,7 @@ export type OfficePerformanceSummary = {
 export const DATA_PRIVACY_ACT_NOTICE = {
   law: "Republic Act No. 10173 (Philippines Data Privacy Act of 2012)",
   whatWeStore:
-    "Salted one-way SHA-256 verification hash, anonymous label (e.g. Resident #a3f9), office rating (1–5), and moderated feedback.",
+    "Salted one-way SHA-256 verification hash, anonymous label (e.g. Resident #0001), office rating (1–5), and moderated feedback.",
   whyWeStoreIt:
     "To confirm barangay residency, enforce one rating per resident per office per quarter, and protect public accountability without exposing identities.",
   neverStoredOrShown:

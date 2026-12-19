@@ -149,7 +149,7 @@ describe("SK & Barangay Evaluation API integration flow", () => {
     };
     expect(submitJson.status).toBe("pending");
     expect(submitJson.aiLabel).toBe("approve");
-    expect(submitJson.anonymousLabel).toMatch(/^Resident #[a-f0-9]{4}$/);
+    expect(submitJson.anonymousLabel).toBe("Resident #0001");
 
     // 3. Not public while pending
     const publicBefore = await evaluationsHandler(

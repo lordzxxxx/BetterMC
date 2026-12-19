@@ -84,7 +84,7 @@ test.describe("SK & Barangay Evaluation E2E, Accessibility & Responsive QA", () 
     await page.goto("/evaluations?barangay=aglayan");
     await page.getByRole("button", { name: /View SK Feedback/i }).click();
     await expect(page.getByText(uniqueComment)).toBeVisible();
-    await expect(page.locator(".eval-anon-label").first()).toContainText(/^Resident #[a-f0-9]{4}$/);
+    await expect(page.locator(".eval-anon-label").first()).toContainText(/^Resident #\d{4,}$/);
   });
 
   test("passes automated axe accessibility scan and keyboard-only walkthrough", async ({

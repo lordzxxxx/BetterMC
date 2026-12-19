@@ -6,7 +6,6 @@ import {
   getLeaderboard,
 } from "../../src/evaluation/aggregation.js";
 import {
-  formatAnonymousLabel,
   hashIdentifier,
   screenEvaluationComment,
 } from "../../src/evaluation/screening.js";
@@ -369,7 +368,7 @@ export async function POST(request: Request): Promise<Response> {
     rating: data.rating,
     comment: screening.normalizedComment,
     status,
-    anonymousLabel: formatAnonymousLabel(claims.residentHash),
+    anonymousLabel: "AUTO",
     residentHash: claims.residentHash,
     ipHash,
     periodKey,
@@ -383,19 +382,9 @@ export async function POST(request: Request): Promise<Response> {
     createdAt: nowIso,
   };
 
-  const shouldEmailInbox =
-    record.status === "pending" || process.env.EVALUATION_EMAIL_ALL === "true";
-  const emailResult = shouldEmailInbox
-    ? await sendEvaluationToBetterMcInbox({
-        record,
-        barangayName: barangay.name,
-        originUrl: new URL(request.url).origin,
-      })
-    : { dispatched: false, recipient: "", reason: "Auto-approved safe comment; email skipped to preserve quota" };
-  record.emailDispatched = emailResult.dispatched;
-
+  let savedRecord: StoredEvaluationRecord;
   try {
-    await evaluationStore.addEvaluation(record);
+    savedRecord = await evaluationStore.addEvaluation(record);
   } catch (error) {
     if (error instanceof SupabaseHttpError && (error.status === 409 || error.code === "23505")) {
       return jsonResponse(
@@ -407,18 +396,33 @@ export async function POST(request: Request): Promise<Response> {
     }
     throw error;
   }
+
+  const shouldEmailInbox =
+    savedRecord.status === "pending" || process.env.EVALUATION_EMAIL_ALL === "true";
+  const emailResult = shouldEmailInbox
+    ? await sendEvaluationToBetterMcInbox({
+        record: savedRecord,
+        barangayName: barangay.name,
+        originUrl: new URL(request.url).origin,
+      })
+    : { dispatched: false, recipient: "", reason: "Auto-approved safe comment; email skipped to preserve quota" };
+  if (emailResult.dispatched) {
+    savedRecord.emailDispatched = true;
+    await evaluationStore.updateEvaluation(savedRecord.id, { emailDispatched: true }).catch(() => {});
+  }
+
   await evaluationStore.logAudit({
     id: `audit-${globalThis.crypto.randomUUID()}`,
     actorHash: claims.residentHash,
     actorRole: "resident",
     action: "submit_evaluation",
     targetType: "evaluation",
-    targetId: record.id,
+    targetId: savedRecord.id,
     detail: {
-      barangaySlug: record.barangaySlug,
-      officeType: record.officeType,
-      aiLabel: record.aiLabel,
-      status: record.status,
+      barangaySlug: savedRecord.barangaySlug,
+      officeType: savedRecord.officeType,
+      aiLabel: savedRecord.aiLabel,
+      status: savedRecord.status,
       emailDispatched: emailResult.dispatched,
     },
     createdAt: nowIso,
@@ -427,13 +431,13 @@ export async function POST(request: Request): Promise<Response> {
   return jsonResponse(
     {
       ok: true,
-      id: record.id,
-      status: record.status,
-      anonymousLabel: record.anonymousLabel,
-      aiLabel: record.aiLabel,
+      id: savedRecord.id,
+      status: savedRecord.status,
+      anonymousLabel: savedRecord.anonymousLabel,
+      aiLabel: savedRecord.aiLabel,
       emailDispatched: emailResult.dispatched,
       message:
-        record.status === "approved"
+        savedRecord.status === "approved"
           ? "Thank you! Your anonymous evaluation has been published."
           : "Thank you! Your anonymous feedback was checked by the system and queued in the BetterMC Moderation Desk.",
     },
