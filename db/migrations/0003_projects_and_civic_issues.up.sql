@@ -159,6 +159,55 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.get_project_checkin_summary(
+  p_barangay_slug TEXT DEFAULT NULL,
+  p_device_hash TEXT DEFAULT NULL
+)
+RETURNS TABLE (
+  project_id TEXT,
+  not_started BIGINT,
+  ongoing BIGINT,
+  completed BIGINT,
+  stalled BIGINT,
+  total BIGINT,
+  my_status TEXT
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT
+    c.project_id,
+    COUNT(*) FILTER (WHERE c.field_status = 'not_started') AS not_started,
+    COUNT(*) FILTER (WHERE c.field_status = 'ongoing') AS ongoing,
+    COUNT(*) FILTER (WHERE c.field_status = 'completed') AS completed,
+    COUNT(*) FILTER (WHERE c.field_status = 'stalled') AS stalled,
+    COUNT(*) AS total,
+    MAX(CASE WHEN p_device_hash IS NOT NULL AND c.device_hash = p_device_hash THEN c.field_status ELSE NULL END) AS my_status
+  FROM public.project_field_checkins AS c
+  WHERE p_barangay_slug IS NULL OR c.barangay_slug = p_barangay_slug
+  GROUP BY c.project_id;
+$$;
+
+CREATE OR REPLACE FUNCTION public.prune_stale_evaluation_rate_limits(
+  p_older_than INTERVAL DEFAULT INTERVAL '2 hours'
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_deleted INTEGER;
+BEGIN
+  DELETE FROM public.evaluation_rate_limits
+   WHERE updated_at < NOW() - p_older_than;
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$$;
+
 ALTER TABLE public.project_field_checkins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.civic_issues ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.civic_issue_upvotes ENABLE ROW LEVEL SECURITY;
@@ -179,3 +228,9 @@ GRANT EXECUTE ON FUNCTION public.assign_sequential_civic_issue_label() TO servic
 
 REVOKE ALL ON FUNCTION public.toggle_civic_issue_upvote(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.toggle_civic_issue_upvote(TEXT, TEXT) TO service_role;
+
+REVOKE ALL ON FUNCTION public.get_project_checkin_summary(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_project_checkin_summary(TEXT, TEXT) TO service_role;
+
+REVOKE ALL ON FUNCTION public.prune_stale_evaluation_rate_limits(INTERVAL) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prune_stale_evaluation_rate_limits(INTERVAL) TO service_role;

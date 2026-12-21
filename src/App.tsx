@@ -3,7 +3,9 @@ import {
   Fragment,
   FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  lazy,
   ReactNode,
+  Suspense,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -231,9 +233,14 @@ import WeatherPanel from "./WeatherPanel";
 import CitywideWeatherBulletin from "./components/CitywideWeatherBulletin";
 import MalaybalayGisMap from "./MalaybalayGisMap";
 import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
-import { PublicProjectsMapPage } from "./components/PublicProjectsMapPage";
-import { CivicIssueMapPage } from "./components/CivicIssueMapPage";
 import TurnstileWidget from "./TurnstileWidget";
+
+const PublicProjectsMapPage = lazy(() =>
+  import("./components/PublicProjectsMapPage").then((m) => ({ default: m.PublicProjectsMapPage })),
+);
+const CivicIssueMapPage = lazy(() =>
+  import("./components/CivicIssueMapPage").then((m) => ({ default: m.CivicIssueMapPage })),
+);
 import {
   feedbackSchema,
   requestTypeOptions,
@@ -9272,8 +9279,34 @@ export default function App() {
         <Route path="/evaluations" element={<BarangayEvaluationPage />} />
         <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
         <Route path="/evaluations/admin" element={<EvaluationAdminPage />} />
-        <Route path="/projects" element={<PublicProjectsMapPage />} />
-        <Route path="/report" element={<CivicIssueMapPage />} />
+        <Route
+          path="/projects"
+          element={
+            <Suspense
+              fallback={
+                <div className="section container">
+                  <div className="eval-skeleton" aria-label="Loading public projects map" />
+                </div>
+              }
+            >
+              <PublicProjectsMapPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/report"
+          element={
+            <Suspense
+              fallback={
+                <div className="section container">
+                  <div className="eval-skeleton" aria-label="Loading civic issue map" />
+                </div>
+              }
+            >
+              <CivicIssueMapPage />
+            </Suspense>
+          }
+        />
         <Route path="/sumbong" element={<Navigate to="/report" replace />} />
         <Route
           path="/admin"

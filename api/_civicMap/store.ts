@@ -105,6 +105,56 @@ class CivicMapStore {
     return true;
   }
 
+  async getProjectCheckinSummary(
+    barangaySlug?: string,
+    currentDeviceHash?: string,
+  ): Promise<{
+    tallies: Record<string, ProjectCheckinTally>;
+    myVotes: Record<string, ProjectFieldStatus>;
+    totalCheckins: number;
+  }> {
+    if (this.isPersistent()) {
+      const rows = await supabaseRest<
+        Array<{
+          project_id: string;
+          not_started: number | string;
+          ongoing: number | string;
+          completed: number | string;
+          stalled: number | string;
+          total: number | string;
+          my_status: ProjectFieldStatus | null;
+        }>
+      >("rpc/get_project_checkin_summary", {
+        method: "POST",
+        body: {
+          p_barangay_slug: barangaySlug ?? null,
+          p_device_hash: currentDeviceHash ?? null,
+        },
+      });
+      const tallies: Record<string, ProjectCheckinTally> = {};
+      const myVotes: Record<string, ProjectFieldStatus> = {};
+      let totalCheckins = 0;
+      for (const row of rows) {
+        const total = Number(row.total ?? 0);
+        tallies[row.project_id] = {
+          not_started: Number(row.not_started ?? 0),
+          ongoing: Number(row.ongoing ?? 0),
+          completed: Number(row.completed ?? 0),
+          stalled: Number(row.stalled ?? 0),
+          total,
+        };
+        totalCheckins += total;
+        if (row.my_status) {
+          myVotes[row.project_id] = row.my_status;
+        }
+      }
+      return { tallies, myVotes, totalCheckins };
+    }
+
+    const checkins = await this.listProjectCheckins(barangaySlug);
+    return this.aggregateCheckins(checkins, currentDeviceHash);
+  }
+
   async listProjectCheckins(barangaySlug?: string): Promise<StoredProjectCheckin[]> {
     if (this.isPersistent()) {
       const qs = new URLSearchParams({

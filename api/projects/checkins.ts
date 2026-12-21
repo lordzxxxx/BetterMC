@@ -51,8 +51,10 @@ export async function GET(request: Request): Promise<Response> {
   const barangayFilter = url.searchParams.get("barangay")?.trim().toLowerCase() || undefined;
   const salt = getHashSalt();
   const device = await resolveDeviceIdentity(request, salt);
-  const checkins = await civicMapStore.listProjectCheckins(barangayFilter);
-  const aggregated = civicMapStore.aggregateCheckins(checkins, device.deviceHash);
+  const aggregated = await civicMapStore.getProjectCheckinSummary(
+    barangayFilter,
+    device.deviceHash,
+  );
 
   return jsonResponse({
     ok: true,
@@ -151,8 +153,10 @@ export async function POST(request: Request): Promise<Response> {
     updatedAt: nowIso,
   });
 
-  const allBarangayCheckins = await civicMapStore.listProjectCheckins(project.barangaySlug);
-  const aggregated = civicMapStore.aggregateCheckins(allBarangayCheckins, device.deviceHash);
+  const aggregated = await civicMapStore.getProjectCheckinSummary(
+    project.barangaySlug,
+    device.deviceHash,
+  );
 
   return jsonResponse(
     {

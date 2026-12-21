@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import checkinsHandler, {
   projectCheckinDeviceLimiter,
   projectCheckinIpLimiter,
@@ -217,5 +217,59 @@ describe("Public Projects Catalog, Field Check-Ins & Civic Issue Map API", () =>
     const upv2Json = (await upv2.json()) as { upvoted: boolean; upvoteCount: number };
     expect(upv2Json.upvoted).toBe(false);
     expect(upv2Json.upvoteCount).toBe(1);
+  });
+
+  it("uses server-side Supabase RPCs for aggregated check-ins and atomic upvotes when persistent store is configured", async () => {
+    const origUrl = process.env.SUPABASE_URL;
+    const origKey = process.env.SUPABASE_SECRET_KEY;
+    process.env.SUPABASE_URL = "https://example-ref.supabase.co";
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_test_only_12345";
+
+    try {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify([
+              {
+                project_id: "26KA0085",
+                not_started: 1,
+                ongoing: 4,
+                completed: 0,
+                stalled: 2,
+                total: 7,
+                my_status: "ongoing",
+              },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify([{ upvoted: true, upvote_count: 5 }]), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+
+      const summary = await civicMapStore.getProjectCheckinSummary("imbayao", "dev-hash-1");
+      expect(summary.totalCheckins).toBe(7);
+      expect(summary.tallies["26KA0085"].ongoing).toBe(4);
+      expect(summary.myVotes["26KA0085"]).toBe("ongoing");
+      expect(String(fetchMock.mock.calls[0][0])).toBe(
+        "https://example-ref.supabase.co/rest/v1/rpc/get_project_checkin_summary",
+      );
+
+      const upvoted = await civicMapStore.toggleIssueUpvote("issue-123", "dev-hash-1");
+      expect(upvoted).toEqual({ upvoted: true, upvoteCount: 5 });
+      expect(String(fetchMock.mock.calls[1][0])).toBe(
+        "https://example-ref.supabase.co/rest/v1/rpc/toggle_civic_issue_upvote",
+      );
+    } finally {
+      vi.restoreAllMocks();
+      if (origUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = origUrl;
+      if (origKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+      else process.env.SUPABASE_SECRET_KEY = origKey;
+    }
   });
 });

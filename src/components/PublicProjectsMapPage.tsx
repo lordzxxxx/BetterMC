@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -81,6 +81,7 @@ export function PublicProjectsMapPage() {
   const [totalCheckins, setTotalCheckins] = useState(0);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const mutationVersionRef = useRef(0);
 
   const pushToast = useCallback((kind: "success" | "error", text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -92,13 +93,14 @@ export function PublicProjectsMapPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const versionAtStart = mutationVersionRef.current;
     fetch("/api/projects/checkins", { credentials: "same-origin" })
       .then((res) => {
         if (!res.ok) throw new Error("Unable to load check-ins.");
         return res.json() as Promise<CheckinsApiPayload>;
       })
       .then((json) => {
-        if (!cancelled && json.ok) {
+        if (!cancelled && json.ok && mutationVersionRef.current === versionAtStart) {
           setTallies(json.tallies ?? {});
           setMyVotes(json.myVotes ?? {});
           setTotalCheckins(json.totalCheckins ?? 0);
@@ -185,6 +187,7 @@ export function PublicProjectsMapPage() {
     barangaySlug: string,
     fieldStatus: ProjectFieldStatus,
   ) => {
+    mutationVersionRef.current += 1;
     setSubmittingId(projectId);
     try {
       const response = await fetch("/api/projects/checkins", {

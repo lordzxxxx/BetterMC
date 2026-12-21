@@ -25,6 +25,39 @@ const MALAYBALAY_DEFAULT_ZOOM = 11;
 
 const barangayByCode = new Map(barangayMicrosites.map((b) => [b.code, b]));
 
+// Module-level cache so switching between /projects and /report renders instantaneously (0ms re-fetch)
+let cachedBarangaysGeoJson: FeatureCollection | null = null;
+let inflightBarangaysGeoJson: Promise<FeatureCollection> | null = null;
+
+function loadBarangaysGeoJson(): Promise<FeatureCollection> {
+  if (cachedBarangaysGeoJson) return Promise.resolve(cachedBarangaysGeoJson);
+  if (!inflightBarangaysGeoJson) {
+    inflightBarangaysGeoJson = fetch("/data/malaybalay-barangays.geojson")
+      .then((res) => {
+        if (!res.ok) throw new Error("Unable to load Malaybalay barangay boundaries.");
+        return res.json() as Promise<FeatureCollection>;
+      })
+      .then((fc) => {
+        cachedBarangaysGeoJson = fc;
+        return fc;
+      })
+      .catch((err) => {
+        inflightBarangaysGeoJson = null;
+        throw err;
+      });
+  }
+  return inflightBarangaysGeoJson;
+}
+
+function escapeTooltipHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function getPolygonFillColor(count: number, maxCount: number, mode: "projects" | "issues"): string {
   if (count <= 0) return "#dbe7f7";
   const ratio = Math.min(1, count / Math.max(1, maxCount));
@@ -52,7 +85,7 @@ export function MalaybalayCivicLeafletMap({
   const boundsBySlugRef = useRef<Map<string, L.LatLngBounds>>(new Map());
   const onSelectRef = useRef(onSelectBarangay);
 
-  const [geoJson, setGeoJson] = useState<FeatureCollection | null>(null);
+  const [geoJson, setGeoJson] = useState<FeatureCollection | null>(() => cachedBarangaysGeoJson);
   const [mapError, setMapError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,14 +101,11 @@ export function MalaybalayCivicLeafletMap({
     [data],
   );
 
-  // Load 46-barangay GeoJSON boundaries once
+  // Load 46-barangay GeoJSON boundaries once (cached across routes)
   useEffect(() => {
+    if (geoJson) return;
     let cancelled = false;
-    fetch("/data/malaybalay-barangays.geojson")
-      .then((res) => {
-        if (!res.ok) throw new Error("Unable to load Malaybalay barangay boundaries.");
-        return res.json() as Promise<FeatureCollection>;
-      })
+    loadBarangaysGeoJson()
       .then((fc) => {
         if (!cancelled) setGeoJson(fc);
       })
@@ -85,7 +115,7 @@ export function MalaybalayCivicLeafletMap({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [geoJson]);
 
   // Initialize Leaflet instance once
   useEffect(() => {
@@ -160,8 +190,10 @@ export function MalaybalayCivicLeafletMap({
               ? "reported concern"
               : "reported concerns";
 
-        const tooltipHtml = `<strong>Barangay ${profile.name}</strong><br/>${count} ${unitWord}${
-          item?.subtitle ? `<br/><span>${item.subtitle}</span>` : ""
+        const safeName = escapeTooltipHtml(profile.name);
+        const safeSub = item?.subtitle ? escapeTooltipHtml(item.subtitle) : "";
+        const tooltipHtml = `<strong>Barangay ${safeName}</strong><br/>${count} ${unitWord}${
+          safeSub ? `<br/><span>${safeSub}</span>` : ""
         }`;
 
         if ("bindTooltip" in featureLayer && typeof featureLayer.bindTooltip === "function") {

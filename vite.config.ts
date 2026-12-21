@@ -262,6 +262,14 @@ export default defineConfig(({ mode }) => {
             if (id.includes('src/MalaybalayGisMap') || id.includes('src/malaybalayGisData')) {
               return 'malaybalay-gis'
             }
+            if (
+              id.includes('src/civicMap') ||
+              id.includes('src/components/PublicProjectsMapPage') ||
+              id.includes('src/components/CivicIssueMapPage') ||
+              id.includes('src/components/MalaybalayCivicLeafletMap')
+            ) {
+              return 'civic-map'
+            }
           },
         },
       },
