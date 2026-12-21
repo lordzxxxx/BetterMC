@@ -69,10 +69,14 @@ const SOCIAL_LINK_PATTERNS = [
   /(?:^|\s)@[a-z0-9._]{3,}\b/i,
 ];
 
+const PRIVATE_HOME_ADDRESS_PATTERNS = [
+  /\b(?:lot\s+\d+\s+block\s+\d+|blk\.?\s*\d+\s+lot\s+\d+|house\s*(?:no\.?|#)\s*\d+)\b/i,
+  /\b\d{1,4}\s+[a-z]+\s+(?:street|st\.|avenue|ave\.|road|rd\.|drive|dr\.)\b/i,
+];
+
 const ADDRESS_PATTERNS = [
   /\b(?:purok|prk\.?|sitio|zone|blk\.?|block)\s+\d+[a-z]?(?:\s*,|\s+brgy|\s+barangay|\s+malaybalay)?/i,
-  /\b(?:lot\s+\d+\s+block\s+\d+|house\s*(?:no\.?|#)\s*\d+)\b/i,
-  /\b\d{1,4}\s+[a-z]+\s+(?:street|st\.|avenue|ave\.|road|rd\.|drive|dr\.)\b/i,
+  ...PRIVATE_HOME_ADDRESS_PATTERNS,
 ];
 
 // Honorifics & accusing-person patterns in English, Tagalog, and Bisaya
@@ -179,6 +183,8 @@ export type ScreenCommentOptions = {
   comment: string;
   knownOfficialNames?: readonly string[];
   recentApprovedOrPendingComments?: readonly string[];
+  /** When true (e.g. Civic Issue Map), allows public Purok/Sitio/Zone landmarks while still blocking private house/lot addresses. */
+  allowPublicLocationLandmarks?: boolean;
 };
 
 export type ScreeningResult = {
@@ -225,11 +231,16 @@ export function screenEvaluationComment(options: ScreenCommentOptions): Screenin
   }
 
   // 3. Specific home/purok addresses -> block
-  if (ADDRESS_PATTERNS.some((pattern) => pattern.test(normalizedComment))) {
+  const activeAddressPatterns = options.allowPublicLocationLandmarks
+    ? PRIVATE_HOME_ADDRESS_PATTERNS
+    : ADDRESS_PATTERNS;
+  if (activeAddressPatterns.some((pattern) => pattern.test(normalizedComment))) {
     flags.push({
       category: "address",
       severity: "block",
-      message: "Do not include specific house, lot, street, or purok addresses.",
+      message: options.allowPublicLocationLandmarks
+        ? "Do not include private house or lot numbers — describe public landmarks instead."
+        : "Do not include specific house, lot, street, or purok addresses.",
     });
   }
 

@@ -35,6 +35,8 @@ const MAIN_AND_MICROSITE_ROUTES: RouteAuditTarget[] = [
     expectBottomDock: true,
   },
   { label: "Transparency", url: () => "/transparency", expectBottomDock: true },
+  { label: "Public Projects Map", url: () => "/projects", expectBottomDock: true },
+  { label: "Civic Issue Map (Sumbong)", url: () => "/report", expectBottomDock: true },
   { label: "Disaster Monitoring", url: () => "/disaster-monitoring", expectBottomDock: true },
   {
     label: "Evaluations (Main Site)",

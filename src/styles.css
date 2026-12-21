@@ -31884,6 +31884,795 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* ==========================================================================
+   Interactive Public Projects Map (/projects) & Civic Issue Map (/report)
+   Zero sideways scroll across desktop, tablet, and mobile.
+   ========================================================================== */
+
+.civic-map-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.civic-map-hero {
+  background: linear-gradient(155deg, #0d2b6b 0%, #123e9b 58%, #1a4fb8 100%);
+  color: #ffffff;
+}
+
+.civic-map-hero .eyebrow {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.civic-map-hero h1 {
+  color: #ffffff;
+}
+
+.civic-map-hero-inner > div > p {
+  max-width: 64ch;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.civic-map-hero .eval-privacy-card p {
+  color: #1f3557;
+}
+
+.civic-map-hero .eval-privacy-card code {
+  color: #123e9b;
+  font-weight: 700;
+}
+
+.civic-map-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.civic-map-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.civic-map-hero .button.primary {
+  background: #ffffff;
+  color: #123e9b;
+  border-color: #ffffff;
+}
+
+.civic-map-hero .button.secondary {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+.civic-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.civic-kpi-tile {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.civic-kpi-tile span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.civic-kpi-tile strong {
+  font-size: 1.4rem;
+  line-height: 1.15;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.civic-kpi-tile small {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.civic-map-main {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.civic-map-panel {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  min-width: 0;
+}
+
+.civic-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.civic-panel-head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1.22rem, 2.2vw, 1.55rem);
+}
+
+.civic-clear-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.civic-map-shell {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.civic-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.civic-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: #364d6d;
+}
+
+.civic-map-legend-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: #102a4e;
+}
+
+.civic-map-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.civic-legend-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+}
+
+.civic-legend-dot.is-projects-low { background: #60a5fa; }
+.civic-legend-dot.is-projects-mid { background: #2563eb; }
+.civic-legend-dot.is-projects-high { background: #123e9b; }
+.civic-legend-dot.is-issues-low { background: #2563eb; }
+.civic-legend-dot.is-issues-mid { background: #d97706; }
+.civic-legend-dot.is-issues-high { background: #b91c1c; }
+
+.civic-map-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid hsl(218 36% 82%);
+  background: #ffffff;
+  color: #123e9b;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.civic-map-reset-btn:hover {
+  background: hsl(218 82% 96%);
+  border-color: #123e9b;
+}
+
+.civic-leaflet-canvas {
+  width: 100%;
+  height: 430px;
+  border-radius: 16px;
+  border: 1px solid hsl(218 38% 84%);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.civic-map-fallback {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid hsl(218 38% 84%);
+  background: #f8fbff;
+  color: #354a68;
+  font-size: 0.9rem;
+}
+
+.civic-map-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.civic-map-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 10px rgba(15, 38, 86, 0.28);
+}
+
+.civic-map-pin.is-projects {
+  background: #123e9b;
+}
+
+.civic-map-pin.is-issues {
+  background: #b91c1c;
+}
+
+.civic-map-pin.is-selected {
+  background: #0b2459;
+  transform: scale(1.16);
+}
+
+.civic-filter-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.civic-search-field,
+.civic-sort-col {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.civic-input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.civic-input-icon-wrap svg {
+  position: absolute;
+  left: 13px;
+  color: #4a6180;
+  pointer-events: none;
+}
+
+.civic-input-icon-wrap input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px 10px 38px;
+  border-radius: 12px;
+  border: 1px solid hsl(218 36% 82%);
+  background: #ffffff;
+  color: #0e2240;
+  font-size: 0.94rem;
+}
+
+.civic-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.civic-filter-chip {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid hsl(218 36% 82%);
+  background: #ffffff;
+  color: #1f3c68;
+  font-size: 0.83rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.civic-filter-chip.is-active {
+  background: #123e9b;
+  border-color: #123e9b;
+  color: #ffffff;
+}
+
+.civic-results-section {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.civic-results-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.civic-results-head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+}
+
+.civic-results-meta {
+  font-size: 0.88rem;
+  color: #3d5270;
+}
+
+.civic-privacy-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid hsl(218 42% 84%);
+  background: rgba(255, 255, 255, 0.88);
+  color: #2c4364;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.civic-privacy-strip svg {
+  flex: none;
+  margin-top: 2px;
+  color: #123e9b;
+}
+
+.civic-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.civic-project-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  align-content: space-between;
+  min-width: 0;
+}
+
+.civic-project-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.civic-project-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.civic-barangay-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid hsl(218 46% 80%);
+  background: hsl(218 82% 96%);
+  color: #123e9b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.civic-source-tag,
+.civic-category-tag,
+.civic-status-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid hsl(218 32% 84%);
+  background: #f5f8fc;
+  color: #334a6b;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.civic-status-tag.is-resolved {
+  background: #ecfdf3;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.civic-ref-code {
+  font-size: 0.76rem;
+  color: #465d7c;
+}
+
+.civic-project-title {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.35;
+  color: #0f2547;
+}
+
+.civic-project-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f6f9fe;
+  border: 1px solid hsl(218 36% 89%);
+}
+
+.civic-project-facts dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #4e6380;
+}
+
+.civic-project-facts dd {
+  margin: 3px 0 0;
+  font-size: 0.86rem;
+  color: #102544;
+  overflow-wrap: anywhere;
+}
+
+.civic-peso-val {
+  font-weight: 800;
+  color: #123e9b !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.civic-checkin-box {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid hsl(218 34% 90%);
+}
+
+.civic-checkin-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1f3c68;
+}
+
+.civic-checkin-head small {
+  font-weight: 600;
+  color: #4d6280;
+}
+
+.civic-checkin-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.civic-checkin-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 4px;
+  border-radius: 11px;
+  border: 1px solid hsl(218 34% 83%);
+  background: #ffffff;
+  color: #203b64;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.civic-checkin-btn strong {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.civic-checkin-btn:hover {
+  border-color: #123e9b;
+  background: hsl(218 82% 96%);
+}
+
+.civic-checkin-btn.is-selected {
+  background: #123e9b;
+  border-color: #123e9b;
+  color: #ffffff;
+}
+
+.civic-checkin-btn.is-selected.is-tone-good {
+  background: #0f766e;
+  border-color: #0f766e;
+}
+
+.civic-checkin-btn.is-selected.is-tone-danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.civic-project-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid hsl(218 34% 90%);
+  font-size: 0.82rem;
+}
+
+.civic-source-link,
+.civic-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  color: #123e9b;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.civic-source-link:hover,
+.civic-inline-link:hover {
+  text-decoration: underline;
+}
+
+.civic-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.civic-empty-card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 18px;
+}
+
+/* Civic Issues Feed & Report Form */
+.civic-issues-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.civic-issue-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+.civic-issue-card-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.civic-issue-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.civic-issue-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #0f2547;
+}
+
+.civic-issue-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #2f4565;
+  overflow-wrap: anywhere;
+}
+
+.civic-issue-foot {
+  font-size: 0.8rem;
+  color: #506582;
+}
+
+.civic-upvote-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 92px;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid hsl(218 42% 80%);
+  background: #ffffff;
+  color: #123e9b;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.civic-upvote-btn strong {
+  font-size: 1.12rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.civic-upvote-btn span {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.civic-upvote-btn:hover {
+  background: hsl(218 82% 96%);
+  border-color: #123e9b;
+}
+
+.civic-upvote-btn.is-upvoted {
+  background: #123e9b;
+  border-color: #123e9b;
+  color: #ffffff;
+  box-shadow: 0 6px 16px hsl(218 79% 28% / 0.24);
+}
+
+.civic-report-form {
+  display: grid;
+  gap: 16px;
+}
+
+.civic-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.civic-report-form input[type="text"]:not([role="combobox"]),
+.civic-report-form textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid hsl(218 36% 82%);
+  background: #ffffff;
+  color: #0e2240;
+  font-size: 0.94rem;
+  font-family: inherit;
+}
+
+.civic-report-form input[type="text"]:not([role="combobox"]) {
+  min-height: 46px;
+}
+
+.civic-report-captcha-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.civic-report-submit-col {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+  .civic-map-hero-inner,
+  .civic-filter-controls,
+  .civic-projects-grid,
+  .civic-report-grid,
+  .civic-report-captcha-row {
+    grid-template-columns: 1fr;
+  }
+
+  .civic-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .civic-report-submit-col,
+  .civic-report-submit-col .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .civic-map-panel,
+  .civic-project-card,
+  .civic-issue-card {
+    padding: 16px;
+  }
+
+  .civic-leaflet-canvas {
+    height: 320px;
+  }
+
+  .civic-map-pin {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+    border-width: 1.5px;
+  }
+
+  .civic-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .civic-map-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .civic-map-hero-actions .button {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  .civic-project-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .civic-checkin-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .civic-issue-card {
+    grid-template-columns: 1fr;
+  }
+
+  .civic-upvote-btn {
+    flex-direction: row;
+    width: 100%;
+    min-height: 46px;
+    gap: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .microsite-mobile-pill-track a,
   .mobile-bottom-app-bar a,
