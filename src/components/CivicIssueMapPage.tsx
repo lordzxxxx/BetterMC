@@ -703,7 +703,7 @@ export function CivicIssueMapPage() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the location landmark (e.g. near barangay hall or highway junction) and how long the issue has been ongoing. Avoid personal names or phone numbers."
+                placeholder="Describe the nearby landmark (e.g. covered court or highway junction) and how long it has been ongoing. No personal names or phone numbers."
               />
               <div className="eval-comment-meta-bar">
                 <span className="eval-char-counter">{description.length} / 600</span>

@@ -155,7 +155,6 @@ export async function GET(request: Request): Promise<Response> {
       myUpvotedIds,
     },
     200,
-    cookieHeader,
   );
 }
 
@@ -222,7 +221,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const matchesDevice =
     claims.deviceHash === device.deviceHash ||
-    (!device.hasPersistedCookie && claims.fingerprintHash === device.fingerprintHash);
+    claims.fingerprintHash === device.fingerprintHash;
   if (!matchesDevice) {
     return jsonResponse(
       { message: "Security session changed. Please refresh the security code." },

@@ -32572,7 +32572,7 @@ body,
   align-items: start;
 }
 
-.civic-report-form input[type="text"],
+.civic-report-form input[type="text"]:not([role="combobox"]),
 .civic-report-form textarea {
   width: 100%;
   padding: 11px 14px;
@@ -32584,7 +32584,7 @@ body,
   font-family: inherit;
 }
 
-.civic-report-form input[type="text"] {
+.civic-report-form input[type="text"]:not([role="combobox"]) {
   min-height: 46px;
 }
 
@@ -32629,6 +32629,13 @@ body,
 
   .civic-leaflet-canvas {
     height: 320px;
+  }
+
+  .civic-map-pin {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+    border-width: 1.5px;
   }
 
   .civic-kpi-grid {
