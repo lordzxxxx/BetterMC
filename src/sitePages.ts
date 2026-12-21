@@ -86,6 +86,12 @@ export const sitePages: SitePageLink[] = [
     group: "Governance, Budget & Public Works",
   },
   {
+    label: "Public Projects Map",
+    description: "Interactive 46-barangay map of BAC awards, DPWH contracts & community field check-ins",
+    to: "/projects",
+    group: "Governance, Budget & Public Works",
+  },
+  {
     label: "Infrastructure",
     description: "DPWH and city civil-works project awards",
     to: "/procurement/infrastructure-awards",
@@ -113,6 +119,12 @@ export const sitePages: SitePageLink[] = [
     label: "Barangay Evaluation",
     description: "Rate SK & Barangay offices anonymously (evaluate.bettermalaybalay.cloud)",
     to: "/evaluations",
+    group: "Hearings, Safety & Info",
+  },
+  {
+    label: "Report a Concern (Sumbong)",
+    description: "Pin neighborhood streetlights, road, drainage, or water issues and upvote shared concerns",
+    to: "/report",
     group: "Hearings, Safety & Info",
   },
   {

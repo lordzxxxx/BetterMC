@@ -231,6 +231,8 @@ import WeatherPanel from "./WeatherPanel";
 import CitywideWeatherBulletin from "./components/CitywideWeatherBulletin";
 import MalaybalayGisMap from "./MalaybalayGisMap";
 import DisasterMonitoringPage from "./components/DisasterMonitoringPage";
+import { PublicProjectsMapPage } from "./components/PublicProjectsMapPage";
+import { CivicIssueMapPage } from "./components/CivicIssueMapPage";
 import TurnstileWidget from "./TurnstileWidget";
 import {
   feedbackSchema,
@@ -281,6 +283,14 @@ const pageMetadata: Record<string, { title: string; description: string }> = {
   "/transparency": {
     title: "Transparency records | BetterMC",
     description: "Browse source-linked Malaybalay disclosure, finance, procurement, and public-record context.",
+  },
+  "/projects": {
+    title: "Interactive Public Projects Map | BetterMC",
+    description: "Explore source-linked Malaybalay City BAC awards, 20% NTA projects, and 2026 DPWH contracts across all 46 barangays with anonymous community field check-ins.",
+  },
+  "/report": {
+    title: "Civic Issue Map — Report a Neighborhood Concern | BetterMC",
+    description: "Pin broken streetlights, potholes, clogged drainage, garbage, or water outages to your Malaybalay barangay and purok, and upvote shared street concerns.",
   },
   "/government": {
     title: "Government directory | BetterMC",
@@ -9262,6 +9272,9 @@ export default function App() {
         <Route path="/evaluations" element={<BarangayEvaluationPage />} />
         <Route path="/evaluations/embed" element={<BarangayEvaluationPage embedded />} />
         <Route path="/evaluations/admin" element={<EvaluationAdminPage />} />
+        <Route path="/projects" element={<PublicProjectsMapPage />} />
+        <Route path="/report" element={<CivicIssueMapPage />} />
+        <Route path="/sumbong" element={<Navigate to="/report" replace />} />
         <Route
           path="/admin"
           element={evaluationSubdomain ? <EvaluationAdminPage /> : <NotFoundPage />}

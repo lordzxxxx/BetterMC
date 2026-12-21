@@ -118,6 +118,9 @@ function devEvaluationsApiPlugin(env: Record<string, string>): Plugin {
     '/api/evaluations/reply': '/api/evaluations/reply.ts',
     '/api/evaluations/admin': '/api/evaluations/admin.ts',
     '/api/evaluations': '/api/evaluations/index.ts',
+    '/api/projects/checkins': '/api/projects/checkins.ts',
+    '/api/issues/upvote': '/api/issues/upvote.ts',
+    '/api/issues': '/api/issues/index.ts',
   }
 
   return {
@@ -171,6 +174,26 @@ function devEvaluationsApiPlugin(env: Record<string, string>): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use((req, res, next) => {
         const reqPath = (req.url || '').split('?')[0]
+        if (req.method === 'GET' && reqPath === '/api/projects/checkins') {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ ok: true, tallies: {}, myVotes: {}, totalCheckins: 0 }))
+          return
+        }
+        if (req.method === 'GET' && reqPath === '/api/issues') {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json')
+          res.end(
+            JSON.stringify({
+              ok: true,
+              issues: [],
+              totalApproved: 0,
+              countsByBarangay: {},
+              myUpvotedIds: [],
+            }),
+          )
+          return
+        }
         if (reqPath !== '/api/evaluations' || req.method !== 'GET') return next()
         res.statusCode = 200
         res.setHeader('Content-Type', 'application/json')

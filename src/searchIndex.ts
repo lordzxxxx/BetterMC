@@ -59,6 +59,20 @@ const staticPages: PortalSearchRecord[] = [
     href: "/",
   },
   {
+    type: "Civic Map",
+    title: "Interactive Public Projects Map",
+    detail: "Where are our projects? 46-barangay map of BAC awards, 20% NTA, DPWH contracts & community field check-ins",
+    href: "/projects",
+    keywords: "projects map infrastructure road dpwh bac contractor budget check-in",
+  },
+  {
+    type: "Civic Map",
+    title: "Report a Neighborhood Concern (Sumbong)",
+    detail: "Pin broken streetlights, potholes, clogged drainage, uncollected garbage, or water outages and upvote shared concerns",
+    href: "/report",
+    keywords: "sumbong report concern streetlight pothole drainage garbage water outage upvote",
+  },
+  {
     type: "Page",
     title: "Transparency center",
     detail: "Full Disclosure records, finances, procurement, staffing, and utilization",
