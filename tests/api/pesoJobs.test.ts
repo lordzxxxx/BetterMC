@@ -1,10 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { governmentOffices } from "../../src/governmentOffices";
 import jobsHandler from "../../api/jobs";
 
 describe("PESO public jobs Edge API and local logo assets", () => {
+  // These assertions cover the repository-managed baseline and filters. Do
+  // not depend on external Facebook/RSS availability or API rate limits.
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 403 }));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it("serves code-managed PESO listings and automatically marks past CSC Form No. 9 vacancies expired", async () => {
     const res = await jobsHandler(new Request("https://www.bettermalaybalay.cloud/api/jobs"));
     expect(res.status).toBe(200);
