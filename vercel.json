@@ -1195,11 +1195,11 @@
   ],
   "rewrites": [
     {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "source": "/api/sitemap",
+      "destination": "/sitemap.xml"
     },
     {
-      "source": "/((?!api/|_vercel/).*)",
+      "source": "/((?!api/|_vercel/|sitemap\\.xml$).*)",
       "destination": "/index.html"
     }
   ],
@@ -1268,6 +1268,19 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'self'; connect-src 'self' https://api.open-meteo.com https://flood-api.open-meteo.com https://challenges.cloudflare.com; font-src 'self' https://fonts.gstatic.com; form-action 'self'; frame-ancestors 'self' https://bettermalaybalay.cloud https://*.bettermalaybalay.cloud; frame-src https://challenges.cloudflare.com https://www.facebook.com; img-src 'self' data: https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://*.tile.opentopomap.org https://server.arcgisonline.com https://encrypted-tbn0.gstatic.com https://upload.wikimedia.org https://*.fbcdn.net https://*.googleusercontent.com; object-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
         }
       ]
     },

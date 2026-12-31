@@ -1,6 +1,19 @@
 import { defineConfig } from 'vitest/config'
 import { loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { generateSitemapXml } from './src/sitemap'
+
+// Sitemap is derived entirely from code-managed public records. Emit it once
+// per build, rather than rebuilding the same XML on every crawler request.
+function staticSitemapPlugin(): Plugin {
+  return {
+    name: 'static-sitemap',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: generateSitemapXml() })
+    },
+  }
+}
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -231,7 +244,7 @@ export default defineConfig(({ mode }) => {
         usePolling: true
       }
     },
-    plugins: [react(), devSubmissionsApiPlugin(env), devEvaluationsApiPlugin(env)],
+    plugins: [react(), staticSitemapPlugin(), devSubmissionsApiPlugin(env), devEvaluationsApiPlugin(env)],
     build: {
       chunkSizeWarningLimit: 1800,
       rollupOptions: {

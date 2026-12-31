@@ -48,6 +48,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const syncResult = await syncLiveMalaybalayFeeds({
       sources: pesoSources,
+      // Livestream videos never contribute PESO jobs; avoid four unrelated
+      // upstream video fetches and their parsing/retries on every jobs request.
+      videoChannels: [],
       timeoutMs: 5000,
     });
     sourceOpportunities = syncResult.mergedOpportunities;
